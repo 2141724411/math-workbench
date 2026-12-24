@@ -1,4 +1,4 @@
-const CACHE="wb-v29-f23490dc3221";
+const CACHE="wb-v30-8a0d2c3e2860";
 const CORE=["./","./index.html","./manifest.json","./katex.css","./core.js","./qr.js"];
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()));

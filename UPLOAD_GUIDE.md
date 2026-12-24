@@ -35,12 +35,12 @@
 上传后这两个链接可以直接发给别人：
 
 - 离线单文件 HTML：`https://github.com/2141724411/math-workbench/raw/main/downloads/高等数学工作台_v2.html`
-- 安卓 APK：`https://github.com/2141724411/math-workbench/raw/main/downloads/高数工作台_v2.9.apk`
+- 安卓 APK：`https://github.com/2141724411/math-workbench/raw/main/downloads/高数工作台_v3.0.apk`
 
 更推荐在仓库 **Releases → Draft a new release** 里把 APK 作为附件上传，别人能直接在 Release 页面下载，也方便以后发新版。
 
 ## 重要提醒
 
 - **签名密钥 `高数工作台签名密钥.jks` 没有放进这个包，千万不要上传到公开仓库**。丢了它以后就无法覆盖安装新版 APK，请本地妥善保存。
-- 以后更新 APK：网页里进 `downloads/` → 点铅笔图标替换 `高数工作台_v2.9.apk` → Commit；或者用 Git 命令行 `git add && git commit && git push`。
+- 以后更新 APK：网页里进 `downloads/` → 点铅笔图标替换 `高数工作台_v3.0.apk` → Commit；或者用 Git 命令行 `git add && git commit && git push`。
 - 网页版和 APK 内的数据都存在用户本机，换机前用「一键导出备份」保存 JSON。
