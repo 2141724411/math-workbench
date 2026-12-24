@@ -1802,8 +1802,8 @@ const LDR=global.Loader||null;
 const SITE_META={
   author:"李汶泽",
   alias:"文森特",
-  title:"高等数学工作台 · 数学一",
-  url:(location.origin||"https://2141724411.github.io/math-workbench"),
+  title:"因为热爱 · 所以数学",
+  url:"https://z3wd8jvr.vibedrop.site",
   version:"v2.9",
   qrDataUrl:"",       // 填入收款码图片的 base64 DataURL 即可显示打赏码
   supportUrl:"",      // 或填入爱发电 / 赞赏页链接
@@ -3384,9 +3384,9 @@ function renderAbout(){
   const heroBg=(typeof VISUAL_ASSETS!=="undefined"&&VISUAL_ASSETS.hero)?`background:linear-gradient(120deg,rgba(255,255,255,.46),rgba(255,255,255,.62)),url('${VISUAL_ASSETS.hero}') center/cover;`:"";
   box.innerHTML=`<div class="page-head"><div><h1>关于 · 成就</h1><div class="sub">学习打卡 · 成就徽章 · 作品信息与作者支持</div></div></div>
   <div class="about-hero" style="${heroBg}">
-    <div class="about-logo">∫</div>
-    <div style="flex:1"><h2>${esc(SITE_META.title)}</h2>
-      <p>由 <b>${esc(SITE_META.alias)}（${esc(SITE_META.author)}）</b> 整理制作 · ${esc(SITE_META.version)} · 134 考点 / 94 节知识库 / 654 题库 / 14 套期末真题与原卷 / 85 张讲义原图</p></div>
+    <div class="about-logo">因为热爱<br>所以数学</div>
+    <div style="flex:1"><h2>因为热爱 · 所以数学</h2>
+      <p>${esc(SITE_META.title)} · 由 <b>${esc(SITE_META.alias)}（${esc(SITE_META.author)}）</b> 整理制作 · ${esc(SITE_META.version)} · 134 考点 / 94 节知识库 / 654 题库 / 14 套期末真题与原卷 / 85 张讲义原图</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="ab-share">分享本站</button><button class="btn" id="ab-support">支持作者</button></div>
   </div>
   <div class="streak-grid">
@@ -3520,8 +3520,8 @@ function downloadPoster(){
   x.fillStyle="rgba(255,255,255,.94)";rr(40,40,640,880,26);x.fill();
   const bg=x.createLinearGradient(40,40,680,230);bg.addColorStop(0,"#29B6F6");bg.addColorStop(1,"#FF6FA5");
   x.fillStyle=bg;rr(40,40,640,220,26);x.fill();x.fillStyle="#fff";x.fillRect(40,220,640,40);
-  x.fillStyle="#fff";x.font=`800 40px ${font}`;x.fillText("高数工作台 · 数学一",76,122);
-  x.font=`500 20px ${font}`;x.fillText("我的一页自学战绩",78,164);
+  x.fillStyle="#fff";x.font=`800 40px ${font}`;x.fillText("因为热爱 · 所以数学",76,122);
+  x.font=`500 20px ${font}`;x.fillText("我的高数自学战绩",78,164);
   x.font=`600 16px ${font}`;x.fillText(`作者：${SITE_META.author}   ·   ${SITE_META.version}`,78,206);
   const hist=mockHistory();
   const best=hist.length?Math.max.apply(null,hist.map(r=>r.score))+" 分":"—";
