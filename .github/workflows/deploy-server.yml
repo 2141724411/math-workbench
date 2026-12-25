@@ -1,0 +1,184 @@
+# 构建并部署网页版到自建服务器（rsync 增量同步）
+#
+# 前置：先在仓库 Settings → Secrets and variables → Actions 配置以下 Secrets
+#   DEPLOY_HOST    服务器地址（IP 或域名，不含 http://）
+#   DEPLOY_USER    SSH 登录用户名（如 root / ubuntu）
+#   DEPLOY_SSH_KEY 对应私钥全文（建议单独生成一对部署专用密钥，私钥只放 GitHub Secrets，不要发给任何人）
+#   DEPLOY_PORT    SSH 端口（可选，留空则默认 22）
+#   DEPLOY_PATH    站点根目录绝对路径（如 /var/www/math-workbench，末尾不要带斜杠）
+#
+# 默认只在 Actions 页面手动触发（Run workflow）。手动验证成功后，
+# 若想改成“推 main 自动部署”，取消下方 push 段的注释即可。
+#
+# 安全与回滚：
+#   - 部署前会在服务器上对站点目录做一次完整快照，存到 <DEPLOY_PATH>.prev/<UTC时间戳>/（只保留最近 5 份）；
+#   - rsync 使用 --delete 保持站点与构建产物一致，但 --exclude '/downloads' 会保护服务器上的 downloads/ 不被删除或覆盖；
+#   - 回滚只需把某份快照 rsync 回站点目录，命令见随附说明文档；
+#   - 全流程不打印任何密钥，私钥只写入运行器临时文件。
+
+name: 部署到自建服务器
+
+on:
+  workflow_dispatch:
+    inputs:
+      reload_nginx:
+        description: '部署后重载 Nginx（需 DEPLOY_USER 具备免密 sudo 权限）'
+        type: boolean
+        required: false
+        default: false
+      sync_downloads:
+        description: '把正式 Release 附件（APK 与离线 HTML）同步到 downloads/'
+        type: boolean
+        required: false
+        default: false
+  # 手动部署验证成功后，如需“推 main 自动部署”，取消下面三行注释：
+  # push:
+  #   branches: [main]
+  #   paths-ignore: ['**.md']
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: 构建并 rsync 到服务器
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EMSDK_VERSION: '7.0.5'
+      EMSDK_ROOT: ${{ github.workspace }}/emsdk
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+    steps:
+      - name: 检查必需的 Secrets 是否已配置
+        run: |
+          missing=()
+          [ -n "${DEPLOY_HOST:-}" ] || missing+=(DEPLOY_HOST)
+          [ -n "${DEPLOY_USER:-}" ] || missing+=(DEPLOY_USER)
+          [ -n "${DEPLOY_PATH:-}" ] || missing+=(DEPLOY_PATH)
+          [ -n "${DEPLOY_SSH_KEY:-}" ] || missing+=(DEPLOY_SSH_KEY)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "以下 Secrets 尚未配置：${missing[*]}" >&2
+            echo "请到 Settings → Secrets and variables → Actions 添加后重跑。" >&2
+            exit 1
+          fi
+
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装系统依赖（cmake / ninja / rsync）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build rsync
+
+      - name: 缓存 emsdk
+        id: cache-emsdk
+        uses: actions/cache@v4
+        with:
+          path: emsdk
+          key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}
+
+      - name: 安装 emscripten ${{ env.EMSDK_VERSION }}
+        if: steps.cache-emsdk.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$EMSDK_ROOT"
+          cd "$EMSDK_ROOT"
+          ./emsdk install "$EMSDK_VERSION"
+          ./emsdk activate "$EMSDK_VERSION"
+
+      - name: 激活 emscripten（缓存命中时）
+        if: steps.cache-emsdk.outputs.cache-hit == 'true'
+        run: |
+          cd "$EMSDK_ROOT"
+          ./emsdk activate "$EMSDK_VERSION"
+
+      - name: 安装前端依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 编译 C++ 内核为 WASM
+        run: pnpm run build:wasm
+
+      - name: 内容管线（查重门禁 + KaTeX 严检 + 生成内容与媒体）
+        run: pnpm run content
+
+      - name: TypeScript 类型检查
+        run: pnpm run typecheck
+
+      - name: 构建 Web 产物与 Service Worker
+        run: pnpm run build:web
+
+      - name: 校验构建产物完整性（防止残缺站点上线）
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f dist/sw.js
+          test -f dist/manifest.webmanifest
+          test -f dist/content/questions.json
+          test -f dist/icons/icon-192.png
+          cards=$(ls dist/media/lectures/cards/*.webp | wc -l)
+          maps=$(ls dist/media/lectures/maps-ref/*.webp | wc -l)
+          echo "讲义精卡 WebP: $cards 张（应为 42），导图整图 WebP: $maps 张（应为 3）"
+          [ "$cards" -eq 42 ]
+          [ "$maps" -eq 3 ]
+
+      - name: 配置 SSH 免密登录
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${DEPLOY_PORT:-22}" "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: 服务器端完整快照（用于一键回滚，保留最近 5 份）
+        run: |
+          STAMP="$(date -u +%Y%m%d-%H%M%S)"
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          ssh -i ~/.ssh/id_deploy -p "${DEPLOY_PORT:-22}" "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "mkdir -p '${DEPLOY_PATH}.prev/${STAMP}' \
+             && rsync -a --delete '${DEPLOY_PATH}/' '${DEPLOY_PATH}.prev/${STAMP}/' \
+             && ls -1dt '${DEPLOY_PATH}.prev'/*/ 2>/dev/null | tail -n +6 | xargs -r rm -rf"
+          echo "已在服务器创建完整快照 ${DEPLOY_PATH}.prev/${STAMP}"
+
+      - name: rsync 同步到服务器（保护 downloads/）
+        run: |
+          rsync -az --delete \
+            --exclude '/downloads' \
+            -e "ssh -i ~/.ssh/id_deploy -p ${DEPLOY_PORT:-22}" \
+            "${GITHUB_WORKSPACE}/dist/" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/"
+          echo "同步完成；如需回滚见 ${DEPLOY_PATH}.prev/${STAMP}"
+
+      - name: 同步正式 Release 附件到 downloads/（可选）
+        if: ${{ inputs.sync_downloads == true }}
+        run: |
+          VERSION="$(sed -n 's/.*"versionName"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' version.json)"
+          echo "将同步 Release v${VERSION} 的附件"
+          mkdir -p /tmp/dl
+          cd /tmp/dl
+          for name in "math-workbench-${VERSION}.apk" "math-workbench-${VERSION}.html"; do
+            curl -fsSL -o "$name" "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${name}"
+          done
+          rsync -az -e "ssh -i ~/.ssh/id_deploy -p ${DEPLOY_PORT:-22}" \
+            /tmp/dl/ "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/downloads/"
+
+      - name: 重载 Nginx（可选）
+        if: ${{ inputs.reload_nginx == true }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "${DEPLOY_PORT:-22}" "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            'sudo nginx -t && sudo systemctl reload nginx'

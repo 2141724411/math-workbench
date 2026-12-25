@@ -1,0 +1,128 @@
+# 自动构建并部署网页版到 GitHub Pages（gh-pages 分支）
+#
+# 触发方式：
+#   1. 推送到 main 且命中 paths 时自动部署；
+#   2. 或在 Actions 页面手动点 “Run workflow”。
+#
+# 说明：
+#   - 线上网页由 gh-pages 分支托管（Pages 源已切到 gh-pages /），本工作流只更新 gh-pages，
+#     不会改动 main 源码结构，也不需要动 GitHub Pages 设置。
+#   - gh-pages 上原有的 downloads/（APK 与离线 HTML 下载文件）会被保留，不会被构建产物覆盖或删除。
+#   - public/content、public/media、public/icons 均不入 git，必须在构建时由内容管线与图标源重新生成，
+#     因此本工作流会依次执行：编译 WASM 内核 → 内容管线（含查重门禁与 KaTeX 严检）→ 类型检查 → 构建 → 部署。
+
+name: 自动构建并部署网页版
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'cpp/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'version.json'
+      - '.github/workflows/deploy-pages.yml'
+      - '.github/scripts/deploy-pages.sh'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: '部署备注（仅用于日志）'
+        required: false
+        default: '手动触发部署'
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    name: 构建并部署到 gh-pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # 与本地构建保持一致的 emscripten 版本，避免 WASM 产物差异
+      EMSDK_VERSION: '7.0.5'
+      EMSDK_ROOT: ${{ github.workspace }}/emsdk
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装系统依赖（cmake / ninja）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build
+
+      - name: 缓存 emsdk
+        id: cache-emsdk
+        uses: actions/cache@v4
+        with:
+          path: emsdk
+          key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}
+
+      - name: 安装 emscripten ${{ env.EMSDK_VERSION }}
+        if: steps.cache-emsdk.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$EMSDK_ROOT"
+          cd "$EMSDK_ROOT"
+          ./emsdk install "$EMSDK_VERSION"
+          ./emsdk activate "$EMSDK_VERSION"
+
+      - name: 激活 emscripten（缓存命中时）
+        if: steps.cache-emsdk.outputs.cache-hit == 'true'
+        run: |
+          cd "$EMSDK_ROOT"
+          ./emsdk activate "$EMSDK_VERSION"
+
+      - name: 安装前端依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 编译 C++ 内核为 WASM
+        run: pnpm run build:wasm
+
+      - name: 内容管线（查重门禁 + KaTeX 严检 + 生成内容与媒体）
+        run: pnpm run content
+
+      - name: TypeScript 类型检查
+        run: pnpm run typecheck
+
+      - name: 构建 Web 产物与 Service Worker
+        run: pnpm run build:web
+
+      - name: 校验构建产物完整性（防止残缺站点上线）
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f dist/sw.js
+          test -f dist/manifest.webmanifest
+          test -f dist/content/questions.json
+          test -f dist/icons/icon-192.png
+          test -f dist/icons/icon-512.png
+          cards=$(ls dist/media/lectures/cards/*.webp | wc -l)
+          maps=$(ls dist/media/lectures/maps-ref/*.webp | wc -l)
+          echo "讲义精卡 WebP: $cards 张（应为 42），导图整图 WebP: $maps 张（应为 3）"
+          [ "$cards" -eq 42 ]
+          [ "$maps" -eq 3 ]
+
+      - name: 部署到 gh-pages（保留 downloads/）
+        run: bash .github/scripts/deploy-pages.sh

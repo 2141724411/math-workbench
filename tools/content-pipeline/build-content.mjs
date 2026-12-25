@@ -14,10 +14,9 @@ const RAW = path.join(__dirname, 'raw');
 const OUT = path.join(ROOT, 'public', 'content');
 const MEDIA = path.join(ROOT, 'public', 'media');
 const ICONS = path.join(ROOT, 'public', 'icons');
-const B='file:///root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/';
-const BACKUP = B + 'v4-backup';
-const X2 = '/tmp/iconwork/x2';
-const V2ASSETS = B + 'v2/assets';
+// 图标与徽章源文件均随仓库跟踪（tools/content-pipeline/raw/icons|badges），保证任意干净环境（如 GitHub Actions）可复现构建
+const X2 = path.join(RAW, 'icons');
+const V2ASSETS = path.join(RAW, 'badges');
 
 for (const d of [OUT, MEDIA, ICONS]) fs.mkdirSync(d, { recursive: true });
 for (const sub of ['papers', 'lectures/cards', 'lectures/maps-ref', 'visual', 'badges']) fs.mkdirSync(path.join(MEDIA, sub), { recursive: true });
@@ -405,7 +404,8 @@ for (const [k, uri] of Object.entries(visualRaw)) {
   if (r) visualAssets[k] = r.info.src;
 }
 
-// 复制徽章与像素积分交叉图标（源自 x2 定稿与 v2 徽章）
+// 复制徽章与像素积分交叉图标（源文件随仓库跟踪）
+if (!fs.existsSync(X2)) throw new Error(`缺少图标源目录 ${X2}（应随仓库提交 tools/content-pipeline/raw/icons）`);
 for (const f of fs.readdirSync(X2)) {
   if (f.endsWith('.png') || f.endsWith('.ico')) fs.copyFileSync(path.join(X2, f), path.join(ICONS, f));
 }
