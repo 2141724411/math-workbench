@@ -19,3 +19,8 @@ artifacts/
 __pycache__/
 
 .gradle-home/
+
+.cxx/
+**/build/
+*.iml
+.idea/

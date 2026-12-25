@@ -1,5 +1,0 @@
-# ninja log v5
-1	619	1798198284221498000	CMakeFiles/mathcore.dir/src/jni.cpp.o	c5265db92a166815
-1	2349	1798198285945498000	CMakeFiles/mathcore.dir/src/c_api.cpp.o	674c71c387008321
-0	10246	1798198293808498000	CMakeFiles/mathcore.dir/src/core.cpp.o	561f60f08d5a0be1
-10246	10280	1798198293884498000	/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/v4-workspace/math-workbench/android/app/build/intermediates/cxx/Debug/1b5j555u/obj/x86_64/libmathcore.so	c15e61720c48f978

@@ -1,3 +1,0 @@
-/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/v4-workspace/math-workbench/android/app/.cxx/Debug/1n9143vg/arm64-v8a/CMakeFiles/mathcore.dir
-/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/v4-workspace/math-workbench/android/app/.cxx/Debug/1n9143vg/arm64-v8a/CMakeFiles/edit_cache.dir
-/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/v4-workspace/math-workbench/android/app/.cxx/Debug/1n9143vg/arm64-v8a/CMakeFiles/rebuild_cache.dir
