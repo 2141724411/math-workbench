@@ -4,9 +4,9 @@
 
 > 一个完全离线、打开就能学的随身高数教室。不登录、不联网、不付费，数据只留在你自己的设备里。
 
-作者：**李汶泽（文森特）** ｜ 当前开发版本：**v4.0.0-rc.1（候选版 · 待真机验收）** ｜ 线上稳定版：**v3.0.0**
+作者：**李汶泽（文森特）** ｜ 当前开发版本：**v4.0.0-rc.2（候选版 · 待真机验收）** ｜ 线上稳定版：**v3.0.0**
 
-> **RC 边界声明**：v4.0.0-rc.1 在本地独立分支 `refactor/cpp-core` 构建与验证，**尚未替代线上 v3.0**。未经真机安装、启动、数据迁移与离线验证前，不推送远端、不覆盖 Release 与下载渠道。
+> **RC 边界声明**：V4 最新代码在分支 [`feat/resource-system-v2`](https://github.com/2141724411/math-workbench/tree/feat/resource-system-v2) 维护，并发布候选预发布 [Release `v4.0.0-rc.2`（Pre-release）](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0-rc.2) 供下载真机验收。**尚未替代线上 v3.0**：`main` 分支、GitHub Pages 在线网页、正式 Release `v3.0.0` 与 `downloads/` 下载渠道均保持 v3.0.0 不变。未经真机安装、启动、数据迁移与离线验证前，不转正式版。
 
 ---
 
@@ -21,6 +21,7 @@ V4.0 吸取 v3.2 仓促改动导致 WebView 启动闪退的教训（详见 [CHAN
 - **侧栏与导航体验**：14 个侧栏入口与移动端底部 Tab 统一使用 **4 字中文标签**；桌面折叠窄栏显示「图标 + 4 字」，手机抽屉不受折叠状态影响始终显示完整解释。
 - **全站公式零裸露**：内容管线内置离线裸公式转换器（`tools/content-pipeline/math-text.mjs`），把正文中未包 `$` 的分式、次幂、积分、极限等统一编译成 KaTeX AST（10797 个数学节点严检 0 错误、裸公式转换 0 回退）。
 - **模拟考场闭卷与整卷复盘**：考试期间选项可无限次修改、不提前亮答案、不自动跳题；交卷后由 C++ 计分并保存整卷快照（`mocklast`），整张卷子全部展开对照答案与解析，刷新不丢，支持筛选、自评回写与错题一键入错题本。
+- **讲义资源体系 v2 与题库保守查重**：50 张新讲义图逐张核对整理为 **42 张 KaTeX 公式精卡 + 教材原图双层对照**（另 3 张整图参考）与 **第 1–7 讲全新结构化思维导图**，下线旧 85 张截图与网盘脑图 `<pre>`；题库由 654 题保守查重至 **644 题**（合并 10 组完全重复题，C++ 内核 `dedupAlias` 自动迁移做题记录、错题、收藏、笔记与模考存档，防止覆盖安装后丢记录）。
 - **TypeScript + Preact UI（`src/`）**：只负责视图与交互，不直接改状态规则；数学公式全部由 **KaTeX 0.19.1**（`throwOnError` 严检）渲染，`dangerouslySetInnerHTML` 全项目仅保留 `MathTex` 唯一入口，`eval` / `new Function` 为 0。
 - **持久化与旧版迁移**：IndexedDB 主存储 + localStorage 同源快照。APK 沿用 `https://appassets.androidplatform.net` 虚拟 HTTPS 源（与 v3.0 同源，覆盖安装可直接读取 `v2_*` 旧数据），首次启动自动迁移并安全重置旧版不兼容的进行中模考卷。
 - **Android 安全与稳定性**：仅 `INTERNET` 基础权限，关闭明文流量（`usesCleartextTraffic=false`），WebView 仅放行应用内本地资源、拦截外部请求；接入 `onRenderProcessGone` 渲染进程异常自恢复、原生 Splash 与 `notifyReady` 握手；NDK 编译强制 `-Wl,-z,max-page-size=16384` 兼容 16KB 页设备。
@@ -32,7 +33,7 @@ V4.0 吸取 v3.2 仓促改动导致 WebView 启动闪退的教训（详见 [CHAN
 pnpm install
 pnpm run typecheck        # TypeScript strict 类型检查
 pnpm run test:cpp         # C++20 原生单元测试（可另开 MATHCORE_ENABLE_ASAN=ON 跑 ASan/UBSan）
-pnpm run content          # 内容管线：Schema 校验 + KaTeX 全量严检（1131 个公式节点 0 错误）
+pnpm run content          # 内容管线：查重门禁 + Schema 校验 + KaTeX 全量严检（10797 个数学节点 0 错误）
 pnpm run build:web        # Web 分包 + Service Worker 预缓存清单（哈希同步）
 pnpm run build:single     # 离线单文件 HTML（dist-single/）
 pnpm run build:android    # 三 ABI debug/release APK（隔离 GRADLE_USER_HOME，自动强制 JDK 17）
@@ -62,7 +63,7 @@ node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计
 | 公式速查 | 按章节分类的公式卡，KaTeX 渲染，支持一键检索 |
 | 题库练习 | 644 道精选习题（保守查重合并 10 组完全重复题），含经典题解法二、错因归类、收藏与笔记 |
 | 期末真题 | 分套真题训练，考后自动汇总薄弱模块 |
-| 模拟考场 | 计时组卷、主观题自评后自动跳题、进度本地保存 |
+| 模拟考场 | 计时闭卷组卷、选项随时改选不自动跳题、交卷后整卷平铺复盘与纸面自评、进度与复盘本地保存 |
 | 真题原卷 | 14 套真题与原卷影印件，按需加载高清大图 |
 | 讲义导图 | 考研第 1–7 讲全新 KaTeX 结构化思维导图（简洁主干 + 展开全部 + 考纲筛选）、42 张公式精卡与教材原图对照、13 篇经典公式精编 |
 | 闪卡速记 | 自测式记忆卡，按掌握程度安排复现 |
@@ -73,7 +74,20 @@ node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计
 
 ## 界面一览
 
-### 开场与引导
+### V4.0.0-rc.2 新界面实拍
+
+<p align="center">
+  <img src="screenshots/v4-rc2/01-桌面浅色-第5讲思维导图与详情速览.png" width="49%" alt="V4.0-rc.2 第5讲思维导图与节点详情速览"/>
+  <img src="screenshots/v4-rc2/02-桌面浅色-讲义精卡与原图对照.png" width="49%" alt="V4.0-rc.2 讲义精卡与教材原图并排对照"/>
+</p>
+
+<p align="center">
+  <img src="screenshots/v4-rc2/03-手机深色-思维导图主干视图.png" width="32%" alt="V4.0-rc.2 手机深色模式思维导图主干视图"/>
+</p>
+
+> 以下 12 张为早期 v2.9.1 存档截图（当时侧栏尚未统一四字标签、讲义导图尚未改版），保留作演进对照。
+
+### 开场与引导（早期存档截图）
 
 介绍页写清楚作者、做站初衷和一句名言；数学名言飘字**默认关闭**，只有主动打开才会飘。纯净专注模式也在介绍页底部，选了它就零引导直接进工作台；没选则走 5 步教学引导，最后一步是支持作者与共同创作。
 
@@ -120,16 +134,16 @@ node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计
 
 | 渠道 | 当前状态 | 说明 |
 | --- | --- | --- |
-| [在线版（GitHub Pages）](https://2141724411.github.io/math-workbench/) | **v3.0.0（线上正式稳定版）** | 未受 V4 RC 开发影响 |
-| Release `v3.0.0` / `downloads/` | **v3.0.0（线上正式稳定版）** | 用户当前正式下载渠道，继续沿用 |
-| V4.0.0-rc.1 安卓 APK | **本地候选包（未发布）** | `versionName=4.0.0-rc.1`、`versionCode=40000`，沿用正式签名证书（SHA-256 与 v3.0 相同），支持覆盖安装；**待真机验收通过后才转正式版** |
-| V4.0.0-rc.1 离线单文件 HTML | **本地候选产物** | `高数工作台_v4.0-rc.1_离线单文件.html`，内置 WASM 内核、内容与 KaTeX，双击离线可用 |
+| [在线版（GitHub Pages）](https://2141724411.github.io/math-workbench/) | **v3.0.0（线上正式稳定版）** | 由 `main` 根目录托管，未受 V4 分支推送影响 |
+| Release [`v3.0.0`](https://github.com/2141724411/math-workbench/releases/tag/v3.0.0) / `downloads/` | **v3.0.0（线上正式稳定版）** | 用户当前正式下载渠道，Release `v3.0.0` 仍为 GitHub「Latest」 |
+| [Pre-release `v4.0.0-rc.2` 安卓 APK](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0-rc.2) | **候选预发布（待真机验收）** | `math-workbench-4.0.0-rc.2.apk`（`versionName=4.0.0-rc.2`、`versionCode=40001`），正式签名证书（SHA-256 `dbd5eb21…0aea0c62` 与 v3.0 一致），可直接覆盖 v3.0 |
+| [Pre-release `v4.0.0-rc.2` 离线单文件 / Web PWA](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0-rc.2) | **候选预发布产物** | `math-workbench-4.0.0-rc.2-offline.html`（双击离线可用，内嵌 WASM、KaTeX 与全部媒体）与 `math-workbench-4.0.0-rc.2-web-pwa.zip`（分包 Web 构建产物） |
 
 > **签名密钥说明**：Android 正式签名密钥库与 `keystore.properties` 均已被 `.gitignore` 排除，绝不提交到公开仓库。任何后续正式更新必须沿用同一签名证书，才能让用户覆盖安装而不丢数据。
 
 ## 数据备份
 
-错题、收藏、笔记、闪卡、错因、考试日期、模考进度、设置等全部存在本机 IndexedDB 与 localStorage（不联网上传）。APK 与旧版共用 `https://appassets.androidplatform.net` 源，从 v3.0 覆盖安装到 v4.0-rc.1 时自动迁移 `v2_*` 历史记录（若存在旧版未交卷的中途模考卷，会安全清空并提示重新开考，避免旧题型结构不兼容导致白屏）。网页版和 APK 内均保留「一键导出 / 导入备份」。
+错题、收藏、笔记、闪卡、错因、考试日期、模考进度、设置等全部存在本机 IndexedDB 与 localStorage（不联网上传）。APK 与旧版共用 `https://appassets.androidplatform.net` 源，从 v3.0 覆盖安装到 v4.0-rc.2 时自动迁移 `v2_*` 历史记录（若存在旧版未交卷的中途模考卷，会安全清空并提示重新开考，避免旧题型结构不兼容导致白屏）；题库查重删除的重复题 `id` 会通过 C++ 内核 `dedupAlias` 自动映射合并到保留题（记录按时间取新、错题/收藏去重、笔记拼接），覆盖安装不丢刷题痕迹。网页版和 APK 内均保留「一键导出 / 导入备份」。
 
 ## 发展事件历史
 
