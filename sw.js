@@ -17,8 +17,10 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  // 清掉 Cache Storage 中除当前版本外的全部旧缓存（含 v3 的 wb-v30-* 与历史 math-wb-v4-*），
+  // 只清 HTTP 资源缓存桶，绝不触碰 IndexedDB / localStorage 中的用户学习记录。
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('math-wb-v4-') && k !== CACHE).map(k => caches.delete(k))))
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -28,9 +30,22 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // 非本工作台作用域请求不拦截
+  // 页面导航走「网络优先」：在线时永远拿到最新 HTML，避免被旧 HTML 缓存卡住；断网时回退预缓存 index.html。
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then(resp => {
+        if (resp && resp.ok) {
+          const clone = resp.clone();
+          caches.open(CACHE).then(c => { c.put('./index.html', clone); });
+        }
+        return resp;
+      }).catch(() => caches.match('./index.html').then(h => h || caches.match(req)))
+    );
+    return;
+  }
+  // 静态资源（JS/CSS 文件名带内容哈希）与媒体走缓存优先、未命中回源
   event.respondWith(
-    (req.mode === 'navigate' ? caches.match('./index.html').then(h => h || caches.match(req)) : caches.match(req)).then(hit => {
+    caches.match(req).then(hit => {
       if (hit) return hit;
       return fetch(req).then(resp => {
         if (resp && resp.ok && resp.type === 'basic' && url.pathname.includes('/media/')) {
@@ -38,10 +53,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE).then(c => c.put(req, clone));
         }
         return resp;
-      }).catch(() => {
-        if (req.mode === 'navigate') return caches.match('./index.html');
-        return Response.error();
-      });
+      }).catch(() => Response.error());
     })
   );
 });
