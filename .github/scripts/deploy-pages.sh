@@ -24,8 +24,9 @@ cd "$WORK"
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-# 清掉除 downloads/ 与 .nojekyll 外的全部旧文件
-find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'downloads' ! -name '.nojekyll' -exec rm -rf {} +
+# 清掉除 downloads/、.nojekyll 与 login-demo.html 外的全部旧文件
+# （login-demo.html 是 E时代通行证 OIDC 登录示例页，手工维护，不属于构建产物，须保留）
+find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'downloads' ! -name '.nojekyll' ! -name 'login-demo.html' -exec rm -rf {} +
 
 # 拷入最新构建产物
 cp -a "${GITHUB_WORKSPACE}/dist/." .
