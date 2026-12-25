@@ -35,6 +35,7 @@ struct State {
     std::map<std::string, int> wronghits;
     json mockhist = json::array();
     json mocksave = nullptr;
+    json mocklast = nullptr;
     std::map<std::string, FcCard> fc;
     std::map<std::string, std::string> notes;
     std::map<std::string, json> reasons;

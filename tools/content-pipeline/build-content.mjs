@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import katex from 'katex';
 import * as cheerio from 'cheerio';
 import Ajv from 'ajv';
+import { convertBareText } from './math-text.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -55,12 +56,25 @@ function pushText(out, value, fmt = {}) {
   else out.push({ t: 'text', v: value, ...(fmt.b ? { b: true } : {}), ...(fmt.i ? { i: true } : {}) });
 }
 
+const bareStats = { convertedSpans: 0, fallbackSpans: 0, fallbacks: [] };
+function pushMixedText(out, segment, fmt = {}, where = '') {
+  if (!segment) return;
+  for (const part of convertBareText(segment, bareStats)) {
+    if (part.t === 'math') {
+      checkMath(part.tex, false, where);
+      out.push({ t: 'math', tex: part.tex, display: false });
+    } else {
+      pushText(out, part.v, fmt);
+    }
+  }
+}
+
 function parseDollars(text, out, fmt = {}, where = '') {
   const s = String(text ?? '');
   const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
   let last = 0, m;
   while ((m = re.exec(s)) !== null) {
-    if (m.index > last) pushText(out, s.slice(last, m.index), fmt);
+    if (m.index > last) pushMixedText(out, s.slice(last, m.index), fmt, where);
     if (m[1] !== undefined) {
       const tex = m[1].trim();
       checkMath(tex, true, where);
@@ -72,7 +86,7 @@ function parseDollars(text, out, fmt = {}, where = '') {
     }
     last = re.lastIndex;
   }
-  if (last < s.length) pushText(out, s.slice(last), fmt);
+  if (last < s.length) pushMixedText(out, s.slice(last), fmt, where);
 }
 
 function inlineText(str, where = '') {
@@ -108,7 +122,10 @@ function htmlToBlocks(html, where = '') {
         if (c.some(x => x.t !== 'text' || x.v.trim())) blocks.push({ t: 'p', c });
       } else if (ch.type === 'tag') {
         const tag = ch.name.toLowerCase();
-        if (tag === 'p' || tag === 'blockquote') {
+        if (tag === 'div' && ch.attribs && ['fml', 'ex', 'warn'].includes(ch.attribs.class)) {
+          const c = []; nodeToInline(ch, {}, c, where);
+          blocks.push({ t: ch.attribs.class, c });
+        } else if (tag === 'p' || tag === 'blockquote') {
           const c = []; nodeToInline(ch, {}, c, where);
           if (c.length) blocks.push({ t: tag === 'blockquote' ? 'quote' : 'p', c });
         } else if (/^h[1-6]$/.test(tag)) {
@@ -158,10 +175,11 @@ const study = studyRaw.map(ch => ({
   sections: ch.sections.map(s => ({
     id: s.id, num: s.num, title: s.title, scope: s.scope,
     why: plainToAst(s.why, `${s.id}/why`),
-    defs: (s.defs || []).map(d => ({ t: d.t, c: plainToAst(d.c, `${s.id}/defs`) })),
+    defs: (s.defs || []).map(d => ({ t: d.t, tAst: plainToAst(d.t, `${s.id}/deft`), c: plainToAst(d.c, `${s.id}/defs`) })),
     formulas: (s.formulas || []).map(f => ({ tex: f.tex, note: plainToAst(f.note || '', `${s.id}/note`) })),
     examples: (s.examples || []).map(e => ({
       title: e.title,
+      titleAst: plainToAst(e.title || '', `${s.id}/extitle`),
       steps: (e.steps || []).map(st => plainToAst(st, `${s.id}/step`)),
       ans: plainToAst(e.ans || '', `${s.id}/ans`),
       tip: plainToAst(e.tip || '', `${s.id}/tip`)
@@ -324,14 +342,64 @@ for (let i = 0; i < 10; i++) {
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(MEDIA, 'badges', `badge_${i}.webp`));
 }
 
-// ---------------- 7. 其余只读数据 ----------------
-const outline = loadRaw('OUTLINE');
-const sys = loadRaw('SYS');
-const trees = loadRaw('TREES');
+// ---------------- 7. 其余只读数据（同样把含公式文本离线转为 AST） ----------------
+const treesRaw = loadRaw('TREES');
+const outline = loadRaw('OUTLINE').map(c => ({
+  ...c,
+  items: (c.items || []).map(it => ({ ...it, kpAst: plainToAst(it.kp || '', 'outline/kp'), howAst: plainToAst(it.how || '', 'outline/how') }))
+}));
+const sys = loadRaw('SYS').map(item => ({
+  ...item,
+  lineAst: plainToAst(item.line || '', 'sys/line'),
+  map: (item.map || []).map(m => ({ ...m, dAst: plainToAst(m.d || '', 'sys/map') })),
+  blocks: (item.blocks || []).map(b => ({ ...b, dAst: plainToAst(b.d || '', 'sys/blk') }))
+}));
+const metaAst = {};
+Object.keys(META).forEach(k => {
+  const m = META[k];
+  metaAst[k] = {
+    p: plainToAst(m.p || '', `meta/${k}/p`),
+    c: (m.c || []).map((x, i) => plainToAst(x, `meta/${k}/c${i}`)),
+    tr: (m.tr || []).map((x, i) => plainToAst(x, `meta/${k}/tr${i}`))
+  };
+});
+const treesRich = {};
+const treesPlain = {};
+for (const t of Object.values(treesRaw)) {
+  for (const n of t.nodes || []) {
+    for (const str of [n.label, n.sub]) {
+      if (!str) continue;
+      // SVG <text> 纯文本预览：把 ^{...}/_{...} 转为无花括号写法，绝不裸露 LaTeX 花括号语法
+      treesPlain[str] = str
+        .replace(/\^\{([^}]*)\}/g, '^($1)')
+        .replace(/_\{([^}]*)\}/g, '_($1)')
+        .replace(/\\([a-zA-Z]+)/g, '$1');
+      if (!treesRich[str]) {
+        const ast = plainToAst(str, 'tree/detail');
+        if (ast.some(x => x.t === 'math')) treesRich[str] = ast;
+      }
+    }
+  }
+}
+const trees = treesRaw;
 const chapterMeta = loadRaw('CHAPTER_META');
 const scopeLabel = loadRaw('SCOPE_LABEL');
 const quotes = loadRaw('MATH_QUOTES');
 const lectureMaps = loadRaw('LECTURE_MAPS');
+const mindmapRich = {};
+function collectMindmapStrings(node) {
+  if (!node) return;
+  if (typeof node === 'string') {
+    if (!mindmapRich[node]) {
+      const ast = plainToAst(node, 'mindmap');
+      if (ast.some(x => x.t === 'math')) mindmapRich[node] = ast;
+    }
+    return;
+  }
+  if (node.t && typeof node.t === 'string') collectMindmapStrings(node.t);
+  (node.c || []).forEach(collectMindmapStrings);
+}
+lectureMaps.forEach(m => collectMindmapStrings(m.tree));
 const lectureDocsRaw = loadRaw('LECTURE_DOCS');
 const lectureDocs = lectureDocsRaw.map(d => ({
   id: d.id, title: d.title, tag: d.tag, color: d.color,
@@ -341,7 +409,7 @@ const netdiskMindmap = loadRaw('NETDISK_MINDMAP');
 
 const coreBundle = {
   version: versionInfo.versionName, generatedAt: new Date().toISOString(), katexVersion: katex.version,
-  study, outline, kb, formulaSheet, meta: META, sys, trees, chapterMeta, scopeLabel, quotes,
+  study, outline, kb, formulaSheet, meta: META, metaAst, sys, trees, treesRich, treesPlain, chapterMeta, scopeLabel, quotes,
   questionsMeta, modName: MOD_NAME
 };
 
@@ -371,11 +439,13 @@ const sizes = {};
 sizes.core = writeJson('core.json', coreBundle).bytes;
 sizes.questions = writeJson('questions.json', { questions, multiSolAst, flashDeck }).bytes;
 sizes.exams = writeJson('exams.json', { exams }).bytes;
-sizes.maps = writeJson('maps.json', { lectureMaps, lectureDocs, netdiskMindmap }).bytes;
+sizes.maps = writeJson('maps.json', { lectureMaps, lectureDocs, netdiskMindmap, mindmapRich }).bytes;
 sizes.media = writeJson('media.json', { papers, paperPages, lectureShots, visualAssets, mediaFiles, badges: Array.from({ length: 10 }, (_, i) => `media/badges/badge_${i}.webp`) }).bytes;
 
+fs.writeFileSync(path.join(__dirname, 'bare-math-fallbacks.json'), JSON.stringify(bareStats.fallbacks, null, 2));
 const report = {
   katexVersion: katex.version, mathNodesStrictChecked: mathNodeCount, katexErrors: 0,
+  bareMathConvertedSpans: bareStats.convertedSpans, bareMathFallbackCount: bareStats.fallbackSpans,
   schemaValidation: 'Ajv draft-07 PASS',
   studyChapter1Toc: toc,
   lhopitalSection: study[0].sections.find(s => s.id === 'c1s4b')?.title,

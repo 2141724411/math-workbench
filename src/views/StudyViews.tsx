@@ -105,7 +105,7 @@ export function StudyView() {
               <div class="section-caption">核心概念拆解</div>
               <div class="defs-list">
                 {sec.defs.map((d, i) => (
-                  <div key={i} class="card def-card"><div class="def-t">◆ {d.t}</div><div class="def-c"><Rich nodes={d.c} /></div></div>
+                  <div key={i} class="card def-card"><div class="def-t">◆ {d.tAst ? <Rich nodes={d.tAst} /> : d.t}</div><div class="def-c"><Rich nodes={d.c} /></div></div>
                 ))}
               </div>
             </>
@@ -133,7 +133,7 @@ export function StudyView() {
                 return (
                   <div key={ei} class="card example-card">
                     <button class="example-head" onClick={() => setOpenEx({ ...openEx, [ei]: !isOpen })}>
-                      <span>例 {ei + 1} · {ex.title}</span><span class="muted">{isOpen ? '收起 ▲' : '展开 ▼'}</span>
+                      <span>例 {ei + 1} · {ex.titleAst ? <Rich nodes={ex.titleAst} /> : ex.title}</span><span class="muted">{isOpen ? '收起 ▲' : '展开 ▼'}</span>
                     </button>
                     {isOpen && (
                       <div class="example-body">
@@ -228,8 +228,8 @@ export function OutlineView() {
                 const isDone = !!mastered[key];
                 return (
                   <button key={key} class={`kp-card ${isDone ? 'done' : ''}`} data-kp={key} onClick={() => store.act('toggleMastered', { key })}>
-                    <div class="kp-top"><b>{it.kp}</b><span class={`kp-check ${isDone ? 'on' : ''}`}>{isDone ? '✓' : ''}</span></div>
-                    <div class="kp-h">{it.how}</div>
+                    <div class="kp-top"><b>{it.kpAst ? <Rich nodes={it.kpAst} /> : it.kp}</b><span class={`kp-check ${isDone ? 'on' : ''}`}>{isDone ? '✓' : ''}</span></div>
+                    <div class="kp-h">{it.howAst ? <Rich nodes={it.howAst} /> : it.how}</div>
                     <div class="kp-meta">
                       {it.req && <span class={`tag ${it.req.includes('熟练') ? 's1' : ''}`}>{it.req}</span>}
                       {it.lv === 3 && <span class="tag s2">高频</span>}
@@ -264,6 +264,7 @@ export function KbView() {
   const sec = ch.secs[activeIdx];
   const mk = `${chIdx}-${activeIdx}`;
   const m = meta[mk];
+  const mAst = store.bundles.core.metaAst?.[mk];
   const topicKey = store.bundles.core.chapterMeta[`ch${chIdx + 1}`]?.topic;
 
   return (
@@ -297,17 +298,17 @@ export function KbView() {
           </div>
           {m && (
             <div class="meta-grid">
-              {m.p && <div class="card meta-card pre"><div class="card-label">前置基础</div><div style="font-size:13.5px">{m.p}</div></div>}
+              {m.p && <div class="card meta-card pre"><div class="card-label">前置基础</div><div style="font-size:13.5px">{mAst?.p?.length ? <Rich nodes={mAst.p} /> : m.p}</div></div>}
               {m.c && m.c.length > 0 && (
                 <div class="card meta-card core">
                   <div class="card-label ok">核心结论速记</div>
-                  <ul class="compact-list">{m.c.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  <ul class="compact-list">{m.c.map((x, i) => <li key={i}>{mAst?.c?.[i]?.length ? <Rich nodes={mAst.c[i]} /> : x}</li>)}</ul>
                 </div>
               )}
               {m.tr && m.tr.length > 0 && (
                 <div class="card meta-card trap">
                   <div class="card-label warn">易踩陷阱</div>
-                  <ul class="compact-list">{m.tr.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  <ul class="compact-list">{m.tr.map((x, i) => <li key={i}>{mAst?.tr?.[i]?.length ? <Rich nodes={mAst.tr[i]} /> : x}</li>)}</ul>
                 </div>
               )}
             </div>

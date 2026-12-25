@@ -11,7 +11,7 @@ const ART = path.join(ROOT, 'artifacts');
 fs.mkdirSync(ART, { recursive: true });
 const args = process.argv.slice(2);
 const SKIP_ANDROID = args.includes('--skip-android');
-const WITH_CONTENT = args.includes('--with-content');
+const SKIP_CONTENT = args.includes('--skip-content');
 
 const results = [];
 let currentLog = '';
@@ -75,14 +75,15 @@ run('C++20 ASan/UBSan 测试', 'bash', ['-c', 'cmake --build build/cpp-asan -j 4
 // 2. TypeScript 类型检查
 run('TypeScript strict 类型检查', 'npx', ['tsc', '--noEmit']);
 
-// 3. 内容管线严检
-if (WITH_CONTENT) run('内容管线重建与 KaTeX 严检', 'node', ['tools/content-pipeline/build-content.mjs']);
-assertCheck('内容管线报告：KaTeX 0 错误 + Schema 通过 + 题库数量', () => {
+// 3. 内容管线严检（含离线裸公式识别）
+if (!SKIP_CONTENT) run('内容管线重建与 KaTeX 严检（含裸公式转换）', 'node', ['tools/content-pipeline/build-content.mjs']);
+assertCheck('内容管线报告：KaTeX 0 错误 + 裸公式零回退 + Schema 通过 + 题库数量', () => {
   const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/content-pipeline/validation-report.json'), 'utf8'));
-  if (r.katexErrors !== 0 || r.mathNodesStrictChecked < 1000) throw new Error(`KaTeX 检查异常: ${JSON.stringify(r)}`);
+  if (r.katexErrors !== 0 || r.mathNodesStrictChecked < 9000) throw new Error(`KaTeX 检查异常: ${JSON.stringify(r)}`);
+  if (r.bareMathFallbackCount !== 0) throw new Error(`存在未转裸公式回退: ${r.bareMathFallbackCount}`);
   if (r.schemaValidation !== 'Ajv draft-07 PASS') throw new Error('Schema 校验未通过');
   if (r.questionsCount !== 654) throw new Error(`题库数量异常: ${r.questionsCount}`);
-  return { katexNodes: r.mathNodesStrictChecked, katexErrors: r.katexErrors, questions: r.questionsCount };
+  return { katexNodes: r.mathNodesStrictChecked, bareConverted: r.bareMathConvertedSpans, bareFallback: r.bareMathFallbackCount, katexErrors: r.katexErrors };
 });
 
 // 4. 源码安全审计
@@ -112,6 +113,7 @@ assertCheck('仓库敏感文件检查：无 keystore / 密码文件被 git 追�
 });
 
 // 5. Web / 单文件构建与浏览器冒烟、深层 E2E
+run('C++20 WASM 内核重编（与 C++ 源码同步）', 'bash', ['scripts/build-wasm.sh']);
 run('Web + PWA 分包构建', 'pnpm', ['run', 'build:web']);
 run('离线单文件 HTML 构建', 'pnpm', ['run', 'build:single']);
 run('Web Worker WASM + 单文件 file:// 冒烟测试', 'node', ['tests/ui-smoke.mjs']);

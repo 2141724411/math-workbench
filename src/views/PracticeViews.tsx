@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../store';
-import type { MockQuestion, MockSession, QuestionItem } from '../types';
+import type { MockQuestion, MockReview, MockSession, QuestionItem } from '../types';
 import { MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { QuestionCard } from '../components/QuestionCard';
 import { copyText, DIFF_NAMES, fmtDuration, mediaUrl, openExternal } from '../lib/utils';
@@ -200,82 +200,119 @@ export function MockView() {
   const [mkTopic, setMkTopic] = useState('all');
   const [mkDiff, setMkDiff] = useState(0);
   const [shuffle, setShuffle] = useState(false);
-  const [revealed, setRevealed] = useState(false);
-  const [result, setResult] = useState<{ session: MockSession; data: any } | null>(null);
+  const [review, setReview] = useState<MockReview | null>(() => {
+    const ml = store.state.mocklast;
+    return ml && ml.snapshot && Array.isArray(ml.snapshot.qs) && ml.snapshot.qs.length ? ml : null;
+  });
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong' | 'right'>('all');
+  const [submitting, setSubmitting] = useState(false);
   const [, setTick] = useState(0);
-  const advanceTimer = useRef<any>(null);
+
+  const isAnswered = (a?: { sel?: number; text?: string; paperDone?: boolean } | null) =>
+    !!a && (typeof a.sel === 'number' || (typeof a.text === 'string' && a.text.trim().length > 0) || a.paperDone === true);
 
   useEffect(() => {
-    if (!session || result) return;
+    if (!session || !running || review) return;
     const t = setInterval(() => setTick(x => x + 1), 1000);
     return () => clearInterval(t);
-  }, [session, result]);
+  }, [session, running, review]);
 
+  // 把当前作答同步写入 C++ 内核、store.state 并调度 IndexedDB/localStorage 持久化
+  async function persistMockNow(sess: MockSession) {
+    await store.core.call('saveMock', { mock: sess }).catch(() => {});
+    store.state.mocksave = sess;
+    store.scheduleSave();
+  }
+
+  // 考试中进度自动保存（250ms 防抖）；交卷后 session=null 不再触发
   useEffect(() => {
-    if (!session || result) return;
-    const t = setTimeout(() => { store.core.call('saveMock', { mock: session }).catch(() => {}); }, 250);
+    if (!session || review) return;
+    const t = setTimeout(() => { persistMockNow(session); }, 250);
     return () => clearTimeout(t);
-  }, [session, result]);
-
-  useEffect(() => () => clearTimeout(advanceTimer.current), []);
+  }, [session, review]);
 
   function setPos(idx: number) {
-    if (!session) return;
-    const n = session.qs.length;
-    const next = Math.max(0, Math.min(n - 1, idx));
-    setSession({ ...session, idx: next });
-    setRevealed(false);
+    setSession(prev => {
+      if (!prev) return prev;
+      const n = prev.qs.length;
+      return { ...prev, idx: Math.max(0, Math.min(n - 1, idx)) };
+    });
   }
 
-  async function answerChoice(sel: number) {
-    if (!session) return;
-    const order = session.order || session.qs.map((_, i) => i);
-    const qi = order[session.idx];
-    if (session.ans[qi]) return;
-    const q = session.qs[qi];
-    const g = await store.core.call<{ ok: boolean }>('judgeMockAnswer', { item: { answer: q.answerIndex }, answerGiven: { sel } });
-    const nextAns = { ...session.ans, [qi]: { sel, ok: g.ok } };
-    setSession({ ...session, ans: nextAns });
-    store.core.call('saveMock', { mock: { ...session, ans: nextAns } }).catch(() => {});
-    clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => { setPos(session.idx + 1); }, 650);
+  // 闭卷选择：只记录用户选项，随时可改、不判对错、不自动跳题（函数式更新避免旧状态覆盖）
+  function answerChoice(sel: number) {
+    setSession(prev => {
+      if (!prev || review) return prev;
+      const order = prev.order || prev.qs.map((_, i) => i);
+      const qi = order[prev.idx];
+      return { ...prev, ans: { ...prev.ans, [qi]: { sel } } };
+    });
   }
 
-  async function selfJudge(ok: boolean) {
-    if (!session) return;
-    const order = session.order || session.qs.map((_, i) => i);
-    const qi = order[session.idx];
-    const nextAns = { ...session.ans, [qi]: { ok } };
-    setSession({ ...session, ans: nextAns });
-    store.core.call('saveMock', { mock: { ...session, ans: nextAns } }).catch(() => {});
-    clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => { setPos(session.idx + 1); }, 450);
+  function setAnswerText(val: string) {
+    setSession(prev => {
+      if (!prev || review) return prev;
+      const order = prev.order || prev.qs.map((_, i) => i);
+      const qi = order[prev.idx];
+      const next = { ...prev.ans };
+      if (val.trim()) next[qi] = { text: val };
+      else delete next[qi];
+      return { ...prev, ans: next };
+    });
   }
 
-  async function submitMock(auto = false) {
-    if (!session) return;
-    const answered = Object.keys(session.ans).length;
-    if (!auto && answered < session.qs.length) {
-      store.confirm('确认交卷？', `还有 ${session.qs.length - answered} 题未作答，确定现在交卷评分吗？`, () => doFinish(session), false);
+  function togglePaperDone() {
+    setSession(prev => {
+      if (!prev || review) return prev;
+      const order = prev.order || prev.qs.map((_, i) => i);
+      const qi = order[prev.idx];
+      const next = { ...prev.ans };
+      if (next[qi]?.paperDone) delete next[qi];
+      else next[qi] = { paperDone: true };
+      return { ...prev, ans: next };
+    });
+  }
+
+  async function submitMock() {
+    if (!session || submitting) return;
+    const total = session.qs.length;
+    const answeredCount = Object.values(session.ans).filter(a => isAnswered(a)).length;
+    if (answeredCount < total) {
+      store.confirm('确认交卷？', `还有 ${total - answeredCount} 题未作答，未答题将按答错计分。交卷后会展示整张卷子的作答对照与解析。`, () => doFinish(session));
       return;
     }
-    await doFinish(session);
+    store.confirm('确认交卷？', '全部题目均已作答，确认交卷并查看整卷复盘吗？', () => doFinish(session));
   }
 
   async function doFinish(sess: MockSession) {
-    clearTimeout(advanceTimer.current);
-    const items = sess.qs.map(q => ({ answer: q.answerIndex ?? undefined, ans: q.ans, ansText: q.ansText }));
-    const data = await store.core.call('finishMock', { items, answers: sess.ans, startTs: sess.startTs, nowMs: Date.now(), name: sess.name });
-    await store.refresh();
-    setResult({ session: sess, data });
-    setSession(null); setRunning(false);
-    window.scrollTo(0, 0);
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const items = sess.qs.map(q => ({ id: q.id, answer: q.answerIndex ?? undefined, ans: q.ans, ansText: q.ansText }));
+      const snapshot = {
+        name: sess.name, qs: sess.qs, ans: sess.ans,
+        order: sess.order || sess.qs.map((_, i) => i)
+      };
+      const data = await store.core.call<any>('finishMock', {
+        items, answers: sess.ans, startTs: sess.startTs, nowMs: Date.now(), name: sess.name, snapshot
+      });
+      await store.refresh();
+      const ml = store.state.mocklast;
+      setReview(ml && ml.snapshot?.qs?.length ? ml : { ...data, paper: sess.name, snapshot });
+      setSession(null);
+      setRunning(false);
+      setReviewFilter('all');
+      window.scrollTo(0, 0);
+    } catch (e: any) {
+      store.toast('交卷评分失败：' + (e?.message || e), 'err');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function discard() {
-    clearTimeout(advanceTimer.current);
     await store.core.call('clearMockSave');
-    setSession(null); setRunning(false); setResult(null);
+    setSession(null); setRunning(false); setReview(null);
     await store.refresh();
   }
 
@@ -297,35 +334,53 @@ export function MockView() {
     } as any));
     const order = qs.map((_, i) => i);
     if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    setResult(null); setSession({ name: `智能组卷（${count}题）`, qs, idx: 0, ans: {}, startTs: Date.now(), order }); setRunning(true);
-    setRevealed(false);
+    const fresh: MockSession = { name: `智能组卷（${count}题）`, qs, idx: 0, ans: {}, startTs: Date.now(), order };
+    setReview(null); setSession(fresh); setRunning(true); persistMockNow(fresh);
   }
 
+  // 键盘快捷键：←/→ 切题，数字键 1~9 选/改选项
   useEffect(() => {
-    if (!session || result) return;
+    if (!session || !running || review) return;
     const onKey = (e: KeyboardEvent) => {
       const tag = (document.activeElement as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || store.modal) return;
       const order = session.order || session.qs.map((_, i) => i);
       const qi = order[session.idx];
       const cur = session.qs[qi];
-      const a = session.ans[qi];
       if (e.key === 'ArrowRight') { e.preventDefault(); setPos(session.idx + 1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); setPos(session.idx - 1); }
-      else if (cur.optionsAst && /^[1-9]$/.test(e.key) && !a) {
+      else if (cur.optionsAst && /^[1-9]$/.test(e.key)) {
         const j = Number(e.key) - 1;
         if (j < cur.optionsAst.length) answerChoice(j);
-      } else if (!cur.optionsAst) {
-        if ((e.key === 'Enter' || e.key === ' ') && !revealed && !a) { e.preventDefault(); setRevealed(true); }
-        else if (!a && ['y', 'Y', '1'].includes(e.key) && revealed) { e.preventDefault(); selfJudge(true); }
-        else if (!a && ['n', 'N', '2'].includes(e.key) && revealed) { e.preventDefault(); selfJudge(false); }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [session, revealed, result]);
+  }, [session, running, review, store.modal]);
 
-  // 模考历史组件
+  async function selfGradeReview(index: number, ok: boolean) {
+    try {
+      await store.act('selfGradeMock', { index, ok });
+      const ml = store.state.mocklast;
+      if (ml) setReview({ ...ml });
+      store.toast('自评已保存，整卷成绩与历史已同步更新');
+    } catch { /* act 内已提示 */ }
+  }
+
+  async function addReviewWrongToBook() {
+    if (!review) return;
+    const qs = review.snapshot.qs;
+    const perMap = new Map(review.perQuestion.map(r => [r.index, r]));
+    const ids: string[] = [];
+    qs.forEach((q, i) => {
+      const r = perMap.get(i);
+      if (q.id && r && !r.ok && !r.selfPending) ids.push(String(q.id));
+    });
+    if (!ids.length) { store.toast('本次没有可自动加入错题本的错题（未作答或非题库原题请自行标记）', 'info'); return; }
+    const res = await store.act<any>('addMockWrong', { ids });
+    if (res) store.toast(res.added > 0 ? `已将 ${res.added} 道新错题加入错题本（自动去重，不影响平时刷题记录）` : '这些错题已在错题本中，无需重复添加');
+  }
+
   const historyBlock = (
     <div class="card" style="margin-top:16px">
       <div class="card-label">模考记录（保留最近 30 次 · C++ 计分与存储）</div>
@@ -340,138 +395,238 @@ export function MockView() {
     </div>
   );
 
-  if (result) {
-    const r = result.data, sess = result.session;
-    const wrongIdx = r.perQuestion.map((x: any, i: number) => ({ ...x, i })).filter((x: any) => !x.ok).map((x: any) => x.i);
+  // ===== 交卷后：整张卷子完整复盘（默认全展开，可筛选，刷新后仍可回看） =====
+  if (review) {
+    const qs = review.snapshot.qs;
+    const ansMap = review.snapshot.ans || {};
+    const perMap = new Map(review.perQuestion.map(r => [r.index, r]));
+    const pendingSelfCount = review.perQuestion.filter(r => r.selfPending).length;
+    const unAnsweredCount = review.perQuestion.filter(r => r.unanswered).length;
+    const wrongCount = review.total - review.correct;
+    const indices = qs.map((_, i) => i).filter(i => {
+      const r = perMap.get(i);
+      if (reviewFilter === 'all') return true;
+      if (reviewFilter === 'right') return !!r?.ok;
+      return !r?.ok;
+    });
     return (
-      <div data-view-id="mock" class="view-section">
-        <div class="page-head"><div><h1>模考成绩单 · {r.paper}</h1><div class="sub">成绩已由 C++ 内核计算并写入模考历史</div></div>
-          <div class="page-head-actions"><button class="btn primary" onClick={() => setResult(null)}>再来一套</button><button class="btn" onClick={() => store.navigate('bank')}>去题库补练</button></div>
+      <div data-view-id="mock" class="view-section mock-review-page">
+        <div class="page-head">
+          <div>
+            <h1>整卷复盘 · {review.paper}</h1>
+            <div class="sub">交卷成绩由 C++ 内核计算 · 共 {review.total} 题：答对 {review.correct}、答错 {wrongCount - pendingSelfCount}、未答 {unAnsweredCount}{pendingSelfCount ? `、待自评 ${pendingSelfCount}` : ''} · 用时 {fmtDuration(review.secs)}</div>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn" onClick={addReviewWrongToBook}>📕 错题一键加入错题本</button>
+            <button class="btn primary" onClick={() => { setReview(null); setRunning(false); }}>再来一套</button>
+          </div>
         </div>
+
         <StatRow items={[
-          { n: r.score, l: '得分（百分制）', tone: r.score >= 60 ? 'ok' : 'warn' },
-          { n: `${r.correct}/${r.total}`, l: '答对题数' },
-          { n: fmtDuration(r.secs), l: '用时', tone: 'purple' }
+          { n: review.score, l: '得分（百分制）', tone: review.score >= 60 ? 'ok' : 'warn' },
+          { n: `${review.correct}/${review.total}`, l: '答对题数' },
+          { n: `${wrongCount}`, l: '错题/待自评', tone: wrongCount ? 'warn' : 'ok' },
+          { n: fmtDuration(review.secs), l: '本次用时', tone: 'purple' }
         ]} />
-        <div class="card" style="margin-top:16px">
-          <div class="card-label">错题与未答分析（{wrongIdx.length} 题）</div>
-          {!wrongIdx.length && <div class="ok-text" style="padding:14px 0;font-weight:600">🎉 全部答对，太出色了！</div>}
-          {wrongIdx.map((i: number) => {
-            const q = sess.qs[i];
-            const a = sess.ans[i];
-            return (
-              <div class="mock-review-item" key={i}>
-                <b>第 {i + 1} 题</b> <Rich nodes={q.qAst} />
-                {q.optionsAst && <div class="muted" style="font-size:13px;margin-top:4px">你的选择：{a?.sel != null ? String.fromCharCode(65 + a.sel) : '未答'} · 正确答案：{q.correctLabel || (q.answerIndex != null ? String.fromCharCode(65 + q.answerIndex) : '见解析')}</div>}
-                <div class="mock-sol"><b>参考解析：</b>{q.answerAst && q.answerAst.length > 0 && <span><Rich nodes={q.answerAst} />　</span>}<Rich nodes={q.solutionAst} /></div>
-              </div>
-            );
-          })}
+
+        <div class="mock-review-bar card">
+          <Seg options={[
+            { value: 'all', label: `全部题目 (${qs.length})` },
+            { value: 'wrong', label: `错题与未答 (${qs.length - review.correct})` },
+            { value: 'right', label: `只看答对 (${review.correct})` }
+          ]} value={reviewFilter} onChange={v => setReviewFilter(v as any)} />
+          <span class="muted" style="font-size:12px">整卷已自动保存在本机，刷新或重启 App 后回来仍可查看</span>
         </div>
+
+        {indices.length === 0 && <div class="card empty-box">当前筛选条件下没有题目。</div>}
+
+        {indices.map(i => {
+          const q = qs[i];
+          const a = ansMap[i];
+          const r = perMap.get(i);
+          const isChoice = !!(q.optionsAst && q.optionsAst.length);
+          const correctLabel = q.correctLabel || (q.answerIndex != null ? String.fromCharCode(65 + q.answerIndex) : '');
+          const badgeCls = r?.selfPending ? 'review-badge pending' : r?.ok ? 'review-badge ok' : 'review-badge bad';
+          const badgeText = r?.selfPending ? '待自评' : r?.ok ? '✓ 答对' : r?.unanswered ? '未作答' : '✗ 答错';
+          const hasSol = (q.solutionAst && q.solutionAst.length > 0) || (q.answerAst && q.answerAst.length > 0);
+          return (
+            <div class={`card mock-review-item-card ${r?.selfPending ? 'is-pending' : r?.ok ? 'is-ok' : 'is-bad'}`} key={i} data-review-idx={i}>
+              <div class="mock-review-head">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <b>第 {i + 1} 题</b>
+                  <span class={badgeCls}>{badgeText}</span>
+                  {q.topic && <span class="tag">{store.bundles.core.modName[q.topic] || q.topic}</span>}
+                </div>
+                {r?.selfPending && (
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn primary sm" onClick={() => selfGradeReview(i, true)}>✓ 我对照后答对了</button>
+                    <button class="btn sm" onClick={() => selfGradeReview(i, false)}>✗ 我答错了</button>
+                  </div>
+                )}
+              </div>
+              <div class="q-text" style="margin-top:8px"><Rich nodes={q.qAst} /></div>
+
+              {isChoice ? (
+                <div class="q-opts review-opts">
+                  {q.optionsAst!.map((o, j) => {
+                    const isRight = j === q.answerIndex;
+                    const isMine = a?.sel === j;
+                    const cls = 'q-opt review-opt' + (isRight ? ' right' : isMine ? ' wrong' : '');
+                    return (
+                      <div key={j} class={cls}>
+                        <b class="opt-letter">{String.fromCharCode(65 + j)}</b>
+                        <span class="opt-body"><Rich nodes={o} /></span>
+                        {isRight && <span class="opt-tag right-tag">正确答案{isMine ? ' · 你的选择' : ''}</span>}
+                        {!isRight && isMine && <span class="opt-tag wrong-tag">你的选择</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              <div class="mock-compare-line">
+                {isChoice ? (
+                  <span>你的选择：<b class={r?.ok ? 'ok-text' : 'bad-text'}>{a?.sel != null ? String.fromCharCode(65 + a.sel) : '未作答'}</b>　·　正确答案：<b class="ok-text">{correctLabel || '见解析'}</b></span>
+                ) : (
+                  <div>
+                    <div>你的作答：{a?.text?.trim() ? <b>{a.text}</b> : <span class="muted">{a?.paperDone ? '已在纸上作答（请对照下方答案自评）' : '未作答'}</span>}</div>
+                    {(q.answerAst?.length || q.ansText) && (
+                      <div style="margin-top:4px"><b>参考答案：</b>{q.answerAst?.length ? <Rich nodes={q.answerAst} /> : <span class="accent-text">{q.ansText}</span>}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {hasSol && (
+                <div class="mock-sol">
+                  <b>参考解析：</b>
+                  {q.answerAst && q.answerAst.length > 0 && isChoice && <span><Rich nodes={q.answerAst} />　</span>}
+                  <Rich nodes={q.solutionAst} />
+                </div>
+              )}
+            </div>
+          );
+        })}
         {historyBlock}
       </div>
     );
   }
 
-  if (session && running && !result) {
+  // ===== 闭卷考试中 =====
+  if (session && running) {
     const order = session.order || session.qs.map((_, i) => i);
     const qi = order[session.idx];
     const q = session.qs[qi];
     const a = session.ans[qi];
+    const answeredCount = Object.values(session.ans).filter(x => isAnswered(x)).length;
     const secs = Math.max(0, Math.floor((Date.now() - session.startTs) / 1000));
+    const isChoice = !!(q.optionsAst && q.optionsAst.length);
     return (
-      <div data-view-id="mock" class="view-section mock-run">
+      <div data-view-id="mock" class="view-section mock-run" data-exam-mode="closed">
         <div class="mock-topbar card">
-          <div><b>{session.name}</b><div class="sub">进度 {session.idx + 1}/{session.qs.length} · 已答 {Object.keys(session.ans).length} 题 · 进度已自动保存</div></div>
+          <div>
+            <b>{session.name}</b>
+            <div class="sub" data-mock-answered="true">进度 {session.idx + 1}/{session.qs.length} · 已答 <b class="accent-text">{answeredCount}</b> 题 · 未答 {session.qs.length - answeredCount} 题 · 进度已自动保存</div>
+          </div>
           <div class="mock-clock">⏱ {String(Math.floor(secs / 60)).padStart(2, '0')}:{String(secs % 60).padStart(2, '0')}</div>
-          <div style="display:flex;gap:8px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn sm" onClick={() => store.confirm('放弃本次模考？', '放弃后本次作答进度将被清除（不影响历史成绩）。', discard, true)}>放弃</button>
-            <button class="btn primary sm" onClick={() => submitMock(false)}>交卷评分</button>
+            <button class="btn primary sm" disabled={submitting} onClick={submitMock}>{submitting ? '正在交卷…' : '交卷评分'}</button>
           </div>
         </div>
+
+        <div class="mock-closed-tip">🔒 闭卷考试模式：选项可随时修改，不会自动跳题、不提前显示对错；全部答完后交卷查看整卷复盘。</div>
 
         <div class="mock-body-layout">
           <div class="mock-q-area">
             <div class="q-card">
               <div class="q-top"><span class="q-id">第 {session.idx + 1} 题</span>{q.topic && <span class="tag">{store.bundles.core.modName[q.topic] || q.topic}</span>}</div>
               <div class="q-text"><Rich nodes={q.qAst} /></div>
-              {q.optionsAst ? (
+              {isChoice ? (
                 <div class="q-opts">
-                  {q.optionsAst.map((o, j) => {
-                    let cls = 'q-opt';
-                    if (a) {
-                      if (j === q.answerIndex) cls += ' right';
-                      else if (j === a.sel && !a.ok) cls += ' wrong';
-                      else if (j === a.sel) cls += ' sel';
-                    }
-                    return <button key={j} class={cls} onClick={() => answerChoice(j)}><b class="opt-letter">{String.fromCharCode(65 + j)}</b><span class="opt-body"><Rich nodes={o} /></span></button>;
-                  })}
+                  {q.optionsAst!.map((o, j) => (
+                    <button key={j} type="button" data-mock-opt={j} class={`q-opt${a?.sel === j ? ' sel' : ''}`} onClick={() => answerChoice(j)}>
+                      <b class="opt-letter">{String.fromCharCode(65 + j)}</b><span class="opt-body"><Rich nodes={o} /></span>
+                    </button>
+                  ))}
                 </div>
               ) : (
                 <div class="mock-subj-box">
-                  <p class="muted" style="font-size:13px;margin-bottom:10px">请在纸上作答，完成后点「对照答案」并自评，系统会自动跳到下一题。</p>
-                  {!revealed && !a && <button class="btn primary sm" onClick={() => setRevealed(true)}>对照答案（Enter）</button>}
-                  {(revealed || a) && !a && (
-                    <div class="mock-self-row">
-                      <button class="btn primary" onClick={() => selfJudge(true)}>✓ 答对了（Y）</button>
-                      <button class="btn" onClick={() => selfJudge(false)}>✗ 答错了（N）</button>
-                    </div>
-                  )}
-                </div>
-              )}
-              {(revealed || a) && (
-                <div class="q-ans show">
-                  <b>参考答案：</b>{q.answerAst && q.answerAst.length > 0 ? <Rich nodes={q.answerAst} /> : <span class="accent-text">{q.correctLabel || (q.answerIndex != null ? String.fromCharCode(65 + q.answerIndex) : '见解析')}</span>}
-                  <div style="margin-top:6px"><Rich nodes={q.solutionAst} /></div>
+                  <p class="muted" style="font-size:13px;margin-bottom:10px">非选择题请在纸上作答；填空题可直接输入最终答案自动判分，主观题点下方「已在纸上作答」，交卷后对照解析自评。</p>
+                  <input class="input" placeholder="输入最终答案（选填，如数值或简单表达式）" value={a?.text || ''} onInput={e => setAnswerText((e.target as HTMLInputElement).value)} />
+                  <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                    <button type="button" class={`btn ${a?.paperDone ? 'primary' : ''}`} onClick={togglePaperDone}>
+                      {a?.paperDone ? '✓ 已标记「在纸上作答」（点击取消）' : '已在纸上作答，交卷后自评'}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
             <div class="mock-nav-btns">
               <button class="btn" disabled={session.idx <= 0} onClick={() => setPos(session.idx - 1)}>← 上一题</button>
-              <button class="btn primary" disabled={session.idx >= session.qs.length - 1} onClick={() => setPos(session.idx + 1)}>下一题 →</button>
+              <div style="display:flex;gap:8px">
+                {session.idx < session.qs.length - 1
+                  ? <button class="btn primary" onClick={() => setPos(session.idx + 1)}>下一题 →</button>
+                  : <button class="btn primary" disabled={submitting} onClick={submitMock}>答完交卷 ✓</button>}
+              </div>
             </div>
           </div>
           <aside class="card mock-sheet-nav">
-            <div class="card-label">答题卡</div>
+            <div class="card-label">答题卡（已答 {answeredCount}/{session.qs.length}）</div>
             <div class="num-grid">
               {session.qs.map((_, i) => {
-                const na = session.ans[i];
-                return <button key={i} class={`num-cell ${i === qi ? 'cur' : ''} ${na ? (na.ok ? 'right' : 'wrong') : ''}`} onClick={() => { const pos = order.indexOf(i); if (pos >= 0) setPos(pos); }}>{i + 1}</button>;
+                const done = isAnswered(session.ans[i]);
+                return <button key={i} type="button" data-sheet-cell={i} class={`num-cell ${done ? 'done' : ''} ${i === qi ? 'cur' : ''}`} onClick={() => { const pos = order.indexOf(i); if (pos >= 0) setPos(pos); }}>{i + 1}</button>;
               })}
             </div>
-            <div class="muted" style="font-size:11px;margin-top:10px;line-height:1.7">快捷键：←/→ 切题，数字键选选项，Y/N 自评主观题。</div>
+            <div class="mock-sheet-legend muted">
+              <span><i class="dot-cell done" />已答</span>
+              <span><i class="dot-cell" />未答</span>
+              <span><i class="dot-cell cur" />当前</span>
+            </div>
+            <div class="muted" style="font-size:11px;margin-top:8px;line-height:1.7">快捷键：←/→ 切题，数字键 1~9 选选项（可反复改选）。</div>
           </aside>
         </div>
       </div>
     );
   }
 
+  // ===== 模考大厅 =====
   return (
     <div data-view-id="mock" class="view-section">
-      <div class="page-head"><div><h1>模拟考场</h1><div class="sub">真题整卷 / 智能组卷 · 主观题自评后自动进入下一题 · 进度自动保存刷新不丢</div></div></div>
+      <div class="page-head"><div><h1>模拟考场</h1><div class="sub">闭卷考试 · 选项随时可改 · 交卷后查看整张卷子完整对照与解析</div></div></div>
       <div class="settings-col">
-        {session && !result && (
+        {store.state.mocklast && store.state.mocklast.snapshot?.qs?.length ? (
+          <div class="card resume-card" data-last-review="true">
+            <h3>📋 最近一次整卷复盘</h3>
+            <p class="muted">{store.state.mocklast.paper} · 得分 <b class="accent-text">{store.state.mocklast.score}</b>（答对 {store.state.mocklast.correct}/{store.state.mocklast.total}）· 用时 {fmtDuration(store.state.mocklast.secs)}</p>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+              <button class="btn primary" onClick={() => { setReviewFilter('all'); setReview(store.state.mocklast!); }}>查看上次整张卷子复盘</button>
+            </div>
+          </div>
+        ) : null}
+        {session && (
           <div class="card resume-card">
             <h3>继续上次未完成的模考</h3>
-            <p class="muted">{session.name} · 已完成 {Object.keys(session.ans).length}/{session.qs.length} 题</p>
-            <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" onClick={() => { setRevealed(false); setRunning(true); }}>继续作答</button><button class="btn" onClick={() => store.confirm('放弃未完成模考', '确定丢弃这份未交卷进度吗？', discard, true)}>放弃这份进度</button></div>
+            <p class="muted">{session.name} · 已完成 {Object.values(session.ans).filter(x => isAnswered(x)).length}/{session.qs.length} 题</p>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" onClick={() => { setReview(null); setRunning(true); }}>继续作答</button><button class="btn" onClick={() => store.confirm('放弃未完成模考', '确定丢弃这份未交卷进度吗？', discard, true)}>放弃这份进度</button></div>
           </div>
         )}
         <div class="card">
           <h3>📄 真题整卷模考</h3>
-          <p class="muted" style="margin-bottom:12px">共 {store.bundles.eb.exams.length} 套试卷可选。选择题点选即判，主观题对照答案自评。</p>
+          <p class="muted" style="margin-bottom:12px">共 {store.bundles.eb.exams.length} 套试卷可选。闭卷作答期间可自由改选选项、不显示答案，交卷后统一出分并展示整张卷子。</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <select class="select grow" value={paperIdx} onChange={e => setPaperIdx(Number((e.target as HTMLSelectElement).value))}>
               {store.bundles.eb.exams.map((e, i) => <option key={i} value={i}>{e.name}（{e.questions.length} 题）</option>)}
             </select>
             <label class="checkbox-label"><input type="checkbox" checked={shuffle} onChange={e => setShuffle((e.target as HTMLInputElement).checked)} /> 打乱顺序</label>
-            <button class="btn primary" onClick={() => { setResult(null); setSession(buildMockFromExam(paperIdx, shuffle)); setRevealed(false); setRunning(true); }}>⏱ 开始模考</button>
+            <button class="btn primary" onClick={() => { const fresh = buildMockFromExam(paperIdx, shuffle); setReview(null); setSession(fresh); setRunning(true); persistMockNow(fresh); }}>⏱ 开始模考</button>
           </div>
         </div>
 
         <div class="card">
           <h3>🎲 智能组卷（C++ 筛选 + 题库 654 题）</h3>
-          <p class="muted" style="margin:6px 0 12px">约 40% 选择题 + 60% 填空/解答题，作答流程与真题模考一致，成绩计入模考记录。</p>
+          <p class="muted" style="margin:6px 0 12px">约 40% 选择题 + 60% 填空/解答题。闭卷作答、交卷评分后可整卷复盘、一键收录错题。</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <select class="select" value={count} onChange={e => setCount(Number((e.target as HTMLSelectElement).value))}>
               {[10, 15, 20, 30].map(n => <option key={n} value={n}>{n} 题</option>)}

@@ -215,7 +215,8 @@ export function App() {
       <nav class="bottom-nav" aria-label="移动端导航">
         {(pure ? (['kb', 'bank'] as ViewId[]) : (['study', 'bank', 'collection', 'flash', 'about'] as ViewId[])).map(id => {
           const m = VIEWS.find(v => v.id === id)!;
-          return <button key={id} class={s.view === id ? 'active' : ''} onClick={() => s.navigate(id)}><Icon name={m.icon} size={20} /><span>{id === 'collection' ? '错题' : id === 'flash' ? '闪卡' : id === 'study' ? '课堂' : id === 'about' ? '更多' : '题库'}</span></button>;
+          const short4 = id === 'about' ? '更多功能' : m.label;
+          return <button key={id} class={s.view === id ? 'active' : ''} onClick={() => s.navigate(id)}><Icon name={m.icon} size={20} /><span>{short4}</span></button>;
         })}
       </nav>
 

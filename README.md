@@ -18,6 +18,9 @@ V4.0 吸取 v3.2 仓促改动导致 WebView 启动闪退的教训（详见 [CHAN
   - 浏览器 / PWA：编译为 **WebAssembly**（Web Worker 中运行，不阻塞 UI）；
   - 离线单文件 HTML（`file://`）：同一 WASM 内核在主线程直接驱动（规避 `file://` 下 Worker 限制）；
   - Android：通过 **JNI `libmathcore.so`**（`arm64-v8a` / `armeabi-v7a` / `x86_64` 三 ABI）调用，UTF-16 ↔ 标准 UTF-8（含 emoji 代理对）双向转换。
+- **侧栏与导航体验**：14 个侧栏入口与移动端底部 Tab 统一使用 **4 字中文标签**；桌面折叠窄栏显示「图标 + 4 字」，手机抽屉不受折叠状态影响始终显示完整解释。
+- **全站公式零裸露**：内容管线内置离线裸公式转换器（`tools/content-pipeline/math-text.mjs`），把正文中未包 `$` 的分式、次幂、积分、极限等统一编译成 KaTeX AST（9785 个数学节点严检 0 错误、裸公式转换 0 回退）。
+- **模拟考场闭卷与整卷复盘**：考试期间选项可无限次修改、不提前亮答案、不自动跳题；交卷后由 C++ 计分并保存整卷快照（`mocklast`），整张卷子全部展开对照答案与解析，刷新不丢，支持筛选、自评回写与错题一键入错题本。
 - **TypeScript + Preact UI（`src/`）**：只负责视图与交互，不直接改状态规则；数学公式全部由 **KaTeX 0.19.1**（`throwOnError` 严检）渲染，`dangerouslySetInnerHTML` 全项目仅保留 `MathTex` 唯一入口，`eval` / `new Function` 为 0。
 - **持久化与旧版迁移**：IndexedDB 主存储 + localStorage 同源快照。APK 沿用 `https://appassets.androidplatform.net` 虚拟 HTTPS 源（与 v3.0 同源，覆盖安装可直接读取 `v2_*` 旧数据），首次启动自动迁移并安全重置旧版不兼容的进行中模考卷。
 - **Android 安全与稳定性**：仅 `INTERNET` 基础权限，关闭明文流量（`usesCleartextTraffic=false`），WebView 仅放行应用内本地资源、拦截外部请求；接入 `onRenderProcessGone` 渲染进程异常自恢复、原生 Splash 与 `notifyReady` 握手；NDK 编译强制 `-Wl,-z,max-page-size=16384` 兼容 16KB 页设备。

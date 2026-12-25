@@ -17,7 +17,7 @@ export interface ViewMeta { id: ViewId; label: string; icon: string; group: stri
 export const VIEWS: ViewMeta[] = [
   { id: 'study', label: '自学课堂', icon: 'book', group: '学习空间' },
   { id: 'outline', label: '考点梳理', icon: 'list', group: '学习空间', badge: '134' },
-  { id: 'kb', label: '知识库', icon: 'book2', group: '学习空间', badge: '94' },
+  { id: 'kb', label: '知识手册', icon: 'book2', group: '学习空间', badge: '94' },
   { id: 'formula', label: '公式速查', icon: 'grid', group: '学习空间' },
   { id: 'bank', label: '题库练习', icon: 'pen', group: '训练', badge: '654' },
   { id: 'exam', label: '期末真题', icon: 'file', group: '训练' },
@@ -25,10 +25,10 @@ export const VIEWS: ViewMeta[] = [
   { id: 'papers', label: '真题原卷', icon: 'paper', group: '训练', badge: '14' },
   { id: 'maps', label: '讲义导图', icon: 'map', group: '训练' },
   { id: 'flash', label: '闪卡速记', icon: 'cards', group: '训练' },
-  { id: 'collection', label: '错题·收藏', icon: 'bookmark', group: '训练' },
-  { id: 'tree', label: '决策树·导图', icon: 'tree', group: '系统' },
-  { id: 'about', label: '关于 · 成就', icon: 'heart', group: '系统' },
-  { id: 'settings', label: '设置与备份', icon: 'settings', group: '系统' }
+  { id: 'collection', label: '错题收藏', icon: 'bookmark', group: '训练' },
+  { id: 'tree', label: '解题导图', icon: 'tree', group: '系统' },
+  { id: 'about', label: '关于我们', icon: 'heart', group: '系统' },
+  { id: 'settings', label: '设置备份', icon: 'settings', group: '系统' }
 ];
 
 export interface ModalSpec {

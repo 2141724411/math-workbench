@@ -227,7 +227,7 @@ export function MapsView() {
       <li key={path} class={`map-node depth-${Math.min(depth, 5)} ${hasKids ? 'has-kids' : 'leaf'}`}>
         <div class={`map-label ${hasKids ? 'branch' : ''}`} onClick={() => hasKids && setOpenNodes({ ...openNodes, [path]: !open })}>
           {hasKids && <span class="map-caret">{open ? '▾' : '▸'}</span>}
-          <span>{typeof node === 'string' ? node : node.t}</span>
+          {(() => { const txt = typeof node === 'string' ? node : node.t; const ast = mb.mindmapRich?.[txt]; return <span>{ast ? <Rich nodes={ast} /> : txt}</span>; })()}
         </div>
         {hasKids && open && <ul class="map-children">{kids.map((k: any, i: number) => renderNode(typeof k === 'string' ? { t: k } : k, `${path}-${i}`, depth + 1))}</ul>}
       </li>
@@ -376,8 +376,8 @@ export function TreeView() {
               return (
                 <g key={n.id} onClick={() => setSelId(n.id)} style="cursor:pointer">
                   <rect x={cx - 82} y={cy - 34} width="164" height="68" rx="10" fill={active ? col : 'var(--panel)'} stroke={col} stroke-width={active ? 3 : 1.6} />
-                  <text x={cx} y={cy - 5} text-anchor="middle" font-size="14" font-weight="700" fill={active ? '#fff' : col}>{n.label.slice(0, 10)}</text>
-                  <text x={cx} y={cy + 16} text-anchor="middle" font-size="10.5" fill={active ? 'rgba(255,255,255,.88)' : 'var(--tx-3)'}>{n.sub.slice(0, 13)}</text>
+                  <text x={cx} y={cy - 5} text-anchor="middle" font-size="14" font-weight="700" fill={active ? '#fff' : col}>{(store.bundles.core.treesPlain?.[n.label] || n.label).slice(0, 10)}</text>
+                  <text x={cx} y={cy + 16} text-anchor="middle" font-size="10.5" fill={active ? 'rgba(255,255,255,.88)' : 'var(--tx-3)'}>{(store.bundles.core.treesPlain?.[n.sub] || n.sub).slice(0, 16)}</text>
                 </g>
               );
             })}
@@ -385,12 +385,12 @@ export function TreeView() {
         </div>
         {sel && (
           <div class="tree-detail">
-            <div><b>{sel.label}</b> <span class="tag">{sel.type === 'cond' ? '判断分支' : sel.type === 'act' ? '执行步骤' : '起点/汇合'}</span></div>
-            <p style="margin-top:6px">{sel.sub}</p>
+            <div><b>{store.bundles.core.treesRich?.[sel.label] ? <Rich nodes={store.bundles.core.treesRich![sel.label]} /> : sel.label}</b> <span class="tag">{sel.type === 'cond' ? '判断分支' : sel.type === 'act' ? '执行步骤' : '起点/汇合'}</span></div>
+            <p style="margin-top:6px">{store.bundles.core.treesRich?.[sel.sub] ? <Rich nodes={store.bundles.core.treesRich![sel.sub]} /> : sel.sub}</p>
             <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
               {tree.edges.filter(e => e.from === sel.id).map((e, i) => {
                 const target = tree.nodes.find(n => n.id === e.to);
-                return target ? <button key={i} class="chip" onClick={() => setSelId(target.id)}>{e.label ? `${e.label} → ` : '下一步：'}{target.label}</button> : null;
+                return target ? <button key={i} class="chip" onClick={() => setSelId(target.id)}>{e.label ? `${e.label} → ` : '下一步：'}{store.bundles.core.treesRich?.[target.label] ? <Rich nodes={store.bundles.core.treesRich![target.label]} /> : target.label}</button> : null;
               })}
             </div>
           </div>
@@ -404,12 +404,12 @@ export function TreeView() {
       {sys && (
         <div class="card" style="margin-top:12px">
           <h3>{sys.ch}</h3>
-          <div class="plan-banner ok-banner" style="margin-top:10px"><b>主线：</b>{sys.line}</div>
+          <div class="plan-banner ok-banner" style="margin-top:10px"><b>主线：</b>{sys.lineAst ? <Rich nodes={sys.lineAst} /> : sys.line}</div>
           <div class="sys-layers">
             {sys.map.map((m, i) => (
               <div key={i} class="sys-layer-card">
                 <b class="accent-text">{m.t}</b>
-                <p style="font-size:13px;margin:6px 0 10px">{m.d}</p>
+                <p style="font-size:13px;margin:6px 0 10px">{m.dAst ? <Rich nodes={m.dAst} /> : m.d}</p>
                 <div style="display:flex;gap:5px;flex-wrap:wrap">
                   {m.s.map(si => kbCh?.secs[si] ? <button key={si} class="chip sm-chip" onClick={() => store.navigate('kb', { ch: sysIdx, sec: si })}>{kbCh.secs[si].t.slice(0, 12)}</button> : null)}
                 </div>

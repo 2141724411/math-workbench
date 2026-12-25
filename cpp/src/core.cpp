@@ -171,10 +171,14 @@ bool parseFractionNumber(const std::string& s, double& out) {
 bool gradeAgainstAns(const std::string& userText, const json& ans, const std::string& ansText);
 
 json gradeOneMockEntry(const json& it, const json& a) {
-    bool ok = false, answered = false;
+    bool ok = false, answered = false, selfPending = false;
     if (!a.is_null() && !a.is_discarded()) {
         if (a.is_object()) {
-            if (a.contains("ok") && a["ok"].is_boolean()) { ok = a["ok"].get<bool>(); answered = true; }
+            if (a.contains("paperDone") && a["paperDone"].is_boolean() && a["paperDone"].get<bool>()) {
+                answered = true;
+                if (a.contains("selfOk") && a["selfOk"].is_boolean()) ok = a["selfOk"].get<bool>();
+                else selfPending = true;
+            } else if (a.contains("ok") && a["ok"].is_boolean()) { ok = a["ok"].get<bool>(); answered = true; }
             else if (a.contains("sel") && a["sel"].is_number_integer()) {
                 answered = true; int sel = a["sel"].get<int>();
                 if (it.contains("answer") && it["answer"].is_number_integer()) ok = (sel == it["answer"].get<int>());
@@ -188,7 +192,7 @@ json gradeOneMockEntry(const json& it, const json& a) {
             }
         }
     }
-    return {{"ok", ok}, {"answered", answered}};
+    return {{"ok", ok}, {"answered", answered}, {"selfPending", selfPending}};
 }
 
 std::string qidOf(const json& q) {
@@ -247,7 +251,7 @@ json State::toJson(int64_t revision) const {
         {"schemaVersion", kSchemaVersion}, {"revision", revision},
         {"mastered", masteredJ}, {"records", recordsJ}, {"wrong", wrong}, {"fav", fav},
         {"studyDone", studyDone}, {"checkins", checkins}, {"wronghits", wronghitsJ},
-        {"mockhist", mockhist}, {"mocksave", mocksave}, {"fc", fcJ},
+        {"mockhist", mockhist}, {"mocksave", mocksave}, {"mocklast", mocklast}, {"fc", fcJ},
         {"notes", notesJ}, {"reasons", reasonsJ}, {"settings", settings}
     };
 }
@@ -286,6 +290,7 @@ State State::fromJson(const json& j) {
         if (s.mockhist.size() > 30) s.mockhist = json(std::vector<json>(s.mockhist.end() - 30, s.mockhist.end()));
     }
     if (j.contains("mocksave")) s.mocksave = unwrap(j["mocksave"]);
+    if (j.contains("mocklast")) s.mocklast = unwrap(j["mocklast"]);
     if (j.contains("fc") && unwrap(j["fc"]).is_object()) {
         json fc = unwrap(j["fc"]);
         for (auto it = fc.begin(); it != fc.end(); ++it) {
@@ -605,8 +610,11 @@ json Engine::finishMock(const json& p) {
         json g = gradeOneMockEntry(it, a);
         bool ok = g["ok"].get<bool>(), answered = g["answered"].get<bool>();
         if (ok) ++correct;
-        if (answered) per.push_back({{"index", i}, {"ok", ok}});
-        else per.push_back({{"index", i}, {"ok", false}, {"unanswered", true}});
+        if (answered) {
+            json row = {{"index", i}, {"ok", ok}};
+            if (g.value("selfPending", false)) row["selfPending"] = true;
+            per.push_back(row);
+        } else per.push_back({{"index", i}, {"ok", false}, {"unanswered", true}});
     }
     int total = static_cast<int>(items.size());
     int score = static_cast<int>(std::lround(100.0 * correct / total));
@@ -619,6 +627,9 @@ json Engine::finishMock(const json& p) {
     if (state_.mockhist.size() > 30) state_.mockhist = json(std::vector<json>(state_.mockhist.end() - 30, state_.mockhist.end()));
     checkin(nowMs(p));
     state_.mocksave = nullptr;
+    json snap = p.contains("snapshot") && p["snapshot"].is_object() ? p["snapshot"] : json::object();
+    state_.mocklast = {{"date", todayStr(nowMs(p))}, {"paper", name}, {"score", score}, {"correct", correct},
+                       {"total", total}, {"secs", secs}, {"perQuestion", per}, {"snapshot", snap}};
     bump();
     return {{"correct", correct}, {"total", total}, {"score", score}, {"secs", secs}, {"paper", name}, {"perQuestion", per}};
 }
@@ -783,6 +794,40 @@ json Engine::call(const std::string& method, const json& params) {
     }
     if (method == "clearMockSave") { state_.mocksave = nullptr; bump(); return {{"saved", false}}; }
     if (method == "finishMock") return finishMock(p);
+    if (method == "selfGradeMock") {
+        if (!state_.mocklast.is_object() || !state_.mocklast.contains("perQuestion") || !state_.mocklast["perQuestion"].is_array())
+            throw DomainError("NO_MOCK_REVIEW", "当前没有可自评的模考整卷");
+        if (!p.contains("index") || !p["index"].is_number_integer()) throw DomainError("INVALID_PARAMS", "缺少整数 index");
+        if (!p.contains("ok") || !p["ok"].is_boolean()) throw DomainError("INVALID_PARAMS", "缺少布尔 ok");
+        int idx = p["index"].get<int>();
+        auto& pq = state_.mocklast["perQuestion"];
+        if (idx < 0 || idx >= static_cast<int>(pq.size())) throw DomainError("INVALID_INDEX", "题目下标越界");
+        pq[idx]["ok"] = p["ok"].get<bool>();
+        pq[idx]["selfPending"] = false;
+        int correct = 0;
+        for (const auto& r : pq) if (r.value("ok", false)) ++correct;
+        int total = state_.mocklast.value("total", static_cast<int>(pq.size()));
+        int score = total > 0 ? static_cast<int>(std::lround(100.0 * correct / total)) : 0;
+        state_.mocklast["correct"] = correct;
+        state_.mocklast["score"] = score;
+        if (!state_.mockhist.empty() && state_.mockhist.back().is_object() &&
+            state_.mockhist.back().value("paper", std::string{}) == state_.mocklast.value("paper", std::string{})) {
+            state_.mockhist.back()["correct"] = correct;
+            state_.mockhist.back()["score"] = score;
+        }
+        bump();
+        return state_.mocklast;
+    }
+    if (method == "addMockWrong") {
+        std::vector<std::string> ids = p.contains("ids") ? asStringVec(p["ids"]) : std::vector<std::string>{};
+        int added = 0;
+        for (const auto& id : ids) {
+            if (id.empty() || !qById_.count(id)) continue;
+            if (!vecHas(state_.wrong, id)) { vecAdd(state_.wrong, id); ++added; }
+        }
+        bump();
+        return {{"added", added}, {"wrongCount", state_.wrong.size()}};
+    }
     if (method == "filterQuestions") return filterQuestions(p);
     if (method == "stats") return stats(nowMs(p));
     if (method == "exportBackup") {

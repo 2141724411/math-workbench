@@ -118,6 +118,15 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
           const Tag = b.t;
           return <Tag key={i} class="kb-list">{b.items.map((it, j) => <li key={j}><Rich nodes={it} /></li>)}</Tag>;
         }
+        if (b.t === 'fml') {
+          const lines: Inline[][] = [];
+          let cur: Inline[] = [];
+          for (const n of b.c) { if (n.t === 'br') { if (cur.length) lines.push(cur); cur = []; } else cur.push(n); }
+          if (cur.length) lines.push(cur);
+          return <div key={i} class="kb-fml">{lines.map((ln, li) => <div key={li} class="kb-fml-line"><Rich nodes={ln} /></div>)}</div>;
+        }
+        if (b.t === 'ex') return <div key={i} class="kb-ex"><Rich nodes={b.c} /></div>;
+        if (b.t === 'warn') return <div key={i} class="kb-warn"><Rich nodes={b.c} /></div>;
         if (b.t === 'table') {
           return (
             <div key={i} class="table-wrap">

@@ -81,6 +81,35 @@ int main() {
     assert(mr["score"] == 100 && mr["correct"] == 2 && mr["secs"] == 123);
     assert(call(h, "getState")["mockhist"].size() == 1);
     assert(call(h, "getState")["mocksave"].is_null());
+    // 整卷复盘 mocklast 持久化、纸面作答待自评与自评回写、错题一键入本不污染 records
+    assert(call(h, "getState")["mocklast"]["score"] == 100);
+    assert(call(h, "getState")["mocklast"]["snapshot"].is_object());
+    json items2 = json::array({
+        {{"id", "1"}, {"q", "选择题1"}, {"answer", 1}},
+        {{"id", "2"}, {"q", "主观题"}, {"ans", "x^2"}}
+    });
+    json ans2 = {{"0", {{"sel", 0}}}, {"1", {{"paperDone", true}}}}; // 第1题选错、第2题纸面作答待自评
+    json qsSnap = json::array({ json{{"qAst", json::array({json{{"t","text"},{"v","题1"}}})}}, json{{"qAst", json::array({json{{"t","text"},{"v","题2"}}})}} });
+    json snapObj = {{"name", "闭卷复盘卷"}, {"qs", qsSnap}, {"ans", ans2}};
+    auto mr2 = call(h, "finishMock", {{"items", items2}, {"answers", ans2}, {"startTs", 1735000000000LL}, {"nowMs", 1735000200000LL}, {"name", "闭卷复盘卷"}, {"snapshot", snapObj}});
+    assert(mr2["score"] == 0 && mr2["correct"] == 0);
+    assert(mr2["perQuestion"][0]["ok"] == false && mr2["perQuestion"][0].value("selfPending", false) == false);
+    assert(mr2["perQuestion"][1]["selfPending"] == true);
+    int wrongBeforeAdd = call(h, "getState")["wrong"].size();
+    size_t recordsBeforeAdd = call(h, "getState")["records"].size();
+    auto addRes = call(h, "addMockWrong", {{"ids", json::array({"1", "999999-nonexistent", "1"})}});
+    assert(addRes["added"] == 1 && call(h, "getState")["records"].size() == recordsBeforeAdd);
+    auto stAfterAdd = call(h, "getState");
+    bool foundWrong1 = false; for (const auto& w : stAfterAdd["wrong"]) if (w.get<std::string>() == "1") foundWrong1 = true;
+    assert(foundWrong1);
+    (void)wrongBeforeAdd;
+    auto sg = call(h, "selfGradeMock", {{"index", 1}, {"ok", true}});
+    assert(sg["correct"] == 1 && sg["score"] == 50 && sg["perQuestion"][1]["selfPending"] == false);
+    assert(call(h, "getState")["mockhist"].back()["score"] == 50);
+    // 快照导出再导入后 mocklast 仍在
+    auto exported = call(h, "exportBackup");
+    call(h, "importBackup", {{"data", exported}, {"mode", "replace"}});
+    assert(call(h, "getState")["mocklast"]["score"] == 50);
 
     // Settings validation
     assert(call(h, "setSetting", {{"key", "theme"}, {"value", "dark"}})["settings"]["theme"] == "dark");

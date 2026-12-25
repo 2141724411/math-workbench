@@ -1,7 +1,9 @@
 {
   "katexVersion": "0.19.1",
-  "mathNodesStrictChecked": 1131,
+  "mathNodesStrictChecked": 9785,
   "katexErrors": 0,
+  "bareMathConvertedSpans": 8654,
+  "bareMathFallbackCount": 0,
   "schemaValidation": "Ajv draft-07 PASS",
   "studyChapter1Toc": [
     "1.1 函数：从映射到性质",
@@ -21,10 +23,10 @@
   "paperImagesCount": 40,
   "lectureShotsCount": 85,
   "bundleBytes": {
-    "core": 458977,
-    "questions": 528129,
-    "exams": 86414,
-    "maps": 44135,
+    "core": 722832,
+    "questions": 845383,
+    "exams": 88908,
+    "maps": 77910,
     "media": 159858
   },
   "mediaTotalBytes": 16619852

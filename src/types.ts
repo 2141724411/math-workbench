@@ -7,19 +7,20 @@ export type Block =
   | { t: 'p' | 'quote'; c: Inline[] }
   | { t: 'h'; level: number; c: Inline[] }
   | { t: 'ul' | 'ol'; items: Inline[][] }
-  | { t: 'table'; rows: Inline[][][] };
+  | { t: 'table'; rows: Inline[][][] }
+  | { t: 'fml' | 'ex' | 'warn'; c: Inline[] };
 
 export interface StudySection {
   id: string; num: string; title: string; scope: string;
   why: Inline[];
-  defs: { t: string; c: Inline[] }[];
+  defs: { t: string; tAst?: Inline[]; c: Inline[] }[];
   formulas: { tex: string; note: Inline[] }[];
-  examples: { title: string; steps: Inline[][]; ans: Inline[]; tip: Inline[] }[];
+  examples: { title: string; titleAst?: Inline[]; steps: Inline[][]; ans: Inline[]; tip: Inline[] }[];
   traps: Inline[][];
   selfTest: string | null;
 }
 export interface StudyChapter { id: string; chapter: string; scope: string; intro: Inline[]; sections: StudySection[] }
-export interface OutlineChapter { ch: string; brief: string; items: { kp: string; req: string; how: string; lv: number }[] }
+export interface OutlineChapter { ch: string; brief: string; items: { kp: string; req: string; how: string; lv: number; kpAst?: Inline[]; howAst?: Inline[] }[] }
 export interface KbChapter { ch: string; brief: Inline[]; secs: { t: string; blocks: Block[] }[] }
 export interface FormulaGroup { group: string; focus: string; items: { id: string; group: number; groupName: string; name: string; tex: string; note: Inline[] }[] }
 export interface QuestionItem {
@@ -43,7 +44,10 @@ export interface CoreBundle {
   version: string; katexVersion: string;
   study: StudyChapter[]; outline: OutlineChapter[]; kb: KbChapter[]; formulaSheet: FormulaGroup[];
   meta: Record<string, { p?: string; c?: string[]; tr?: string[] }>;
-  sys: { ch: string; line: string; map: { t: string; d: string; s: number[] }[]; blocks: { t: string; d: string; s: number[] }[] }[];
+  metaAst?: Record<string, { p?: Inline[]; c?: Inline[][]; tr?: Inline[][] }>;
+  treesRich?: Record<string, Inline[]>;
+  treesPlain?: Record<string, string>;
+  sys: { ch: string; line: string; lineAst?: Inline[]; map: { t: string; d: string; dAst?: Inline[]; s: number[] }[]; blocks: { t: string; d: string; dAst?: Inline[]; s: number[] }[] }[];
   trees: Record<string, TreeDef>;
   chapterMeta: Record<string, { short: string; topic: string }>;
   scopeLabel: Record<string, string>;
@@ -54,7 +58,7 @@ export interface CoreBundle {
 export interface QuestionsBundle { questions: QuestionItem[]; multiSolAst: Record<string, Inline[]>; flashDeck: FlashCard[] }
 export interface FlashCard { id: string; group: string; kind: 'formula' | 'concept'; title: string; tex?: string; note?: Inline[]; points?: Inline[][] }
 export interface ExamsBundle { exams: ExamPaper[] }
-export interface MapsBundle { lectureMaps: LectureMap[]; lectureDocs: LectureDoc[]; netdiskMindmap: string }
+export interface MapsBundle { lectureMaps: LectureMap[]; lectureDocs: LectureDoc[]; netdiskMindmap: string; mindmapRich?: Record<string, Inline[]> }
 export interface MediaBundle {
   papers: PaperMeta[]; paperPages: Record<string, { src: string; sha256: string; bytes: number }[]>;
   lectureShots: LectureShot[]; visualAssets: Record<string, string>;
@@ -76,14 +80,21 @@ export interface AppState {
   wronghits: Record<string, number>;
   mockhist: { date: string; paper: string; correct: number; total: number; score: number; secs: number }[];
   mocksave: MockSession | null;
+  mocklast?: MockReview | null;
   fc: Record<string, { lvl: number; ts: number }>;
   notes: Record<string, string>;
   reasons: Record<string, { r: string; ts: number }>;
   settings: AppSettings;
 }
+export interface MockAnswerEntry { sel?: number; ok?: boolean; text?: string; paperDone?: boolean; selfOk?: boolean }
 export interface MockSession {
-  name: string; qs: MockQuestion[]; idx: number; ans: Record<number, { sel?: number; ok?: boolean }>;
+  name: string; qs: MockQuestion[]; idx: number; ans: Record<number, MockAnswerEntry>;
   startTs: number; order?: number[];
+}
+export interface MockReview {
+  date?: string; paper: string; score: number; correct: number; total: number; secs: number;
+  perQuestion: { index: number; ok: boolean; unanswered?: boolean; selfPending?: boolean }[];
+  snapshot: { name: string; qs: MockQuestion[]; ans: Record<number, MockAnswerEntry>; order?: number[] };
 }
 export interface MockQuestion {
   id?: string; topic?: string; qAst: Inline[]; optionsAst?: Inline[][];

@@ -138,23 +138,171 @@ try {
     await page.waitForFunction(() => !JSON.parse(localStorage.getItem('v4_state_backup') || '{}').wrong?.includes('1'), null, { timeout: 8000 });
     check('普通练习 #1 答错进错题本、再答对立即移出', true);
 
-    // ===== 4. 模考完整交卷流程（部分作答 → 确认交卷 → 出分与历史） =====
+    // ===== 4. 模拟考场：闭卷随时改选项 + 不自动跳题 + 整卷复盘 + 刷新回看 =====
     const beforeMock = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('v4_state_backup') || '{}').records || {}).length);
+
+    // 侧栏 14 项全部为 4 个汉字，折叠窄栏仍显示文字
+    const navLabels = await page.locator('.sidebar .nav-item .nav-label').allInnerTexts();
+    const allFour = navLabels.length === 14 && navLabels.every(t => [...t.trim()].length === 4);
+    check('侧栏 14 个入口标签全部统一为 4 个字', allFour, navLabels);
+    await page.evaluate(() => document.querySelector('.app-shell')?.classList.add('sidebar-collapsed'));
+    await page.waitForTimeout(150);
+    const collapsedVis = await page.evaluate(() => {
+      const items = [...document.querySelectorAll('.sidebar .nav-item')];
+      return {
+        flexDir: items[0] ? getComputedStyle(items[0]).flexDirection : '',
+        labelsVisible: items.every(el => { const l = el.querySelector('.nav-label'); const cs = getComputedStyle(l); return cs.display !== 'none' && l.getBoundingClientRect().height > 5; })
+      };
+    });
+    check('桌面折叠窄栏为「图标在上 + 4 字在下」且文字不被隐藏', collapsedVis.flexDir === 'column' && collapsedVis.labelsVisible, collapsedVis);
+    await page.evaluate(() => document.querySelector('.app-shell')?.classList.remove('sidebar-collapsed'));
+
     await page.evaluate(() => document.querySelector('[data-nav="mock"]')?.click());
     await page.waitForTimeout(400);
     await page.locator('button').filter({ hasText: '开始模考' }).first().click();
-    await page.waitForSelector('.q-card', { timeout: 10000 });
-    // 若当前题有选项则选一个，再交卷
-    if (await page.locator('.q-card .q-opt').count()) await page.locator('.q-card .q-opt').first().click();
-    await page.waitForTimeout(300);
-    await page.locator('button').filter({ hasText: '交卷评分' }).first().click();
+    await page.waitForSelector('[data-exam-mode="closed"]', { timeout: 10000 });
+    await page.waitForTimeout(400);
+
+    // 找到卷中第一道有选项的选择题
+    let choiceFound = false;
+    for (let guard = 0; guard < 20; guard++) {
+      if (await page.locator('[data-mock-opt]').count()) { choiceFound = true; break; }
+      const nextBtn = page.locator('button').filter({ hasText: '下一题' }).first();
+      if (!(await nextBtn.count()) || await nextBtn.isDisabled()) break;
+      await nextBtn.click();
+      await page.waitForTimeout(150);
+    }
+    check('闭卷模式可定位到选择题且处于闭卷容器内', choiceFound, choiceFound);
+
+    const qidLabel = await page.locator('.q-card .q-id').innerText();
+    const doneBefore = await page.locator('.num-cell.done').count();
+    await page.locator('[data-mock-opt="0"]').first().click();
+    await page.waitForTimeout(100);
+    const selAfterFirst = await page.locator('.q-opt.sel').evaluateAll(els => els.map(e => e.getAttribute('data-mock-opt')));
+    await page.locator('[data-mock-opt="1"]').first().click();
+    await page.waitForTimeout(100);
+    const selAfterChange = await page.locator('.q-opt.sel').evaluateAll(els => els.map(e => e.getAttribute('data-mock-opt')));
+    check('闭卷选项可反复改选（先选 A 再改 B 只高亮 B）', selAfterFirst.length === 1 && selAfterFirst[0] === '0' && selAfterChange.length === 1 && selAfterChange[0] === '1', { selAfterFirst, selAfterChange });
+
+    await page.waitForTimeout(1000);
+    const afterWait = await page.evaluate(() => ({
+      qid: document.querySelector('.q-card .q-id')?.textContent,
+      sel: [...document.querySelectorAll('.q-opt.sel')].map(e => e.getAttribute('data-mock-opt')),
+      answeredText: document.querySelector('[data-mock-answered]')?.textContent || '',
+      doneCells: document.querySelectorAll('.num-cell.done').length,
+      leakedRight: document.querySelectorAll('.q-opt.right, .q-opt.wrong').length,
+      leakedAns: document.querySelectorAll('.q-ans.show').length,
+      sheetRightWrong: document.querySelectorAll('.num-cell.right, .num-cell.wrong').length
+    }));
+    const mAns = /已答\s*(\d+)/.exec(afterWait.answeredText);
+    check('1 秒后未自动跳题且所选 B 未被定时器回滚冲掉', afterWait.qid === qidLabel && afterWait.sel.length === 1 && afterWait.sel[0] === '1', afterWait);
+    check('顶部「已答」计数与答题卡已答格同步更新（不回退为 0）', mAns && Number(mAns[1]) === doneBefore + 1 && afterWait.doneCells === doneBefore + 1, { mAns, doneBefore, afterWait });
+    check('闭卷考试中不提前暴露对错颜色与答案解析', afterWait.leakedRight === 0 && afterWait.leakedAns === 0 && afterWait.sheetRightWrong === 0, afterWait);
+
+    // 刷新页面恢复中途作答，选项仍保留
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => window.__V4_READY__ === true, null, { timeout: 30000 });
+    await closeIntroIfOpen(page);
+    await page.evaluate(() => document.querySelector('[data-nav="mock"]')?.click());
+    await page.waitForTimeout(500);
+    await page.locator('button').filter({ hasText: '继续作答' }).first().click();
+    await page.waitForSelector('[data-exam-mode="closed"]', { timeout: 10000 });
+    const resumedSel = await page.locator('.q-opt.sel').evaluateAll(els => els.map(e => e.getAttribute('data-mock-opt')));
+    check('刷新页面后中途模考所选选项完整恢复', resumedSel.length === 1 && resumedSel[0] === '1', resumedSel);
+
+    // 交卷评分 → 整张卷子全部列出
+    await page.locator('.mock-topbar button').filter({ hasText: '交卷评分' }).first().click();
     await page.waitForSelector('.modal-card', { timeout: 5000 });
     await page.locator('.modal-card button').filter({ hasText: /^确认$/ }).first().click();
-    await page.locator('button').filter({ hasText: '再来一套' }).first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForSelector('.mock-review-item-card', { timeout: 15000 });
     await page.waitForTimeout(800);
-    const afterMock = await page.evaluate(() => JSON.parse(localStorage.getItem('v4_state_backup') || '{}'));
-    check('模考交卷生成历史成绩 mockhist（百分制）', afterMock.mockhist?.length >= 1 && typeof afterMock.mockhist[afterMock.mockhist.length - 1].score === 'number', afterMock.mockhist);
-    check('模考答题不污染日常 records 与 wrong（与 v3 规则一致）', Object.keys(afterMock.records || {}).length === beforeMock, { beforeMock, after: Object.keys(afterMock.records || {}).length });
+    const reviewInfo = await page.evaluate(() => {
+      const st = JSON.parse(localStorage.getItem('v4_state_backup') || '{}');
+      const ml = st.mocklast;
+      const cards = [...document.querySelectorAll('.mock-review-item-card')];
+      return {
+        total: ml?.total, qsLen: ml?.snapshot?.qs?.length, mlScore: ml?.score,
+        cardsCount: cards.length,
+        firstHead: cards[0]?.querySelector('b')?.textContent || '',
+        lastHead: cards[cards.length - 1]?.querySelector('b')?.textContent || '',
+        rightOpts: document.querySelectorAll('.review-opt.right').length,
+        mockhistLen: st.mockhist?.length || 0
+      };
+    });
+    check('交卷后默认展示完整一整张卷子（1~N 题全列出且与 mocklast 一致）',
+      reviewInfo.qsLen === reviewInfo.total && reviewInfo.cardsCount === reviewInfo.total && reviewInfo.firstHead === '第 1 题' && reviewInfo.lastHead === `第 ${reviewInfo.total} 题`, reviewInfo);
+    check('整卷复盘选择题标出正确答案、非选择题展示参考答案解析', reviewInfo.rightOpts >= 1 && (await page.locator('.mock-sol').count()) >= 1, reviewInfo);
+
+    // 筛选切换：只看答对 / 错题与未答 / 全部题目
+    const totalCards = reviewInfo.cardsCount;
+    await page.locator('.mock-review-bar button').filter({ hasText: '只看答对' }).click();
+    await page.waitForTimeout(150);
+    const rightCardsCount = await page.locator('.mock-review-item-card').count();
+    await page.locator('.mock-review-bar button').filter({ hasText: '错题与未答' }).click();
+    await page.waitForTimeout(150);
+    const wrongCardsCount = await page.locator('.mock-review-item-card').count();
+    check('整卷复盘筛选「只看答对 / 错题与未答」数量互补正确', rightCardsCount + wrongCardsCount === totalCards, { rightCardsCount, wrongCardsCount, totalCards });
+    await page.locator('.mock-review-bar button').filter({ hasText: '全部题目' }).first().click();
+    await page.waitForTimeout(150);
+
+    // 错题一键入本：不污染日常 records
+    const wrongBeforeBtn = await page.evaluate(() => JSON.parse(localStorage.getItem('v4_state_backup') || '{}').wrong?.length || 0);
+    await page.locator('button').filter({ hasText: '错题一键加入错题本' }).first().click();
+    await page.waitForTimeout(700);
+    const afterAddWrong = await page.evaluate(() => JSON.parse(localStorage.getItem('v4_state_backup') || '{}'));
+    check('「错题一键加入错题本」不污染日常刷题 records', Object.keys(afterAddWrong.records || {}).length === beforeMock, { beforeMock, after: Object.keys(afterAddWrong.records || {}).length });
+    check('「错题一键加入错题本」正确更新错题列表（错题数只增不减）', (afterAddWrong.wrong || []).length >= wrongBeforeBtn, { wrongBeforeBtn, after: (afterAddWrong.wrong || []).length });
+    check('模考交卷自动生成百分制 mockhist 且不清零原历史', afterAddWrong.mockhist?.length >= 1 && typeof afterAddWrong.mockhist[afterAddWrong.mockhist.length - 1].score === 'number', afterAddWrong.mockhist?.slice(-1));
+
+    // 刷新页面后整卷复盘仍完整可见（mocklast 持久化）
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => window.__V4_READY__ === true, null, { timeout: 30000 });
+    await closeIntroIfOpen(page);
+    await page.evaluate(() => document.querySelector('[data-nav="mock"]')?.click());
+    await page.waitForSelector('.mock-review-item-card', { timeout: 10000 });
+    const cardsAfterReload = await page.locator('.mock-review-item-card').count();
+    check('交卷后刷新页面，最近一次整卷复盘仍完整保留', cardsAfterReload === totalCards, { cardsAfterReload, totalCards });
+
+    // ===== 4b. 微分方程 / 极限 / KB 公式框裸公式严检（克隆 DOM 剔除 .katex 后查文本） =====
+    const cleanTextAudit = () => {
+      const clone = document.body.cloneNode(true);
+      clone.querySelectorAll('.katex, .intro-backdrop, .modal-backdrop, .toast-host').forEach(e => e.remove());
+      const txt = clone.textContent || '';
+      const braces = txt.match(/\^\{|_\{/g) || [];
+      const cmds = txt.match(/\\(frac|dfrac|int|sum|lim|sqrt|infty|alpha|lambda)\b/g) || [];
+      return { braces: braces.length, cmds: cmds.length, sample: txt.slice(0, 120), katex: document.querySelectorAll('.katex').length, mfrac: document.querySelectorAll('.mfrac').length };
+    };
+    await page.evaluate(() => document.querySelector('[data-nav="study"]')?.click());
+    await page.waitForTimeout(400);
+    await page.locator('.chapter-pills button').nth(7).click();
+    await page.waitForTimeout(300);
+    await page.locator('.toc-item').filter({ hasText: '8.1' }).first().click();
+    await page.waitForTimeout(600);
+    const odeAudit = await page.evaluate(cleanTextAudit);
+    const defKatex = await page.locator('.study-content .def-c .katex').count();
+    check('微分方程 8.1 正文与概念中的分式/次幂/积分均经 KaTeX 渲染且无 ^{ 残留',
+      odeAudit.braces === 0 && odeAudit.cmds === 0 && defKatex >= 8 && odeAudit.mfrac >= 3, { odeAudit, defKatex });
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-study-8-1-math.png') });
+
+    await page.locator('.chapter-pills button').nth(0).click();
+    await page.waitForTimeout(300);
+    await page.locator('.toc-item').filter({ hasText: '1.4 极限计算' }).first().click();
+    await page.waitForTimeout(600);
+    const limAudit = await page.evaluate(cleanTextAudit);
+    check('极限计算 1.4 分式与幂指公式无 ^{ 裸露', limAudit.braces === 0 && limAudit.cmds === 0, limAudit);
+
+    await page.evaluate(() => document.querySelector('[data-nav="kb"]')?.click());
+    await page.waitForTimeout(400);
+    await page.locator('.chapter-pills button').filter({ hasText: '微分方程' }).first().click();
+    await page.waitForTimeout(300);
+    await page.locator('.toc-item').filter({ hasText: '可分离变量' }).first().click();
+    await page.waitForTimeout(600);
+    const kbAudit = await page.evaluate(cleanTextAudit);
+    const fmlBoxes = await page.locator('.kb-body-card .kb-fml').count();
+    const metaKatex = await page.locator('.meta-card .katex').count();
+    check('知识手册微分方程 fml 公式框恢复蓝色卡样式且公式 KaTeX 化、无 ^{ 残留',
+      fmlBoxes >= 1 && kbAudit.braces === 0 && kbAudit.cmds === 0 && metaKatex >= 1, { fmlBoxes, metaKatex, kbAudit });
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-kb-ode-fml.png') });
     await ctx.close();
   }
 
@@ -183,8 +331,10 @@ try {
         }, v);
         await page.waitForTimeout(280);
         const info = await page.evaluate(() => {
-          const txt = document.body.innerText;
-          const bare = txt.match(/\\(frac|dfrac|lim|int|sum|sqrt|infty)\s*[{^(]|\\left|\\right/g) || [];
+          const clone = document.body.cloneNode(true);
+          clone.querySelectorAll('.katex, .intro-backdrop, .modal-backdrop, .toast-host').forEach(e => e.remove());
+          const txt = clone.textContent || '';
+          const bare = txt.match(/\^\{|_\{|\\(frac|dfrac|lim|int|sum|sqrt|infty)\b/g) || [];
           const dollars = (txt.match(/\$/g) || []).length;
           return {
             route: window.__v4Route?.view,
@@ -196,7 +346,7 @@ try {
           };
         });
         viewAudit[`${theme}:${v}`] = info;
-        check(`移动端 ${theme}/${v} 路由正确、无 katex-error、无裸 LaTeX`, info.route === v && info.katexErr === 0 && info.bareCount === 0 && info.dollars === 0, info);
+        check(`移动端 ${theme}/${v} 路由正确、无 katex-error、无裸 LaTeX/^{ 花括号`, info.route === v && info.katexErr === 0 && info.bareCount === 0 && info.dollars === 0, info);
         check(`移动端 ${theme}/${v} 无页面级横向溢出`, info.overflowX <= 2, info.overflowX);
       }
     }
@@ -210,6 +360,21 @@ try {
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOTS, 'mobile-light-formula.png') });
     report.details.mobileAudit = viewAudit;
+    await page.evaluate(() => document.querySelector('.app-shell')?.classList.add('sidebar-collapsed'));
+    await page.locator('.menu-btn').first().click({ force: true });
+    await page.waitForTimeout(350);
+    const drawerLabels = await page.evaluate(() => {
+      const items = [...document.querySelectorAll('.sidebar.open .nav-item')];
+      return {
+        open: !!document.querySelector('.sidebar.open'),
+        count: items.length,
+        visible4: items.every(el => { const l = el.querySelector('.nav-label'); const cs = getComputedStyle(l); return cs.display !== 'none' && l.getBoundingClientRect().width > 30 && [...(l.textContent || '').trim()].length === 4; })
+      };
+    });
+    check('手机抽屉即使带 sidebar-collapsed 也显示全部 14 个「图标+4字」入口', drawerLabels.open && drawerLabels.count === 14 && drawerLabels.visible4, drawerLabels);
+    const bnLabels = await page.locator('.bottom-nav button span').allInnerTexts();
+    check('手机底部 Tab 全部统一为 4 字', bnLabels.length === 5 && bnLabels.every(t => [...t.trim()].length === 4), bnLabels);
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-drawer-4char-labels.png') });
     await ctx.close();
   }
 
