@@ -297,6 +297,36 @@ export function SettingsView() {
       </div>
 
       <div class="settings-grid">
+        <div class="card set-card wide-set">
+          <h3>E时代通行证 · 账号</h3>
+          <div class="oidc-status">
+            {store.oidcStatus === 'authenticated' && store.oidcUser ? (
+              <>
+                已登录：<b>{store.oidcUser.name || store.oidcUser.email || 'E时代用户'}</b>
+                <br />
+                <span class="muted" style="font-size:12.5px">用户标识 sub：{store.oidcUser.sub}</span>
+              </>
+            ) : store.oidcStatus === 'checking' ? (
+              <>正在确认登录状态…</>
+            ) : store.oidcStatus === 'unavailable' ? (
+              <>未检测到登录服务（本地离线内核仍可正常使用，登录为可选功能）。</>
+            ) : (
+              <>尚未登录。登录后可同步展示你的 E时代通行证身份；学习数据仍只保存在本机。</>
+            )}
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+            {store.oidcStatus === 'authenticated' ? (
+              <button class="btn sm" onClick={() => store.oidcLogout()}>退出登录</button>
+            ) : (
+              <button class="btn sm primary" onClick={() => store.startOidcLogin()}>使用 E时代通行证登录</button>
+            )}
+            <button class="btn sm" onClick={() => { store.refreshOidc(); store.toast('已刷新登录状态', 'info'); }}>刷新状态</button>
+          </div>
+          <p class="muted" style="font-size:12.5px;line-height:1.7;margin-top:10px">
+            登录由后端服务完成（Client Secret 不下发到浏览器）。未部署后端时，本功能自动隐藏为离线可用。
+          </p>
+        </div>
+
         <div class="card set-card">
           <h3>外观与专注</h3>
           <div class="toggle-row">

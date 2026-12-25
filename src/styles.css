@@ -850,3 +850,8 @@ i.heat-sq.heat-lv0 { background: #cbd5e1 !important; }
   .mm-sec-pills button { font-size: 12px; padding: 5px 11px; }
   .mm-lecture-pills button { font-size: 12.5px; padding: 6px 11px; }
 }
+
+.oidc-btn { margin-top: 8px; }
+.oidc-btn .icon { vertical-align: -2px; margin-right: 2px; }
+.oidc-status { font-size: 13px; line-height: 1.7; color: var(--tx-2); }
+.oidc-status b { color: var(--tx-1); }

@@ -172,6 +172,15 @@ export function App() {
         </nav>
         <div class="sidebar-bottom">
           <button class="btn sm full-btn" onClick={() => s.openIntro()}>认识工作台 / 加 QQ 群</button>
+          {s.oidcStatus === 'authenticated' && s.oidcUser ? (
+            <button class="btn sm full-btn oidc-btn" title={`已登录：${s.oidcUser.name || s.oidcUser.sub}`} onClick={() => s.oidcLogout()}>
+              <Icon name="check" size={15} /> {s.oidcUser.name || 'E时代用户'} · 退出
+            </button>
+          ) : (
+            <button class="btn sm full-btn oidc-btn" title="使用 E时代通行证 登录（可选）" onClick={() => s.startOidcLogin()}>
+              <Icon name="heart" size={15} /> E时代通行证登录
+            </button>
+          )}
         </div>
       </aside>
 

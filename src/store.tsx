@@ -7,6 +7,7 @@ import { loadInitialState, persistSnapshot, persistSyncFallback } from './core/p
 import type { AppState, AppSettings, Bundles, StatsResult } from './types';
 import { PURE_VIEWS, downloadJson } from './lib/utils';
 import { readMigrationReport } from './core/persistence';
+import { OIDC_API_BASE } from './lib/oidc';
 
 export type ViewId =
   | 'study' | 'outline' | 'kb' | 'formula' | 'bank' | 'exam' | 'mock' | 'papers'
@@ -59,6 +60,10 @@ class AppStore {
   toasts: ToastSpec[] = [];
   updateReady = false;
   swRegistration: ServiceWorkerRegistration | null = null;
+  /** E时代通行证 OIDC 登录状态（可选功能；未部署后端时为 unavailable，不影响本地功能） */
+  oidcStatus: 'idle' | 'checking' | 'authenticated' | 'anonymous' | 'unavailable' = 'idle';
+  oidcUser: { sub: string; name: string | null; email: string | null; picture: string | null } | null = null;
+  oidcError = '';
 
   private listeners = new Set<() => void>();
   private saveTimer: any = null;
@@ -109,6 +114,7 @@ class AppStore {
       if (out.source === 'legacy' || remapOut.changed) persistSnapshot(this.state);
       if (legacyMockReset) setTimeout(() => this.toast('旧版学习记录已迁移；进行中的旧版模考卷已重置，请重新开考', 'info'), 500);
       this.setupServiceWorker();
+      this.refreshOidc();
     } catch (e: any) {
       this.fatalError = String(e?.message || e);
       this.ready = false;
@@ -241,6 +247,35 @@ class AppStore {
   }
 
   openIntro() { this.introOpen = true; this.emit(); }
+
+  // ---- E时代通行证 OIDC 登录（可选；后端未部署时静默降级，不影响本地功能） ----
+  async refreshOidc() {
+    try {
+      const r = await fetch(`${OIDC_API_BASE}/auth/me`, { credentials: 'include', headers: { Accept: 'application/json' } });
+      if (r.status === 401) {
+        this.oidcStatus = 'anonymous'; this.oidcUser = null; this.oidcError = '';
+      } else if (r.ok) {
+        const d = await r.json();
+        if (d?.authenticated && d?.user) { this.oidcStatus = 'authenticated'; this.oidcUser = d.user; this.oidcError = ''; }
+        else { this.oidcStatus = 'anonymous'; this.oidcUser = null; }
+      } else {
+        this.oidcStatus = 'unavailable'; this.oidcUser = null; this.oidcError = `HTTP ${r.status}`;
+      }
+    } catch (e: any) {
+      this.oidcStatus = 'unavailable'; this.oidcUser = null; this.oidcError = String(e?.message || e);
+    }
+    this.emit();
+  }
+
+  startOidcLogin() {
+    location.href = `${OIDC_API_BASE}/auth/login`;
+  }
+
+  async oidcLogout() {
+    try { await fetch(`${OIDC_API_BASE}/auth/logout`, { method: 'POST', credentials: 'include' }); } catch {}
+    this.oidcStatus = 'anonymous'; this.oidcUser = null; this.emit();
+    this.toast('已退出 E时代通行证 登录');
+  }
 
   async exportData() {
     try {
