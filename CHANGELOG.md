@@ -8,7 +8,8 @@
 
 | 时间 | 版本 | 说明 |
 |---|---|---|
-| 2026-12-25（分支与 Pre-release 已推送，main 未动） | v4.0.0-rc.2（候选版·待真机验收） | 讲义资源体系 v2：50 张新图逐张核对，42 张 KaTeX 公式精卡与教材无损 WebP 原图双层对照，下线旧 85 张截图与网盘脑图 `<pre>`，保留 13 篇经典公式；第 1–7 讲全新 KaTeX 结构化思维导图（默认展开主干、+N 折叠徽标、考纲筛选、导图/大纲双视图、搜索自动展开高亮、详情联动精卡与去练同类题）；题库保守查重 654→644（10 组真重复合并、46 组变式人工复核保留，C++ `dedupAlias` 自动迁移 records/wrong/fav/notes/wronghits/mocksave 并跨库标记 `inExams`）；versionCode 40001；已推送远端分支 `feat/resource-system-v2` 与 Pre-release `v4.0.0-rc.2`，未覆盖 `main`/Pages/Release v3.0.0 |
+| 2026-12-25（正式发布，`main` 与 GitHub Pages 已切换） | **v4.0.0（正式版）** | 作者完成 rc.2 真机覆盖安装验收并确认「没问题」；转正递增 `versionCode=40002`、`versionName=4.0.0`（高于 rc.1 `40000` 与 rc.2 `40001`，装过候选包的手机也能平滑覆盖升级）；`main` 快进合并至 V4 源码；GitHub Pages 改用独立 `gh-pages` 分支托管 `dist/` 构建产物与 `downloads/`（避免源码 `index.html` 白屏问题）；发布正式 Release `v4.0.0`（GitHub Latest）；保留 `backup/pages-v3.0` 分支与 Release `v3.0.0` 作为一键回退点 |
+| 2026-12-25（分支与 Pre-release 已推送） | v4.0.0-rc.2（候选版） | 讲义资源体系 v2：50 张新图逐张核对，42 张 KaTeX 公式精卡与教材无损 WebP 原图双层对照，下线旧 85 张截图与网盘脑图 `<pre>`，保留 13 篇经典公式；第 1–7 讲全新 KaTeX 结构化思维导图（默认展开主干、+N 折叠徽标、考纲筛选、导图/大纲双视图、搜索自动展开高亮、详情联动精卡与去练同类题）；题库保守查重 654→644（10 组真重复合并、46 组变式人工复核保留，C++ `dedupAlias` 自动迁移 records/wrong/fav/notes/wronghits/mocksave 并跨库标记 `inExams`）；versionCode 40001；已推送远端分支 `feat/resource-system-v2` 与 Pre-release `v4.0.0-rc.2`，未覆盖 `main`/Pages/Release v3.0.0 |
 | 2026-12-25（本地分支） | v4.0.0-rc.1（候选版·未发布） | C++20 内核（WASM + JNI）+ Preact/TS + KaTeX 0.19.1 全量公式重构；补齐 1.5 洛必达与 1.4 技巧细讲；APK 16KB 页对齐与 `onRenderProcessGone` 保护；严格本地验证，未经真机验收不合并 main |
 | 2026-12-22 | v2.9 / v2.9.1 | 考研数学学习工作台基础版：题库、模拟考、错题、闪卡、知识库等；首次公开仓库与 Release |
 | 2026-12-24 14:59 | v3.0.0 | 全新 UI、新图标（像素积分符号版）、品牌文案「因为热爱 · 所以数学」；三端适配、PWA、离线单文件 + 安卓 APK |
@@ -17,6 +18,24 @@
 | 2026-12-24 19:56 | **回退至 v3.0.0** | 线上仓库、Pages、Release、下载渠道全部回退到 v3.0；v3.1 / v3.2 视为未发布 |
 
 ---
+
+---
+
+## 2026-12-25：v4.0.0 正式发布（真机验收通过，正式版接管线上渠道）
+
+### 一、转正依据与版本号规则
+
+- **真机验收依据**：作者在安卓真机上覆盖安装 `v4.0.0-rc.2` 候选包完成验收后回复「没问题嗷」确认通过，按既定约定启动正式版发布流程。本文如实记录验收依据来自作者反馈，沙箱自身仍无 KVM、未运行模拟器。
+- **版本与 versionCode**：正式版 `versionName = "4.0.0"`、`versionCode = 40002`、`releaseStage = "stable"`。特意高于 rc.1（`40000`）和 rc.2（`40001`），确保已经安装了任一 V4 候选包的真机都能**平滑覆盖升级到正式版**（同证书签名，无需卸载清数据）。
+- 同步修改：`version.json`、`package.json`、`android/app/build.gradle.kts`、`scripts/verify-apk.mjs` 断言、`scripts/build-single.mjs` 产物文件名（`高数工作台_v4.0.0_离线单文件.html`）。
+
+### 二、线上发布拓扑（解决「源码仓 vs 静态 Pages」冲突）
+
+1. **保留旧版一键回退点**：推送远端分支 `backup/pages-v3.0` 指向旧 `main` 提交 `4eaf817`（原封不动保存线上 v3.0 静态站点全部文件）。若线上新版本出现异常，只需把 GitHub Pages 源切回 `backup/pages-v3.0` 根目录即可在 1 分钟内整体回退到 v3.0。
+2. **`main` 分支**：快进合并（fast-forward）至 V4 最新正式提交，仓库主页默认展示完整 V4 源码、文档与更新日志。
+3. **GitHub Pages 改为 `gh-pages` 分支托管**：新建独立分支 `gh-pages`，根目录只放 Vite 构建产物 `dist/`（`index.html`、带哈希的 `assets/`、`content/`、`media/`、`icons/`、`sw.js`、`manifest.webmanifest`）加 `.nojekyll`，并附带 `downloads/` 目录（新版 `高数工作台_v4.0.apk` / `高数工作台_v4.0.html` 以及保留的旧版 `高数工作台_v3.0.apk` / `高等数学工作台_v2.html`，防止历史下载链接失效）。通过 GitHub Pages API 将 `source` 从 `main /` 切换为 `gh-pages /`（`legacy` 模式）。这样 `main` 保持纯源码、`gh-pages` 保持纯构建产物，互不污染。
+4. **正式 Release `v4.0.0`**：创建 Git Tag `v4.0.0` 与正式 Release（`prerelease: false`、GitHub Latest），附件命名沿用历史规范：`math-workbench-v4.0.0.apk`、`math-workbench-v4.0.0.html`、`math-workbench-v4.0.0-web-pwa.zip`。原 Release `v3.0.0` 与 Pre-release `v4.0.0-rc.2` 及其附件全部保留不删，作为历史与回退存档。
+5. **发布前后验证**：正式构建前完整重跑 `verify-all.mjs`（C++ Debug 与 ASan/UBSan、tsc、内容管线 KaTeX 严检、安全审计、WASM/Web/单文件构建、UI 冒烟、深层 E2E、资源 v2 专项 E2E、Android 三 ABI debug+release 打包、APK 静态 16 项检查）；Pages 切换后验证线上 URL 返回新版构建产物并实测页面加载。
 
 ---
 
@@ -214,4 +233,5 @@ v3.0 发布后，使用者反馈：应用里的数学公式**渲染效果差**�
 - [x] 建立 PRD、ADR 与发布门禁文档（`docs/`、`version.json`），明确「未经真机验收不得转正式版」；
 - [x] 资源体系 V2 与题库保守查重：42 张 KaTeX 精卡 + 原图对照、第 1–7 讲结构化导图、654→644 查重与 C++ `dedupAlias` 自动合并（v4.0.0-rc.2）；
 - [x] 同步候选代码与预发布到 GitHub：推送远端分支 `feat/resource-system-v2` 与 Pre-release `v4.0.0-rc.2`（不触碰 `main`、Pages、Release v3.0.0 与 `downloads/`）；
-- [ ] **待用户真机执行**：使用 `tools/device-smoke.sh` 或手动覆盖安装 rc.2 候选 APK 验证启动、公式与 42 精卡原图显示、第 1–7 讲导图交互、旧数据与 `dedupAlias` 合并、模考闭卷复盘与离线使用；确认后再递增正式版本号、部署构建产物到 Pages 并正式发布。
+- [x] 用户真机验收：`v4.0.0-rc.2` 候选 APK 真机覆盖安装与使用验收完成（作者确认「没问题」）；
+- [x] **v4.0.0 正式发布**：递增 `versionCode=40002`、全量 `verify-all` 通过后合并 `main`、切换 GitHub Pages 到 `gh-pages` 分支并发布正式 Release `v4.0.0`（保留 `backup/pages-v3.0` 与 Release `v3.0.0` 回退渠道）。

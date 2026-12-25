@@ -123,8 +123,8 @@ try {
   check('release 非 debug 证书签名', !/Android Debug/i.test(relCert.dn), relCert.dn);
   check('release 启用 v2 或 v3 签名方案', relCert.v2 || relCert.v3, { v1: relCert.v1, v2: relCert.v2, v3: relCert.v3 });
   check('release 包名为 com.vincent.mathworkbench', relBadging.name === 'com.vincent.mathworkbench', relBadging.name);
-  check('release versionCode=40001 且大于 v3.0', relBadging.versionCode === 40001 && relBadging.versionCode > report.baseline.badging.versionCode, { v4: relBadging.versionCode, v3: report.baseline.badging.versionCode });
-  check('release versionName=4.0.0-rc.2（RC 标识诚实保留）', relBadging.versionName === '4.0.0-rc.2', relBadging.versionName);
+  check('release versionCode=40002 且大于 v3.0 与 rc.2', relBadging.versionCode === 40002 && relBadging.versionCode > report.baseline.badging.versionCode && relBadging.versionCode > 40001, { v4: relBadging.versionCode, v3: report.baseline.badging.versionCode });
+  check('release versionName=4.0.0（正式版标识）', relBadging.versionName === '4.0.0', relBadging.versionName);
   check('release targetSdk=36 / minSdk=24', relBadging.targetSdk === '36' && relBadging.minSdk === '24', { target: relBadging.targetSdk, min: relBadging.minSdk });
   check('release 无危险权限（仅 INTERNET 与自身 signature 级动态接收器保护权限）', relBadging.perms.every(p => p === 'android.permission.INTERNET' || p === 'com.vincent.mathworkbench.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'), relBadging.perms);
   check('release usesCleartextTraffic=false 且 extractNativeLibs=false',

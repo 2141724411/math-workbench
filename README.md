@@ -4,9 +4,9 @@
 
 > 一个完全离线、打开就能学的随身高数教室。不登录、不联网、不付费，数据只留在你自己的设备里。
 
-作者：**李汶泽（文森特）** ｜ 当前开发版本：**v4.0.0-rc.2（候选版 · 待真机验收）** ｜ 线上稳定版：**v3.0.0**
+作者：**李汶泽（文森特）** ｜ 当前正式版本：**v4.0.0（正式版，`versionCode=40002`）** ｜ 历史稳定回退版：**v3.0.0**
 
-> **RC 边界声明**：V4 最新代码在分支 [`feat/resource-system-v2`](https://github.com/2141724411/math-workbench/tree/feat/resource-system-v2) 维护，并发布候选预发布 [Release `v4.0.0-rc.2`（Pre-release）](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0-rc.2) 供下载真机验收。**尚未替代线上 v3.0**：`main` 分支、GitHub Pages 在线网页、正式 Release `v3.0.0` 与 `downloads/` 下载渠道均保持 v3.0.0 不变。未经真机安装、启动、数据迁移与离线验证前，不转正式版。
+> **正式发布说明**：V4.0 已完成真机覆盖安装与使用验收并转为正式版。`main` 分支保存完整 V4 源码；GitHub Pages 在线网页从独立 [`gh-pages`](https://github.com/2141724411/math-workbench/tree/gh-pages) 分支加载构建后的静态产物（避免直接托管 Vite 源码入口导致白屏），正式安装包与离线单文件发布在 [Release `v4.0.0`](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0)（GitHub Latest）。旧版 v3.0 完整静态站点保留在 `backup/pages-v3.0` 分支、旧版 APK/HTML 保留在 Release `v3.0.0` 与 `downloads/` 中，可随时一键回退。
 
 ---
 
@@ -74,7 +74,7 @@ node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计
 
 ## 界面一览
 
-### V4.0.0-rc.2 新界面实拍
+### V4.0 新界面实拍
 
 <p align="center">
   <img src="screenshots/v4-rc2/01-桌面浅色-第5讲思维导图与详情速览.png" width="49%" alt="V4.0-rc.2 第5讲思维导图与节点详情速览"/>
@@ -134,16 +134,16 @@ node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计
 
 | 渠道 | 当前状态 | 说明 |
 | --- | --- | --- |
-| [在线版（GitHub Pages）](https://2141724411.github.io/math-workbench/) | **v3.0.0（线上正式稳定版）** | 由 `main` 根目录托管，未受 V4 分支推送影响 |
-| Release [`v3.0.0`](https://github.com/2141724411/math-workbench/releases/tag/v3.0.0) / `downloads/` | **v3.0.0（线上正式稳定版）** | 用户当前正式下载渠道，Release `v3.0.0` 仍为 GitHub「Latest」 |
-| [Pre-release `v4.0.0-rc.2` 安卓 APK](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0-rc.2) | **候选预发布（待真机验收）** | `math-workbench-4.0.0-rc.2.apk`（`versionName=4.0.0-rc.2`、`versionCode=40001`），正式签名证书（SHA-256 `dbd5eb21…0aea0c62` 与 v3.0 一致），可直接覆盖 v3.0 |
-| [Pre-release `v4.0.0-rc.2` 离线单文件 / Web PWA](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0-rc.2) | **候选预发布产物** | `math-workbench-4.0.0-rc.2-offline.html`（双击离线可用，内嵌 WASM、KaTeX 与全部媒体）与 `math-workbench-4.0.0-rc.2-web-pwa.zip`（分包 Web 构建产物） |
+| [在线版（GitHub Pages）](https://2141724411.github.io/math-workbench/) | **v4.0.0（线上正式版）** | 由 `gh-pages` 分支托管构建产物；原 v3.0 静态站点完整保留在 `backup/pages-v3.0` 分支可随时切回 |
+| [Release `v4.0.0`（安卓 APK）](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0) | **v4.0.0 正式版（Latest）** | `math-workbench-v4.0.0.apk`（`versionName=4.0.0`、`versionCode=40002`），正式签名证书（SHA-256 `dbd5eb21…0aea0c62` 与 v3.0 一致），可直接覆盖 v3.0 或任一 V4 候选包 |
+| [Release `v4.0.0`（离线单文件 / Web PWA）](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0) | **v4.0.0 正式产物** | `math-workbench-v4.0.0.html`（双击离线可用，内嵌 WASM、KaTeX 与全部媒体）与 `math-workbench-v4.0.0-web-pwa.zip` |
+| 历史回退版 [Release `v3.0.0`](https://github.com/2141724411/math-workbench/releases/tag/v3.0.0) | 历史稳定版存档（保留不删） | 旧正式 APK/HTML 附件与 `gh-pages` 分支 `downloads/高数工作台_v3.0.apk` 均保留可用 |
 
 > **签名密钥说明**：Android 正式签名密钥库与 `keystore.properties` 均已被 `.gitignore` 排除，绝不提交到公开仓库。任何后续正式更新必须沿用同一签名证书，才能让用户覆盖安装而不丢数据。
 
 ## 数据备份
 
-错题、收藏、笔记、闪卡、错因、考试日期、模考进度、设置等全部存在本机 IndexedDB 与 localStorage（不联网上传）。APK 与旧版共用 `https://appassets.androidplatform.net` 源，从 v3.0 覆盖安装到 v4.0-rc.2 时自动迁移 `v2_*` 历史记录（若存在旧版未交卷的中途模考卷，会安全清空并提示重新开考，避免旧题型结构不兼容导致白屏）；题库查重删除的重复题 `id` 会通过 C++ 内核 `dedupAlias` 自动映射合并到保留题（记录按时间取新、错题/收藏去重、笔记拼接），覆盖安装不丢刷题痕迹。网页版和 APK 内均保留「一键导出 / 导入备份」。
+错题、收藏、笔记、闪卡、错因、考试日期、模考进度、设置等全部存在本机 IndexedDB 与 localStorage（不联网上传）。APK 与旧版共用 `https://appassets.androidplatform.net` 源，从 v3.0 或 V4 候选版覆盖安装到 v4.0.0 正式版时自动迁移 `v2_*` 历史记录（若存在旧版未交卷的中途模考卷，会安全清空并提示重新开考，避免旧题型结构不兼容导致白屏）；题库查重删除的重复题 `id` 会通过 C++ 内核 `dedupAlias` 自动映射合并到保留题（记录按时间取新、错题/收藏去重、笔记拼接），覆盖安装不丢刷题痕迹。网页版和 APK 内均保留「一键导出 / 导入备份」。
 
 ## 发展事件历史
 
