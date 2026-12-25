@@ -1,0 +1,227 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { store, useStore, VIEWS, type ViewId } from './store';
+import { BrandLogo, Icon, ModalHost, ToastHost, Rich } from './components/ui';
+import { StudyView, OutlineView, KbView, FormulaView } from './views/StudyViews';
+import { BankView, ExamView, MockView, PapersView } from './views/PracticeViews';
+import { FlashView, CollectionView, MapsView, TreeView } from './views/MemoryViews';
+import { AboutView, SettingsView } from './views/SystemViews';
+import { PURE_VIEWS, copyText, openExternal, plainInlineText } from './lib/utils';
+
+const VIEW_COMP: Record<ViewId, any> = {
+  study: StudyView, outline: OutlineView, kb: KbView, formula: FormulaView,
+  bank: BankView, exam: ExamView, mock: MockView, papers: PapersView,
+  maps: MapsView, flash: FlashView, collection: CollectionView, tree: TreeView,
+  about: AboutView, settings: SettingsView
+};
+
+const AUTHOR_QQ = '2720389941';
+const QQ_GROUP = '2154084624';
+const GITHUB_URL = 'https://github.com/2141724411/math-workbench';
+
+function GlobalSearch() {
+  const [q, setQ] = useState('');
+  const [focus, setFocus] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault(); inputRef.current?.focus(); setFocus(true);
+      } else if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement as HTMLElement)?.tagName || '')) {
+        e.preventDefault(); inputRef.current?.focus(); setFocus(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const results = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (!s) return { questions: [], kb: [], study: [] };
+    const questions = store.bundles.qb.questions.filter(x => plainInlineText(x.qAst).toLowerCase().includes(s) || x.kp.toLowerCase().includes(s) || x.id === s).slice(0, 5);
+    const kb: { ch: number; sec: number; t: string }[] = [];
+    store.bundles.core.kb.forEach((c, ci) => c.secs.forEach((sec, si) => { if (kb.length < 4 && (sec.t.toLowerCase().includes(s) || JSON.stringify(sec.blocks).toLowerCase().includes(s))) kb.push({ ch: ci, sec: si, t: sec.t }); }));
+    const study: { chapter: string; secIndex: number; label: string }[] = [];
+    store.bundles.core.study.forEach(c => c.sections.forEach((sec, si) => { if (study.length < 4 && (sec.title.toLowerCase().includes(s) || plainInlineText(sec.why).toLowerCase().includes(s))) study.push({ chapter: c.id, secIndex: si, label: `${sec.num} ${sec.title}` }); }));
+    return { questions, kb, study };
+  }, [q]);
+
+  const hasAny = results.questions.length + results.kb.length + results.study.length > 0;
+  const go = (view: ViewId, params: any) => { setQ(''); setFocus(false); store.navigate(view, params); };
+
+  return (
+    <div class="global-search">
+      <Icon name="search" size={16} />
+      <input ref={inputRef} value={q} placeholder="全局搜索知识点、题目…" onInput={e => setQ((e.target as HTMLInputElement).value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 180)} aria-label="全局搜索" />
+      <kbd>⌘K</kbd>
+      {focus && q.trim() && (
+        <div class="search-dropdown">
+          {results.study.length > 0 && <div class="sd-group"><div class="sd-title">自学课堂</div>{results.study.map((s, i) => <button key={i} onMouseDown={() => go('study', { chapter: s.chapter, secIndex: s.secIndex })}>📖 {s.label}</button>)}</div>}
+          {results.kb.length > 0 && <div class="sd-group"><div class="sd-title">知识库</div>{results.kb.map((s, i) => <button key={i} onMouseDown={() => go('kb', { ch: s.ch, sec: s.sec })}>📚 {s.t}</button>)}</div>}
+          {results.questions.length > 0 && <div class="sd-group"><div class="sd-title">题库题目</div>{results.questions.map(s => <button key={s.id} onMouseDown={() => go('bank', { qid: s.id })}>#{s.id} {plainInlineText(s.qAst).slice(0, 38)}</button>)}</div>}
+          {!hasAny && <div class="sd-empty">未找到匹配内容</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IntroOverlay() {
+  const s = useStore();
+  if (!s.introOpen) return null;
+  return (
+    <div class="intro-backdrop">
+      <div class="intro-card" role="dialog" aria-modal="true" aria-label="认识高数工作台">
+        <button class="intro-close" onClick={() => s.closeIntro()} aria-label="关闭介绍">×</button>
+        <div class="intro-hero">
+          <BrandLogo size={64} />
+          <div>
+            <div class="intro-kicker">BECAUSE OF PASSION · MATHEMATICS</div>
+            <h1>因为热爱 · 所以数学</h1>
+            <p class="muted">考研高数工作台 V4.0 · C++20 内核全新重构 · KaTeX 0.19.1 数学渲染</p>
+          </div>
+        </div>
+        <p class="intro-motto">「数学的本质在于它的自由。」 希望这个安静、全离线、没有广告的小工具，能陪你把一道道坎迈过去。</p>
+        <div class="guide-grid">
+          <div class="guide-item"><b>1 · 自学课堂与洛必达</b><p>第一章已细讲技巧的适用性与多变性，新增 <b>1.5 洛必达法则</b> 专节（七种未定式、失效信号、一题多法）。</p></div>
+          <div class="guide-item"><b>2 · 刷题与错题闭环</b><p>654 道精选题由 C++ 内核判分，普通模式答错自动进错题本；错题重练连对 2 次自动移出，支持笔记与错因标签。</p></div>
+          <div class="guide-item"><b>3 · 闪卡与模拟考</b><p>255 张公式/概念闪卡按间隔重复升级；模拟考场支持真题整卷与智能组卷，进度自动保存，刷新不丢。</p></div>
+          <div class="guide-item"><b>4 · 数据安全与离线</b><p>IndexedDB 持久化 + 本地镜像双写，完整兼容旧版 <code>v2_*</code> 数据并支持导出/导入 JSON 备份。</p></div>
+        </div>
+        <div class="intro-community">
+          <div class="gc-t">一起学习、共建题库 · 欢迎加入 QQ 群</div>
+          <div class="gc-row">
+            <span class="gc-pill">QQ 群 <b>{QQ_GROUP}</b></span>
+            <button class="btn sm primary" onClick={async () => { await copyText(QQ_GROUP); store.toast(`群号 ${QQ_GROUP} 已复制`); }}>复制群号</button>
+            <span class="gc-pill">作者 QQ <b>{AUTHOR_QQ}</b></span>
+            <button class="btn sm" onClick={async () => { await copyText(AUTHOR_QQ); store.toast('作者 QQ 已复制'); }}>复制</button>
+          </div>
+        </div>
+        <div class="intro-actions">
+          <button class="btn primary lg" onClick={() => s.closeIntro()}>开始学习之旅 →</button>
+          <button class="btn" onClick={async () => { await s.closeIntro(); await store.setSetting('pure', true); store.navigate('kb'); }}>开启纯净专注模式</button>
+          <button class="btn subtle" onClick={() => openExternal(GITHUB_URL)}>GitHub 仓库</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function App() {
+  const s = useStore();
+  const [searchTextTheme] = useState(0);
+  if (!s.ready) {
+    return (
+      <div class="boot-splash error-splash">
+        <BrandLogo size={56} />
+        <h2>启动遇到问题</h2>
+        <p style="max-width:560px;text-align:center;color:var(--tx-2);line-height:1.8">{s.fatalError || '正在初始化…'}</p>
+        <button class="btn primary" onClick={() => location.reload()}>重新加载</button>
+      </div>
+    );
+  }
+
+  const st = s.state.settings;
+  const pure = st.pure;
+  const allowedViews = pure ? VIEWS.filter(v => PURE_VIEWS.includes(v.id)) : VIEWS;
+  const groups: { name: string; items: typeof VIEWS }[] = [];
+  allowedViews.forEach(v => {
+    const g = groups.find(x => x.name === v.group);
+    if (g) g.items.push(v); else groups.push({ name: v.group, items: [v] });
+  });
+
+  const currentMeta = VIEWS.find(v => v.id === s.view) || VIEWS[0];
+  const ViewComp = VIEW_COMP[s.view] || StudyView;
+  const routeKey = `${s.view}:${JSON.stringify(s.viewParams)}`;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const wrongCount = s.state.wrong.length;
+
+  let groupCounter = -1;
+  return (
+    <div class={`app-shell ${st.sidebarCollapsed ? 'sidebar-collapsed' : ''} ${pure ? 'pure-mode' : ''}`}>
+      {st.flyOn && !pure && (
+        <div class="fly-quotes" aria-hidden="true">
+          {s.bundles.core.quotes.slice(0, 8).map((q, i) => <span key={i} style={{ left: `${8 + (i * 11) % 82}%`, animationDelay: `${i * -5}s`, animationDuration: `${38 + i * 4}s` }}>{q.q.slice(0, 22)}</span>)}
+        </div>
+      )}
+
+      <div class={`mobile-nav-scrim ${s.mobileNavOpen ? 'show' : ''}`} onClick={() => { s.mobileNavOpen = false; (s as any).emit?.(); }} />
+
+      <aside class={`sidebar ${s.mobileNavOpen ? 'open' : ''}`}>
+        <div class="sidebar-brand" onClick={() => s.navigate(pure ? 'kb' : 'study')}>
+          <BrandLogo size={38} />
+          <div class="sb-text"><b>高数工作台</b><small>CALCULUS WORKSPACE</small></div>
+          <button class="icon-btn sb-close" onClick={e => { e.stopPropagation(); s.mobileNavOpen = false; window.dispatchEvent(new Event('v4-force-render')); }}>×</button>
+        </div>
+        <nav class="sidebar-nav">
+          {groups.map(g => (
+            <div key={g.name} class="nav-group">
+              <div class="nav-group-title">{g.name}</div>
+              {g.items.map(v => {
+                const badge = v.id === 'collection' ? (wrongCount ? String(wrongCount) : '') : (pure ? '' : v.badge || '');
+                return (
+                  <button key={v.id} class={`nav-item ${s.view === v.id ? 'active' : ''}`} data-nav={v.id} onClick={() => s.navigate(v.id)} title={v.label}>
+                    <Icon name={v.icon} size={18} />
+                    <span class="nav-label">{v.label}</span>
+                    {badge && <span class="nav-badge">{badge}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+        <div class="sidebar-bottom">
+          <button class="btn sm full-btn" onClick={() => s.openIntro()}>认识工作台 / 加 QQ 群</button>
+        </div>
+      </aside>
+
+      <div class="main-column">
+        <header class="topbar">
+          <button class="icon-btn menu-btn" onClick={() => { s.mobileNavOpen = !s.mobileNavOpen; window.dispatchEvent(new Event('v4-force-render')); }} aria-label="打开菜单"><Icon name="menu" /></button>
+          <div class="breadcrumb"><span class="crumb-home">高数工作台</span><span class="sep">/</span><b>{currentMeta.label}</b></div>
+          <GlobalSearch />
+          <div class="topbar-actions">
+            <button class="btn top-btn" onClick={() => s.setSetting('theme', dark ? 'light' : 'dark')}><Icon name={dark ? 'sun' : 'moon'} size={16} /> <span class="top-label">{dark ? '浅色' : '深色'}</span></button>
+            <button class="btn top-btn" onClick={async () => { if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '因为热爱·所以数学 高数工作台', text: `高数学习利器，QQ群 ${QQ_GROUP}`, url: location.href }); return; } catch {} } const ok = await copyText(`${location.origin}${location.pathname} · QQ群 ${QQ_GROUP}`); s.toast(ok ? '链接与群号已复制' : '当前环境请手动复制地址栏'); }}><Icon name="share" size={16} /> <span class="top-label">分享</span></button>
+            <button class="btn top-btn" onClick={() => s.exportData()}><Icon name="download" size={16} /> <span class="top-label">导出</span></button>
+          </div>
+        </header>
+
+        {s.updateReady && (
+          <div class="update-banner" role="status">
+            <span>🚀 新版本已下载完毕（不会在答题中途自动刷新）。</span>
+            <button class="btn primary sm" onClick={() => s.applySwUpdate()}>立即更新</button>
+            <button class="btn sm subtle" onClick={() => { s.updateReady = false; s.emit(); }}>稍后</button>
+          </div>
+        )}
+
+        <main class="main-content" id="main-content">
+          <ViewComp key={routeKey} />
+        </main>
+
+        <footer class="status-footer">
+          <div class="sf-left">
+            <span class="offline-dot" /> <span>本地离线内核就绪</span>
+            <span class="sf-sep">·</span><span>掌握 {st ? s.stats.masteredCount : 0}/134</span>
+            <span class="sf-sep">·</span><span>已练 {s.stats.done}/654</span>
+          </div>
+          <div class="sf-right">
+            <button class="link-btn" onClick={async () => { await copyText(QQ_GROUP); s.toast(`QQ 群 ${QQ_GROUP} 已复制`); }}>QQ 群 {QQ_GROUP}</button>
+            <span class="sf-sep">·</span><span>数学一 · 全纲</span><span class="sf-sep">·</span><span>作者 · 文森特（李汶泽）</span>
+          </div>
+        </footer>
+      </div>
+
+      <nav class="bottom-nav" aria-label="移动端导航">
+        {(pure ? (['kb', 'bank'] as ViewId[]) : (['study', 'bank', 'collection', 'flash', 'about'] as ViewId[])).map(id => {
+          const m = VIEWS.find(v => v.id === id)!;
+          return <button key={id} class={s.view === id ? 'active' : ''} onClick={() => s.navigate(id)}><Icon name={m.icon} size={20} /><span>{id === 'collection' ? '错题' : id === 'flash' ? '闪卡' : id === 'study' ? '课堂' : id === 'about' ? '更多' : '题库'}</span></button>;
+        })}
+      </nav>
+
+      <IntroOverlay />
+      <ModalHost />
+      <ToastHost />
+    </div>
+  );
+}

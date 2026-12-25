@@ -1,0 +1,371 @@
+import { useMemo, useState } from 'preact/hooks';
+import { store, useStore } from '../store';
+import { Blocks, MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
+import { SCOPE_LABELS, copyText, plainInlineText } from '../lib/utils';
+
+export function StudyView() {
+  useStore();
+  const chapters = store.bundles.core.study;
+  const initialIdx = Math.max(0, chapters.findIndex(c => c.id === (store.viewParams.chapter || store.state.settings.chapter)));
+  const [chIdx, setChIdx] = useState(initialIdx < 0 ? 0 : initialIdx);
+  const [secIdx, setSecIdx] = useState(store.viewParams.secIndex ?? 0);
+  const [quoteIdx, setQuoteIdx] = useState(0);
+  const [openEx, setOpenEx] = useState<Record<number, boolean>>({ 0: true });
+  const ch = chapters[chIdx] || chapters[0];
+  const sec = ch.sections[Math.min(secIdx, ch.sections.length - 1)];
+  const st = store.stats;
+  const doneCount = ch.sections.filter(s => store.state.studyDone.includes(s.id)).length;
+  const quotes = store.bundles.core.quotes;
+  const quote = quotes[quoteIdx % quotes.length];
+
+  function selectChapter(i: number) {
+    setChIdx(i); setSecIdx(0);
+    store.act('setSetting', { key: 'chapter', value: chapters[i].id }, true);
+  }
+
+  const weak = [...st.moduleStats].filter(m => m.total > 0).sort((a, b) => a.rate - b.rate || b.total - a.total).slice(0, 3);
+
+  return (
+    <div data-view-id="study" class="view-section">
+      <div class="page-head">
+        <div>
+          <h1>{ch.chapter}</h1>
+          <div class="sub">自学课堂 · {ch.sections.length} 节 · 本章已学 {doneCount}/{ch.sections.length} · C++20 进度内核驱动</div>
+        </div>
+        <div class="page-head-actions">
+          <span class="tag accent-tag">{SCOPE_LABELS[ch.scope] || '数一·数二通用'}</span>
+          <button class="btn sm" onClick={() => store.navigate('bank')}>进入题库</button>
+        </div>
+      </div>
+
+      <div class="seg chapter-pills">
+        {chapters.map((c, i) => {
+          const short = store.bundles.core.chapterMeta[c.id]?.short || c.chapter.slice(0, 4);
+          return <button key={c.id} class={i === chIdx ? 'active' : ''} onClick={() => selectChapter(i)}>{short}</button>;
+        })}
+      </div>
+
+      {st.hasExamDate ? (
+        <div class="plan-banner ok-banner">
+          <div><b>⏳ 距考研初试还有 {st.daysToExam} 天</b><div class="sub">今日目标 {st.dailyGoal} 题（今日已练 {st.todayDone} 题）· 建议优先攻克薄弱环节</div></div>
+          <div class="plan-weak">
+            {weak.map(w => <button key={w.topic} class="chip" onClick={() => store.navigate('bank', { topic: w.topic })}>{w.name} {w.rate}%</button>)}
+          </div>
+        </div>
+      ) : (
+        <div class="plan-banner">
+          <span>⏳ 还没设考试日期——到「设置与备份」填一个，自动生成考前冲刺计划</span>
+          <button class="btn sm" onClick={() => store.navigate('settings')}>去设置</button>
+        </div>
+      )}
+
+      {quote && (
+        <div class="quote-banner">
+          <div class="quote-mark">“</div>
+          <div style="flex:1">
+            <div class="quote-q">{quote.q}</div>
+            <div class="quote-by">—— {quote.by}{quote.tag ? ` · ${quote.tag}` : ''}</div>
+          </div>
+          <button class="btn sm" onClick={() => setQuoteIdx((quoteIdx + 1) % Math.max(1, quotes.length))}>换一句</button>
+        </div>
+      )}
+
+      <div class="card target-card">
+        <div class="card-label">本章目标</div>
+        <Rich nodes={ch.intro} />
+        <Progress pct={(doneCount / Math.max(1, ch.sections.length)) * 100} />
+      </div>
+
+      <div class="study-layout">
+        <aside class="study-toc card">
+          <div class="toc-title">本章目录</div>
+          {ch.sections.map((s, i) => {
+            const done = store.state.studyDone.includes(s.id);
+            return (
+              <button key={s.id} class={`toc-item ${i === Math.min(secIdx, ch.sections.length - 1) ? 'active' : ''} ${done ? 'done' : ''}`} onClick={() => setSecIdx(i)}>
+                <span>{s.num} {s.title}</span>{done && <span class="done-dot" title="已学完">✓</span>}
+              </button>
+            );
+          })}
+        </aside>
+
+        <div class="study-content">
+          <div class="sec-head-row">
+            <h2><span class="sec-num-badge">{sec.num}</span> {sec.title}</h2>
+            <span class="tag">{SCOPE_LABELS[sec.scope] || sec.scope}</span>
+          </div>
+
+          <div class="card why-card">
+            <div class="card-label teal">为什么学这一节</div>
+            <Rich nodes={sec.why} />
+          </div>
+
+          {sec.defs.length > 0 && (
+            <>
+              <div class="section-caption">核心概念拆解</div>
+              <div class="defs-list">
+                {sec.defs.map((d, i) => (
+                  <div key={i} class="card def-card"><div class="def-t">◆ {d.t}</div><div class="def-c"><Rich nodes={d.c} /></div></div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {sec.formulas.length > 0 && (
+            <>
+              <div class="section-caption">核心公式（KaTeX 0.19.1 渲染）</div>
+              <div class="formulas-list">
+                {sec.formulas.map((f, i) => (
+                  <div key={i} class="card formula-box">
+                    <MathTex tex={f.tex} display />
+                    {f.note.length > 0 && <div class="formula-note">💡 <Rich nodes={f.note} /></div>}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {sec.examples.length > 0 && (
+            <>
+              <div class="section-caption">典型例题 · 按步拆解</div>
+              {sec.examples.map((ex, ei) => {
+                const isOpen = openEx[ei] ?? false;
+                return (
+                  <div key={ei} class="card example-card">
+                    <button class="example-head" onClick={() => setOpenEx({ ...openEx, [ei]: !isOpen })}>
+                      <span>例 {ei + 1} · {ex.title}</span><span class="muted">{isOpen ? '收起 ▲' : '展开 ▼'}</span>
+                    </button>
+                    {isOpen && (
+                      <div class="example-body">
+                        <ol class="step-list">{ex.steps.map((st, si) => <li key={si}><Rich nodes={st} /></li>)}</ol>
+                        <div class="example-ans"><b>结论：</b><Rich nodes={ex.ans} /></div>
+                        {ex.tip.length > 0 && <div class="example-tip">⚠️ 技巧提示：<Rich nodes={ex.tip} /></div>}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </>
+          )}
+
+          {sec.traps.length > 0 && (
+            <div class="card trap-card">
+              <div class="card-label warn">易错警示</div>
+              <ul class="trap-list">{sec.traps.map((t, i) => <li key={i}><Rich nodes={t} /></li>)}</ul>
+            </div>
+          )}
+
+          <div class="study-footer-bar">
+            <button class="btn" disabled={secIdx <= 0} onClick={() => setSecIdx(Math.max(0, secIdx - 1))}>← 上一节</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+              <button class={`btn ${store.state.studyDone.includes(sec.id) ? 'success-soft' : 'primary'}`} onClick={() => store.act('toggleStudyDone', { id: sec.id })}>
+                {store.state.studyDone.includes(sec.id) ? '✓ 已学完（点击取消）' : '标记本节已学完'}
+              </button>
+              {sec.selfTest && <button class="btn" onClick={() => store.navigate('bank', { topic: sec.selfTest })}>练这一模块的题 →</button>}
+            </div>
+            <button class="btn" disabled={secIdx >= ch.sections.length - 1} onClick={() => setSecIdx(Math.min(ch.sections.length - 1, secIdx + 1))}>下一节 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function OutlineView() {
+  useStore();
+  const [filter, setFilter] = useState<'all' | 'todo' | 'done'>('all');
+  const [chFilter, setChFilter] = useState<string>('all');
+  const [kw, setKw] = useState('');
+  const outline = store.bundles.core.outline;
+  const mastered = store.state.mastered;
+  let total = 0, done = 0;
+  outline.forEach((c, ci) => c.items.forEach((_, ii) => { total++; if (mastered[`${ci}-${ii}`]) done++; }));
+
+  const chNames = Object.values(store.bundles.core.chapterMeta).map(v => v.short);
+
+  return (
+    <div data-view-id="outline" class="view-section">
+      <div class="page-head">
+        <div><h1>考点梳理</h1><div class="sub">全书 134 个考点清单 · 点击勾选掌握状态（键格式与 v2 完全兼容）</div></div>
+        <div class="page-head-actions">
+          <Seg options={[{ value: 'all', label: '全部' }, { value: 'todo', label: '未掌握' }, { value: 'done', label: '已掌握' }]} value={filter} onChange={setFilter} />
+          <button class="btn sm" onClick={() => store.confirm('重置掌握状态', '确定清空全部 134 个考点的掌握勾选吗？', async () => { await store.act('resetMastered', { confirm: true }); store.toast('已重置'); }, true)}>重置</button>
+        </div>
+      </div>
+
+      <StatRow items={[
+        { n: total, l: '考点总数' }, { n: done, l: '已掌握', tone: 'ok' }, { n: total - done, l: '未掌握', tone: 'warn' }, { n: `${Math.round(done / total * 100)}%`, l: '掌握率', tone: 'purple' }
+      ]} />
+      <Progress pct={done / total * 100} />
+      <div style="height:14px" />
+
+      <div class="toolbar-wrap">
+        <input class="input search-input" placeholder="搜索考点名称或考查方式…" value={kw} onInput={e => setKw((e.target as HTMLInputElement).value)} />
+        <select class="select" value={chFilter} onChange={e => setChFilter((e.target as HTMLSelectElement).value)}>
+          <option value="all">全部章节</option>
+          {chNames.map((n, i) => <option key={i} value={String(i)}>第{i + 1}章 · {n}</option>)}
+        </select>
+      </div>
+
+      {outline.map((c, ci) => {
+        if (chFilter !== 'all' && Number(chFilter) !== ci) return null;
+        const visible = c.items.map((it, ii) => ({ it, ii, key: `${ci}-${ii}` })).filter(({ it, key }) => {
+          const isDone = !!mastered[key];
+          if (filter === 'todo' && isDone) return false;
+          if (filter === 'done' && !isDone) return false;
+          if (kw.trim() && !(it.kp + it.how).toLowerCase().includes(kw.trim().toLowerCase())) return false;
+          return true;
+        });
+        if (!visible.length) return null;
+        const chDone = c.items.filter((_, ii) => mastered[`${ci}-${ii}`]).length;
+        return (
+          <div key={ci} class="outline-ch">
+            <div class="outline-ch-head">
+              <b>{c.ch}</b><span class="muted">{chDone}/{c.items.length} 已掌握</span>
+            </div>
+            <div class="kp-grid">
+              {visible.map(({ it, ii, key }) => {
+                const isDone = !!mastered[key];
+                return (
+                  <button key={key} class={`kp-card ${isDone ? 'done' : ''}`} data-kp={key} onClick={() => store.act('toggleMastered', { key })}>
+                    <div class="kp-top"><b>{it.kp}</b><span class={`kp-check ${isDone ? 'on' : ''}`}>{isDone ? '✓' : ''}</span></div>
+                    <div class="kp-h">{it.how}</div>
+                    <div class="kp-meta">
+                      {it.req && <span class={`tag ${it.req.includes('熟练') ? 's1' : ''}`}>{it.req}</span>}
+                      {it.lv === 3 && <span class="tag s2">高频</span>}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function KbView() {
+  useStore();
+  const kb = store.bundles.core.kb;
+  const meta = store.bundles.core.meta;
+  const initCh = typeof store.viewParams.ch === 'number' ? Math.max(0, Math.min(kb.length - 1, store.viewParams.ch)) : 0;
+  const [chIdx, setChIdx] = useState(initCh);
+  const [secIdx, setSecIdx] = useState(typeof store.viewParams.sec === 'number' ? Math.max(0, store.viewParams.sec) : 0);
+  const [kw, setKw] = useState('');
+  const ch = kb[chIdx] || kb[0];
+
+  const filteredSecs = ch.secs.map((s, i) => ({ s, i })).filter(({ s }) => {
+    if (!kw.trim()) return true;
+    const t = (s.t + ' ' + JSON.stringify(s.blocks)).toLowerCase();
+    return t.includes(kw.trim().toLowerCase());
+  });
+  const activeIdx = Math.min(secIdx, ch.secs.length - 1);
+  const sec = ch.secs[activeIdx];
+  const mk = `${chIdx}-${activeIdx}`;
+  const m = meta[mk];
+  const topicKey = store.bundles.core.chapterMeta[`ch${chIdx + 1}`]?.topic;
+
+  return (
+    <div data-view-id="kb" class="view-section">
+      <div class="page-head">
+        <div><h1>知识库</h1><div class="sub">94 节完整讲义正文 · 前置要求 / 核心结论 / 易错陷阱随节对照</div></div>
+      </div>
+      <div class="seg chapter-pills">
+        {kb.map((c, i) => <button key={i} class={i === chIdx ? 'active' : ''} onClick={() => { setChIdx(i); setSecIdx(0); }}>{c.ch.split('、')[1] || c.ch}</button>)}
+      </div>
+
+      <div class="study-layout">
+        <aside class="study-toc card">
+          <div class="toc-title">{ch.ch} · 共 {ch.secs.length} 节</div>
+          <div style="padding:0 8px 8px"><input class="input" placeholder="筛选本节标题/内容" value={kw} onInput={e => setKw((e.target as HTMLInputElement).value)} /></div>
+          <div class="toc-scroll">
+            {filteredSecs.map(({ s, i }) => (
+              <button key={i} class={`toc-item ${i === activeIdx ? 'active' : ''}`} onClick={() => setSecIdx(i)}><span>{s.t}</span></button>
+            ))}
+            {!filteredSecs.length && <div class="muted" style="padding:12px;font-size:12px">没有匹配的小节</div>}
+          </div>
+        </aside>
+
+        <div class="study-content">
+          <div class="sec-head-row"><h2>{sec.t}</h2>{topicKey && <button class="btn sm" onClick={() => store.navigate('bank', { topic: topicKey })}>练本章习题 →</button>}</div>
+          <div class="card kb-body-card">
+            <div class="card-label">本章导读</div>
+            <Rich nodes={ch.brief} />
+            <hr class="divider" />
+            <Blocks blocks={sec.blocks} />
+          </div>
+          {m && (
+            <div class="meta-grid">
+              {m.p && <div class="card meta-card pre"><div class="card-label">前置基础</div><div style="font-size:13.5px">{m.p}</div></div>}
+              {m.c && m.c.length > 0 && (
+                <div class="card meta-card core">
+                  <div class="card-label ok">核心结论速记</div>
+                  <ul class="compact-list">{m.c.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                </div>
+              )}
+              {m.tr && m.tr.length > 0 && (
+                <div class="card meta-card trap">
+                  <div class="card-label warn">易踩陷阱</div>
+                  <ul class="compact-list">{m.tr.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                </div>
+              )}
+            </div>
+          )}
+          <div style="display:flex;justify-content:space-between;margin-top:12px">
+            <button class="btn" disabled={activeIdx <= 0} onClick={() => setSecIdx(activeIdx - 1)}>← 上一节</button>
+            <button class="btn" disabled={activeIdx >= ch.secs.length - 1} onClick={() => setSecIdx(activeIdx + 1)}>下一节 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function FormulaView() {
+  useStore();
+  const groups = store.bundles.core.formulaSheet;
+  const [group, setGroup] = useState('all');
+  const [kw, setKw] = useState('');
+
+  const items = useMemo(() => {
+    const out: { group: string; name: string; tex: string; note: any; id: string }[] = [];
+    groups.forEach(g => {
+      if (group !== 'all' && g.group !== group) return;
+      g.items.forEach(it => {
+        const hay = (it.name + ' ' + it.tex + ' ' + plainInlineText(it.note)).toLowerCase();
+        if (kw.trim() && !hay.includes(kw.trim().toLowerCase())) return;
+        out.push({ ...it, group: g.group });
+      });
+    });
+    return out;
+  }, [group, kw]);
+
+  return (
+    <div data-view-id="formula" class="view-section">
+      <div class="page-head">
+        <div><h1>公式速查</h1><div class="sub">{groups.reduce((a, g) => a + g.items.length, 0)} 条核心公式 · 全部 KaTeX 0.19.1 渲染 · 备注数学片段也已结构化</div></div>
+        <button class="btn primary sm" onClick={() => store.navigate('flash')}>去闪卡背公式 →</button>
+      </div>
+      <input class="input search-input full" placeholder="搜索公式名称、说明或 LaTeX 命令（如 洛必达 / 泰勒 / frac）…" value={kw} onInput={e => setKw((e.target as HTMLInputElement).value)} />
+      <div class="seg wrap-seg" style="margin:12px 0 18px">
+        <button class={group === 'all' ? 'active' : ''} onClick={() => setGroup('all')}>全部</button>
+        {groups.map(g => <button key={g.group} class={group === g.group ? 'active' : ''} onClick={() => setGroup(g.group)}>{g.group}</button>)}
+      </div>
+
+      <div class="formula-sheet-grid">
+        {items.map((it, i) => (
+          <div key={`${it.id}-${i}`} class="card formula-sheet-card">
+            <div class="fsc-head"><b>{it.name}</b><span class="tag">{it.group}</span></div>
+            <MathTex tex={it.tex} display />
+            {it.note.length > 0 && <div class="formula-note"><Rich nodes={it.note} /></div>}
+            <div style="display:flex;justify-content:flex-end;margin-top:8px">
+              <button class="btn xs" onClick={async () => { const ok = await copyText(it.tex); store.toast(ok ? '已复制 LaTeX 源码' : '复制失败'); }}>复制 LaTeX</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {!items.length && <div class="card empty-box">没有匹配的公式</div>}
+    </div>
+  );
+}

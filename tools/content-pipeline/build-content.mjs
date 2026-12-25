@@ -1,0 +1,391 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import katex from 'katex';
+import * as cheerio from 'cheerio';
+import Ajv from 'ajv';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '../..');
+const RAW = path.join(__dirname, 'raw');
+const OUT = path.join(ROOT, 'public', 'content');
+const MEDIA = path.join(ROOT, 'public', 'media');
+const ICONS = path.join(ROOT, 'public', 'icons');
+const B='file:///root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/';
+const BACKUP = B + 'v4-backup';
+const X2 = '/tmp/iconwork/x2';
+const V2ASSETS = B + 'v2/assets';
+
+for (const d of [OUT, MEDIA, ICONS]) fs.mkdirSync(d, { recursive: true });
+for (const sub of ['papers', 'lectures', 'visual', 'badges']) fs.mkdirSync(path.join(MEDIA, sub), { recursive: true });
+
+const versionInfo = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
+if (versionInfo.katexVersion !== katex.version) throw new Error(`KaTeX 版本不一致：锁定 ${versionInfo.katexVersion}，实际 ${katex.version}`);
+
+const loadRaw = (name) => JSON.parse(fs.readFileSync(path.join(RAW, `${name}.json`), 'utf8'));
+
+// ---------------- KaTeX 严检统计 ----------------
+let mathNodeCount = 0;
+const katexErrors = [];
+function checkMath(tex, display = false, where = '') {
+  mathNodeCount++;
+  try {
+    katex.renderToString(tex, {
+      throwOnError: true,
+      strict: 'ignore',
+      displayMode: !!display,
+      trust: false,
+      maxSize: 50,
+      maxExpand: 2000
+    });
+    return true;
+  } catch (err) {
+    katexErrors.push({ where, tex, error: String(err && err.message ? err.message : err) });
+    return false;
+  }
+}
+
+// ---------------- 内联 AST 解析（只在构建期解析 $...$，运行时零正则猜公式） ----------------
+// Inline = {t:'text', v:string, b?:boolean, i?:boolean} | {t:'math', tex:string, display?:boolean} | {t:'br'}
+function pushText(out, value, fmt = {}) {
+  if (!value) return;
+  const last = out[out.length - 1];
+  if (last && last.t === 'text' && !!last.b === !!fmt.b && !!last.i === !!fmt.i) last.v += value;
+  else out.push({ t: 'text', v: value, ...(fmt.b ? { b: true } : {}), ...(fmt.i ? { i: true } : {}) });
+}
+
+function parseDollars(text, out, fmt = {}, where = '') {
+  const s = String(text ?? '');
+  const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
+  let last = 0, m;
+  while ((m = re.exec(s)) !== null) {
+    if (m.index > last) pushText(out, s.slice(last, m.index), fmt);
+    if (m[1] !== undefined) {
+      const tex = m[1].trim();
+      checkMath(tex, true, where);
+      out.push({ t: 'math', tex, display: true });
+    } else {
+      const tex = (m[2] ?? m[3] ?? '').trim();
+      checkMath(tex, false, where);
+      out.push({ t: 'math', tex, display: false });
+    }
+    last = re.lastIndex;
+  }
+  if (last < s.length) pushText(out, s.slice(last), fmt);
+}
+
+function inlineText(str, where = '') {
+  const out = [];
+  parseDollars(str, out, {}, where);
+  return out;
+}
+
+function nodeToInline(node, fmt, out, where) {
+  if (node.type === 'text') {
+    parseDollars(node.data, out, fmt, where);
+    return;
+  }
+  if (node.type !== 'tag') return;
+  const tag = node.name.toLowerCase();
+  if (tag === 'br') { out.push({ t: 'br' }); return; }
+  const nextFmt = { ...fmt, b: fmt.b || tag === 'b' || tag === 'strong', i: fmt.i || tag === 'i' || tag === 'em' };
+  for (const ch of node.children || []) nodeToInline(ch, nextFmt, out, where);
+}
+
+// Block = {t:'p'|'quote', c:Inline[]} | {t:'h', level:number, c:Inline[]} | {t:'ul'|'ol', items:Inline[][]} | {t:'table', rows:Inline[][][]}
+function htmlToBlocks(html, where = '') {
+  const $ = cheerio.load(`<div id="root">${html}</div>`);
+  const root = $('#root');
+  const blocks = [];
+  const blockTags = new Set(['p', 'ul', 'ol', 'h2', 'h3', 'h4', 'blockquote', 'table', 'div', 'section']);
+
+  function parseContainer(el) {
+    for (const ch of el.children || []) {
+      if (ch.type === 'text') {
+        const c = [];
+        nodeToInline(ch, {}, c, where);
+        if (c.some(x => x.t !== 'text' || x.v.trim())) blocks.push({ t: 'p', c });
+      } else if (ch.type === 'tag') {
+        const tag = ch.name.toLowerCase();
+        if (tag === 'p' || tag === 'blockquote') {
+          const c = []; nodeToInline(ch, {}, c, where);
+          if (c.length) blocks.push({ t: tag === 'blockquote' ? 'quote' : 'p', c });
+        } else if (/^h[1-6]$/.test(tag)) {
+          const c = []; nodeToInline(ch, {}, c, where);
+          blocks.push({ t: 'h', level: Math.min(4, Math.max(2, Number(tag[1]))), c });
+        } else if (tag === 'ul' || tag === 'ol') {
+          const items = [];
+          for (const li of ch.children || []) {
+            if (li.type !== 'tag' || li.name.toLowerCase() !== 'li') continue;
+            const c = []; nodeToInline(li, {}, c, where);
+            items.push(c);
+          }
+          blocks.push({ t: tag, items });
+        } else if (tag === 'table') {
+          const rows = [];
+          $(ch).find('tr').each((_, tr) => {
+            const row = [];
+            $(tr).find('th,td').each((__, td) => {
+              const c = []; nodeToInline(td, { b: td.name === 'th' }, c, where);
+              row.push(c);
+            });
+            if (row.length) rows.push(row);
+          });
+          blocks.push({ t: 'table', rows });
+        } else if (blockTags.has(tag)) parseContainer(ch);
+        else {
+          const c = []; nodeToInline(ch, {}, c, where);
+          if (c.length) blocks.push({ t: 'p', c });
+        }
+      }
+    }
+  }
+  parseContainer(root.get(0));
+  if (!blocks.length) {
+    const c = inlineText($(root).text(), where);
+    if (c.length) blocks.push({ t: 'p', c });
+  }
+  return blocks;
+}
+
+function plainToAst(s, where) { return inlineText(s, where); }
+
+// ---------------- 1. 自学课堂 AST（已含洛必达 1.5 与 1.4 细讲） ----------------
+const studyRaw = loadRaw('STUDY_BOOK');
+const study = studyRaw.map(ch => ({
+  id: ch.id, chapter: ch.chapter, scope: ch.scope, intro: plainToAst(ch.intro, `${ch.id}/intro`),
+  sections: ch.sections.map(s => ({
+    id: s.id, num: s.num, title: s.title, scope: s.scope,
+    why: plainToAst(s.why, `${s.id}/why`),
+    defs: (s.defs || []).map(d => ({ t: d.t, c: plainToAst(d.c, `${s.id}/defs`) })),
+    formulas: (s.formulas || []).map(f => ({ tex: f.tex, note: plainToAst(f.note || '', `${s.id}/note`) })),
+    examples: (s.examples || []).map(e => ({
+      title: e.title,
+      steps: (e.steps || []).map(st => plainToAst(st, `${s.id}/step`)),
+      ans: plainToAst(e.ans || '', `${s.id}/ans`),
+      tip: plainToAst(e.tip || '', `${s.id}/tip`)
+    })),
+    traps: (s.traps || []).map(t => plainToAst(t, `${s.id}/trap`)),
+    selfTest: s.selfTest || null
+  }))
+}));
+// 公式 tex 字段也全部走 KaTeX 严检（在前端由 <Math> 用同一版本渲染）
+for (const ch of study) for (const s of ch.sections) for (const f of s.formulas) checkMath(f.tex, true, `${s.id}/formula`);
+
+// ---------------- 2. 知识库结构化 Block AST ----------------
+const kbRaw = loadRaw('KB');
+const kb = kbRaw.map(ch => ({
+  ch: ch.ch,
+  brief: plainToAst(ch.brief || '', `${ch.ch}/brief`),
+  secs: ch.secs.map((s, si) => ({ t: s.t, blocks: htmlToBlocks(s.h, `kb/${ch.ch}/${si}`) }))
+}));
+
+// ---------------- 3. 公式速查 + 闪卡 ----------------
+const fsRaw = loadRaw('FORMULA_SHEET');
+const formulaSheet = fsRaw.map((g, gi) => ({
+  group: g.group, focus: g.focus,
+  items: g.items.map((it, ii) => ({
+    id: `${g.group}-${ii}`, group: gi, groupName: g.group,
+    name: it.name, tex: it.tex,
+    note: plainToAst(it.note || '', `formula/${g.group}/${ii}`)
+  }))
+}));
+for (const g of formulaSheet) for (const it of g.items) checkMath(it.tex, true, `formulaTex/${it.id}`);
+
+const META = loadRaw('META');
+// 构建闪卡完整牌组（公式卡 + META 概念结论/陷阱卡）
+const flashDeck = [];
+for (const g of formulaSheet) for (const it of g.items) {
+  flashDeck.push({ id: it.id, group: g.group, kind: 'formula', title: it.name, tex: it.tex, note: it.note });
+}
+const kbRawForName = kbRaw;
+Object.keys(META).forEach(k => {
+  const m = META[k]; const [ci, si] = k.split('-').map(Number);
+  const sec = kbRawForName[ci]?.secs?.[si];
+  if (!sec) return;
+  const chap = (kbRawForName[ci].ch || '知识库').replace(/第[一二三四五六七八九十]+章\s*/, '');
+  if (Array.isArray(m.c) && m.c.length) {
+    flashDeck.push({ id: `kcb-${k}`, group: `概念 · ${chap}`, kind: 'concept', title: `《${sec.t}》的核心结论有哪些？`, points: m.c.map(x => plainToAst(x, `fc/${k}/c`)) });
+  }
+  if (Array.isArray(m.tr) && m.tr.length) {
+    flashDeck.push({ id: `kct-${k}`, group: `概念 · ${chap}`, kind: 'concept', title: `《${sec.t}》容易踩什么坑？`, points: m.tr.map(x => plainToAst(x, `fc/${k}/tr`)) });
+  }
+});
+
+// ---------------- 4. 题库 654 题 + 一题多解 AST ----------------
+const qRaw = loadRaw('QUESTIONS');
+const multiSolRaw = loadRaw('MULTI_SOL');
+const MOD_NAME = { limit: '极限', deriv: '微分', integral: '积分', ode: '微分方程', apply: '应用', vector: '向量几何', mdiff: '多元微分', mint: '多元积分', series: '级数' };
+function qidOf(q) { return String(q.id != null ? q.id : (q.sid != null ? q.sid : String(q.q).slice(0, 20))); }
+const multiSolAst = {};
+for (const [k, v] of Object.entries(multiSolRaw)) multiSolAst[String(k)] = plainToAst(v, `multiSol/${k}`);
+
+const questions = qRaw.map(q => {
+  const id = qidOf(q);
+  return {
+    id, type: q.type, topic: q.topic, kp: q.kp || '', diff: q.diff || 1,
+    course: q.course || 'both', src: q.src || '', sid: q.sid || null, text: q.text || '',
+    ans: q.ans, ansText: q.ansText || null,
+    qAst: plainToAst(q.q, `q/${id}`),
+    optsAst: (q.opts || []).map((o, i) => plainToAst(o, `q/${id}/opt${i}`)),
+    expAst: plainToAst(q.exp || '', `q/${id}/exp`),
+    ansAst: q.ans != null && typeof q.ans !== 'number' ? plainToAst(String(q.ans), `q/${id}/ans`) : (q.ansText ? plainToAst(String(q.ansText), `q/${id}/ansText`) : []),
+    hasMulti: Boolean(multiSolAst[id])
+  };
+});
+const questionsMeta = qRaw.map(q => ({
+  id: qidOf(q), type: q.type, ans: q.ans, ansText: q.ansText || '',
+  topic: q.topic || '', diff: q.diff || 1, course: q.course === 'math1' ? 's1' : (q.course || 'both'),
+  q: String(q.q || ''), kp: q.kp || ''
+}));
+const questionStatsMeta = questions.map(q => ({ id: q.id, type: q.type, topic: q.topic, diff: q.diff, course: q.course }));
+
+// ---------------- 5. 期末真题 AST + 答案下标规范化 ----------------
+const examsRaw = loadRaw('EXAMS');
+function letterOrIntToIndex(a, nOpts) {
+  if (typeof a === 'number' && Number.isInteger(a)) return a;
+  if (typeof a === 'string') {
+    const t = a.trim();
+    if (/^[A-H]$/.test(t)) { const idx = t.charCodeAt(0) - 65; if (idx < nOpts) return idx; }
+    if (/^\d+$/.test(t)) { const idx = Number(t); if (idx >= 0 && idx < nOpts) return idx; }
+  }
+  return null;
+}
+const exams = examsRaw.map((e, ei) => ({
+  name: e.name, source: e.source || '', index: ei,
+  questions: e.questions.map((q, qi) => {
+    const opts = Array.isArray(q.options) ? q.options : [];
+    const answerIndex = opts.length ? letterOrIntToIndex(q.answer, opts.length) : null;
+    return {
+      id: `exam-${ei}-${qi}`,
+      topic: q.topic || '',
+      qAst: plainToAst(q.q || '', `exam/${ei}/${qi}`),
+      optionsAst: opts.map((o, oi) => plainToAst(o, `exam/${ei}/${qi}/opt${oi}`)),
+      answerIndex,
+      answerAst: q.answer != null ? plainToAst(String(q.answer), `exam/${ei}/${qi}/answer`) : [],
+      solutionAst: plainToAst(q.solution || '', `exam/${ei}/${qi}/sol`)
+    };
+  })
+}));
+
+// ---------------- 6. 原卷与媒体 WebP 独立文件 + SHA-256 清单 ----------------
+const mediaFiles = {};
+function writeMedia(relPath, buf, mime) {
+  const abs = path.join(ROOT, 'public', relPath);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, buf);
+  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  mediaFiles[relPath] = { bytes: buf.length, sha256, mime };
+  return { src: relPath, sha256, bytes: buf.length };
+}
+function extractDataUri(dataUri, relBase) {
+  const m = /^data:([^;,]+);base64,([\s\S]*)$/.exec(String(dataUri || ''));
+  if (!m) return null;
+  const mime = m[1];
+  const ext = mime.includes('webp') ? 'webp' : mime.includes('png') ? 'png' : mime.includes('jpeg') || mime.includes('jpg') ? 'jpg' : 'bin';
+  return { info: writeMedia(`${relBase}.${ext}`, Buffer.from(m[2], 'base64'), mime), mime };
+}
+
+const paperPagesRaw = loadRaw('PAPER_PAGES');
+const papersRaw = loadRaw('PAPERS');
+const paperPages = {};
+for (const [key, arr] of Object.entries(paperPagesRaw)) {
+  paperPages[key] = arr.map((uri, i) => extractDataUri(uri, `media/papers/${key}-${i + 1}`).info);
+}
+const papers = papersRaw.map(p => ({
+  key: p.key, name: p.name, kind: p.kind, source: p.source,
+  text: p.text || '', pageCount: paperPages[p.key]?.length || 0,
+  images: (paperPages[p.key] || []).map(x => x.src)
+}));
+
+const shotsRaw = loadRaw('LECTURE_SHOTS');
+const lectureShots = [];
+for (const s of shotsRaw) {
+  const ext = extractDataUri(s.src, `media/lectures/shot-${s.i}`).info;
+  lectureShots.push({ i: s.i, n: s.n, g: s.g || '讲义截图', src: ext.src, sha256: ext.sha256, bytes: ext.bytes });
+}
+
+const visualRaw = loadRaw('VISUAL_ASSETS');
+const visualAssets = {};
+for (const [k, uri] of Object.entries(visualRaw)) {
+  const r = extractDataUri(uri, `media/visual/${k}`);
+  if (r) visualAssets[k] = r.info.src;
+}
+
+// 复制徽章与像素积分交叉图标（源自 x2 定稿与 v2 徽章）
+for (const f of fs.readdirSync(X2)) {
+  if (f.endsWith('.png') || f.endsWith('.ico')) fs.copyFileSync(path.join(X2, f), path.join(ICONS, f));
+}
+fs.copyFileSync(path.join(X2, 'app-icon-192.png'), path.join(ICONS, 'icon-192.png'));
+fs.copyFileSync(path.join(X2, 'app-icon-512.png'), path.join(ICONS, 'icon-512.png'));
+for (let i = 0; i < 10; i++) {
+  const src = path.join(V2ASSETS, `badge_${i}.webp`);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(MEDIA, 'badges', `badge_${i}.webp`));
+}
+
+// ---------------- 7. 其余只读数据 ----------------
+const outline = loadRaw('OUTLINE');
+const sys = loadRaw('SYS');
+const trees = loadRaw('TREES');
+const chapterMeta = loadRaw('CHAPTER_META');
+const scopeLabel = loadRaw('SCOPE_LABEL');
+const quotes = loadRaw('MATH_QUOTES');
+const lectureMaps = loadRaw('LECTURE_MAPS');
+const lectureDocsRaw = loadRaw('LECTURE_DOCS');
+const lectureDocs = lectureDocsRaw.map(d => ({
+  id: d.id, title: d.title, tag: d.tag, color: d.color,
+  items: (d.items || []).map((it, i) => plainToAst(it, `lectureDoc/${d.id}/${i}`))
+}));
+const netdiskMindmap = loadRaw('NETDISK_MINDMAP');
+
+const coreBundle = {
+  version: versionInfo.versionName, generatedAt: new Date().toISOString(), katexVersion: katex.version,
+  study, outline, kb, formulaSheet, meta: META, sys, trees, chapterMeta, scopeLabel, quotes,
+  questionsMeta, modName: MOD_NAME
+};
+
+// Ajv 结构校验
+const ajv = new Ajv({ allErrors: true });
+const schema = JSON.parse(fs.readFileSync(path.join(__dirname, 'content.schema.json'), 'utf8'));
+const validate = ajv.compile(schema);
+if (!validate(coreBundle)) throw new Error('Content schema 校验失败: ' + JSON.stringify(validate.errors));
+
+const toc = study[0].sections.map(s => `${s.num} ${s.title}`);
+if (!study[0].sections.some(s => s.id === 'c1s4b' && s.num === '1.5' && s.title.includes('洛必达'))) {
+  throw new Error('缺少第一章 1.5 洛必达专节');
+}
+if (questions.length !== 654) throw new Error(`题库题数异常：${questions.length}`);
+
+if (katexErrors.length) {
+  fs.writeFileSync(path.join(__dirname, 'katex-errors.json'), JSON.stringify(katexErrors, null, 2));
+  throw new Error(`KaTeX 严检失败 ${katexErrors.length} 处，详见 tools/content-pipeline/katex-errors.json。首例：${JSON.stringify(katexErrors[0])}`);
+}
+
+const writeJson = (name, obj) => {
+  const p = path.join(OUT, name);
+  fs.writeFileSync(p, JSON.stringify(obj));
+  return { bytes: fs.statSync(p).size };
+};
+const sizes = {};
+sizes.core = writeJson('core.json', coreBundle).bytes;
+sizes.questions = writeJson('questions.json', { questions, multiSolAst, flashDeck }).bytes;
+sizes.exams = writeJson('exams.json', { exams }).bytes;
+sizes.maps = writeJson('maps.json', { lectureMaps, lectureDocs, netdiskMindmap }).bytes;
+sizes.media = writeJson('media.json', { papers, paperPages, lectureShots, visualAssets, mediaFiles, badges: Array.from({ length: 10 }, (_, i) => `media/badges/badge_${i}.webp`) }).bytes;
+
+const report = {
+  katexVersion: katex.version, mathNodesStrictChecked: mathNodeCount, katexErrors: 0,
+  schemaValidation: 'Ajv draft-07 PASS',
+  studyChapter1Toc: toc,
+  lhopitalSection: study[0].sections.find(s => s.id === 'c1s4b')?.title,
+  questionsCount: questions.length, examsCount: exams.length, flashCardsCount: flashDeck.length,
+  formulaItemsCount: formulaSheet.reduce((a, g) => a + g.items.length, 0),
+  mediaFilesCount: Object.keys(mediaFiles).length,
+  paperImagesCount: Object.values(paperPages).reduce((a, arr) => a + arr.length, 0),
+  lectureShotsCount: lectureShots.length,
+  bundleBytes: sizes,
+  mediaTotalBytes: Object.values(mediaFiles).reduce((a, m) => a + m.bytes, 0)
+};
+fs.writeFileSync(path.join(__dirname, 'validation-report.json'), JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));

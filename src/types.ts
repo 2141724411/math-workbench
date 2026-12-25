@@ -1,0 +1,120 @@
+export type Inline =
+  | { t: 'text'; v: string; b?: boolean; i?: boolean }
+  | { t: 'math'; tex: string; display?: boolean }
+  | { t: 'br' };
+
+export type Block =
+  | { t: 'p' | 'quote'; c: Inline[] }
+  | { t: 'h'; level: number; c: Inline[] }
+  | { t: 'ul' | 'ol'; items: Inline[][] }
+  | { t: 'table'; rows: Inline[][][] };
+
+export interface StudySection {
+  id: string; num: string; title: string; scope: string;
+  why: Inline[];
+  defs: { t: string; c: Inline[] }[];
+  formulas: { tex: string; note: Inline[] }[];
+  examples: { title: string; steps: Inline[][]; ans: Inline[]; tip: Inline[] }[];
+  traps: Inline[][];
+  selfTest: string | null;
+}
+export interface StudyChapter { id: string; chapter: string; scope: string; intro: Inline[]; sections: StudySection[] }
+export interface OutlineChapter { ch: string; brief: string; items: { kp: string; req: string; how: string; lv: number }[] }
+export interface KbChapter { ch: string; brief: Inline[]; secs: { t: string; blocks: Block[] }[] }
+export interface FormulaGroup { group: string; focus: string; items: { id: string; group: number; groupName: string; name: string; tex: string; note: Inline[] }[] }
+export interface QuestionItem {
+  id: string; type: string; topic: string; kp: string; diff: number; course: string; src: string;
+  sid: string | null; text: string | null; ans: number | string | string[] | null; ansText: string | null;
+  qAst: Inline[]; optsAst: Inline[][]; expAst: Inline[]; ansAst: Inline[]; hasMulti: boolean;
+}
+export interface ExamPaperItem {
+  id: string; topic: string; qAst: Inline[]; optionsAst: Inline[][]; answerIndex: number | null;
+  answerAst: Inline[]; solutionAst: Inline[];
+}
+export interface ExamPaper { name: string; source: string; index: number; questions: ExamPaperItem[] }
+export interface PaperMeta { key: string; name: string; kind: string; source: string; text: string; pageCount: number; images: string[] }
+export interface LectureShot { i: number; n: number; g: string; src: string; sha256: string; bytes: number }
+export interface LectureMap { key: string; title: string; tag: string; tree: { t: string; c?: any[] } }
+export interface LectureDoc { id: string; title: string; tag: string; color: string; items: Inline[][] }
+export interface TreeNode { id: string; label: string; sub: string; x: number; y: number; type: string }
+export interface TreeDef { name: string; desc: string; nodes: TreeNode[]; edges: { from: string; to: string; label?: string }[] }
+
+export interface CoreBundle {
+  version: string; katexVersion: string;
+  study: StudyChapter[]; outline: OutlineChapter[]; kb: KbChapter[]; formulaSheet: FormulaGroup[];
+  meta: Record<string, { p?: string; c?: string[]; tr?: string[] }>;
+  sys: { ch: string; line: string; map: { t: string; d: string; s: number[] }[]; blocks: { t: string; d: string; s: number[] }[] }[];
+  trees: Record<string, TreeDef>;
+  chapterMeta: Record<string, { short: string; topic: string }>;
+  scopeLabel: Record<string, string>;
+  quotes: { q: string; by: string; tag: string }[];
+  questionsMeta: { id: string; type: string; ans: unknown; topic: string; diff: number; course: string; q: string; kp: string }[];
+  modName: Record<string, string>;
+}
+export interface QuestionsBundle { questions: QuestionItem[]; multiSolAst: Record<string, Inline[]>; flashDeck: FlashCard[] }
+export interface FlashCard { id: string; group: string; kind: 'formula' | 'concept'; title: string; tex?: string; note?: Inline[]; points?: Inline[][] }
+export interface ExamsBundle { exams: ExamPaper[] }
+export interface MapsBundle { lectureMaps: LectureMap[]; lectureDocs: LectureDoc[]; netdiskMindmap: string }
+export interface MediaBundle {
+  papers: PaperMeta[]; paperPages: Record<string, { src: string; sha256: string; bytes: number }[]>;
+  lectureShots: LectureShot[]; visualAssets: Record<string, string>;
+  mediaFiles: Record<string, { bytes: number; sha256: string; mime: string }>;
+  badges: string[];
+}
+export interface Bundles { core: CoreBundle; qb: QuestionsBundle; eb: ExamsBundle; mb: MapsBundle; media: MediaBundle }
+
+export interface AppSettings {
+  examDate: string; theme: 'light' | 'dark' | 'system'; pure: boolean; chapter: string;
+  formulaOn: boolean; mapsMode: string; sidebarCollapsed: boolean; flyOn: boolean; quoteOn: boolean;
+  fontScale: number; dailyGoal: number; introSeen: boolean;
+}
+export interface AppState {
+  schemaVersion: number; revision: number;
+  mastered: Record<string, boolean>;
+  records: Record<string, { ok: boolean; time: number }>;
+  wrong: string[]; fav: string[]; studyDone: string[]; checkins: string[];
+  wronghits: Record<string, number>;
+  mockhist: { date: string; paper: string; correct: number; total: number; score: number; secs: number }[];
+  mocksave: MockSession | null;
+  fc: Record<string, { lvl: number; ts: number }>;
+  notes: Record<string, string>;
+  reasons: Record<string, { r: string; ts: number }>;
+  settings: AppSettings;
+}
+export interface MockSession {
+  name: string; qs: MockQuestion[]; idx: number; ans: Record<number, { sel?: number; ok?: boolean }>;
+  startTs: number; order?: number[];
+}
+export interface MockQuestion {
+  id?: string; topic?: string; qAst: Inline[]; optionsAst?: Inline[][];
+  answerIndex?: number | null; ans?: unknown; ansText?: string | null; correctLabel?: string;
+  solutionAst: Inline[];
+  answerAst?: Inline[];
+}
+export interface StatsResult {
+  totalQ: number; done: number; right: number; rate: number; wrongCount: number; favCount: number;
+  todayDone: number; weekDone: number; checkinCount: number; streakDays: number; bestStreak: number;
+  masteredCount: number; studyDoneCount: number;
+  moduleStats: { topic: string; name: string; total: number; done: number; right: number; rate: number }[];
+  kpStats: { kp: string; total: number; attempted: number; right: number; rate: number; lv: number }[];
+  reasonDist: Record<string, number>;
+  fcLearned: number; fcMastered: number; fcLevels: number[];
+  examDate: string; hasExamDate: boolean; daysToExam: number; dailyGoal: number;
+}
+
+declare global {
+  interface Window {
+    __SINGLE_FILE__?: boolean;
+    __V4_CONTENT_BUNDLES__?: { core: CoreBundle; qb: QuestionsBundle; eb: ExamsBundle; mb: MapsBundle; media: MediaBundle };
+    __MEDIA_INLINE__?: Record<string, string>;
+    MathCoreAndroid?: {
+      dispatch: (req: string) => string;
+      openExternal?: (url: string) => void;
+      shareText?: (title: string, text: string) => void;
+      notifyReady?: () => void;
+    };
+    __v4Back?: () => boolean;
+    __v4Route?: { view: string; params: Record<string, unknown>; transport: string };
+    __V4_READY__?: boolean;
+  }
+}

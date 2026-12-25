@@ -1,0 +1,189 @@
+import { useEffect, useMemo } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import katex from 'katex';
+import type { Block, Inline } from '../types';
+import { store, useStore } from '../store';
+
+export function BrandLogo({ size = 36 }: { size?: number }) {
+  return (
+    <div class="brand-logo" style={{ width: size, height: size, fontSize: size * 0.6 }} aria-hidden="true">
+      <svg viewBox="0 0 64 64" width={size} height={size}>
+        <defs>
+          <linearGradient id="blg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0288D1" />
+            <stop offset="100%" stop-color="#E84C88" />
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#blg)" />
+        {/* 像素交叉积分符号（X2 灵感） */}
+        <g fill="#fff">
+          <rect x="36" y="12" width="8" height="6" />
+          <rect x="30" y="18" width="8" height="6" />
+          <rect x="24" y="24" width="8" height="6" />
+          <rect x="18" y="30" width="8" height="6" />
+          <rect x="18" y="36" width="8" height="6" />
+          <rect x="12" y="42" width="8" height="6" />
+          <rect x="18" y="12" width="8" height="6" />
+          <rect x="24" y="18" width="8" height="6" />
+          <rect x="36" y="30" width="8" height="6" />
+          <rect x="30" y="36" width="8" height="6" />
+          <rect x="36" y="36" width="8" height="6" />
+          <rect x="42" y="42" width="8" height="6" />
+          <rect x="38" y="46" width="8" height="6" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+const ICON_PATHS: Record<string, ComponentChildren> = {
+  book: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 0 2 2h13v-4H6a2 2 0 0 0-2 2z"/></>,
+  book2: <><path d="M12 6v15"/><path d="M4 4h6a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h6z"/></>,
+  list: <><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></>,
+  grid: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
+  pen: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></>,
+  file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></>,
+  clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+  paper: <><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></>,
+  map: <><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/></>,
+  cards: <><rect x="6" y="4" width="14" height="17" rx="2"/><path d="M6 8H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11"/></>,
+  bookmark: <><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></>,
+  tree: <><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v5m0 0L5 16m7-3 7 3"/></>,
+  heart: <><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></>,
+  settings: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></>,
+  sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></>,
+  moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>,
+  search: <><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></>,
+  menu: <path d="M3 6h18M3 12h18M3 18h18"/>,
+  close: <path d="M18 6L6 18M6 6l12 12"/>,
+  share: <><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></>,
+  download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></>,
+  arrowLeft: <path d="M19 12H5M12 19l-7-7 7-7"/>,
+  star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>,
+  check: <path d="M20 6L9 17l-5-5"/>
+};
+
+export function Icon({ name, size = 18 }: { name: string; size?: number }) {
+  return (
+    <svg class="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      {ICON_PATHS[name] || <circle cx="12" cy="12" r="8" />}
+    </svg>
+  );
+}
+
+export function MathTex({ tex, display = false, className = '' }: { tex: string; display?: boolean; className?: string }) {
+  const enabled = store.state?.settings?.formulaOn !== false;
+  const html = useMemo(() => {
+    if (!enabled) return '';
+    try {
+      return katex.renderToString(tex, { throwOnError: false, strict: 'ignore', displayMode: !!display, trust: false });
+    } catch { return ''; }
+  }, [tex, display, enabled]);
+  if (!enabled || !html) return <span class={`math-fallback ${className}`} data-tex={tex}>{tex}</span>;
+  const Tag = display ? 'div' : 'span';
+  return (
+    <Tag
+      class={`katex-host ${display ? 'katex-display-host' : ''} ${className}`}
+      data-tex={tex}
+      data-display={display ? '1' : '0'}
+      // 唯一 innerHTML 边界：仅接收 katex.renderToString 的本地计算结果，输入已通过构建期严检
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
+export function Rich({ nodes, className = '' }: { nodes: Inline[] | undefined; className?: string }) {
+  if (!nodes || !nodes.length) return null;
+  return (
+    <span class={`rich ${className}`}>
+      {nodes.map((n, i) => {
+        if (n.t === 'text') {
+          return <span key={i} style={{ fontWeight: n.b ? 600 : undefined, fontStyle: n.i ? 'italic' : undefined }}>{n.v}</span>;
+        }
+        if (n.t === 'math') return <MathTex key={i} tex={n.tex} display={n.display} />;
+        return <br key={i} />;
+      })}
+    </span>
+  );
+}
+
+export function Blocks({ blocks }: { blocks: Block[] }) {
+  return (
+    <div class="kb-blocks">
+      {(blocks || []).map((b, i) => {
+        if (b.t === 'p') return <p key={i} class="kb-p"><Rich nodes={b.c} /></p>;
+        if (b.t === 'quote') return <blockquote key={i} class="kb-quote"><Rich nodes={b.c} /></blockquote>;
+        if (b.t === 'h') return <h3 key={i} class="kb-h"><Rich nodes={b.c} /></h3>;
+        if (b.t === 'ul' || b.t === 'ol') {
+          const Tag = b.t;
+          return <Tag key={i} class="kb-list">{b.items.map((it, j) => <li key={j}><Rich nodes={it} /></li>)}</Tag>;
+        }
+        if (b.t === 'table') {
+          return (
+            <div key={i} class="table-wrap">
+              <table class="data-table">
+                <tbody>{b.rows.map((r, ri) => (
+                  <tr key={ri}>{r.map((c, ci) => ri === 0 ? <th key={ci}><Rich nodes={c} /></th> : <td key={ci}><Rich nodes={c} /></td>)}</tr>
+                ))}</tbody>
+              </table>
+            </div>
+          );
+        }
+        return null;
+      })}
+    </div>
+  );
+}
+
+export function StatRow({ items }: { items: { n: string | number; l: string; tone?: string }[] }) {
+  return (
+    <div class="stat-row">
+      {items.map((it, i) => (
+        <div key={i} class={`stat ${it.tone || ''}`}><div class="n">{it.n}</div><div class="l">{it.l}</div></div>
+      ))}
+    </div>
+  );
+}
+
+export function Seg({ options, value, onChange, className = '' }: { options: { value: string | number; label: string }[]; value: string | number; onChange: (v: any) => void; className?: string }) {
+  return (
+    <div class={`seg ${className}`}>
+      {options.map(o => <button key={String(o.value)} type="button" class={value === o.value ? 'active' : ''} onClick={() => onChange(o.value)}>{o.label}</button>)}
+    </div>
+  );
+}
+
+export function Progress({ pct, tone = '' }: { pct: number; tone?: string }) {
+  return <div class={`progress ${tone}`}><span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>;
+}
+
+export function ModalHost() {
+  const s = useStore();
+  useEffect(() => {
+    if (!s.modal) return;
+    const fn = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); s.closeModal(); } };
+    window.addEventListener('keydown', fn, true);
+    return () => window.removeEventListener('keydown', fn, true);
+  }, [s.modal]);
+  if (!s.modal) return null;
+  return (
+    <div class="modal-backdrop" onClick={e => { if (e.target === e.currentTarget) s.closeModal(); }}>
+      <div class={`modal-card ${s.modal.wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={s.modal.title}>
+        <div class="modal-head">
+          <h3>{s.modal.title}</h3>
+          <button class="icon-btn" onClick={() => s.closeModal()} aria-label="关闭弹窗"><Icon name="close" /></button>
+        </div>
+        <div class="modal-body">{s.modal.render(() => s.closeModal())}</div>
+      </div>
+    </div>
+  );
+}
+
+export function ToastHost() {
+  const s = useStore();
+  return (
+    <div class="toast-host" aria-live="polite">
+      {s.toasts.map(t => <div key={t.id} class={`toast ${t.kind}`}>{t.text}</div>)}
+    </div>
+  );
+}

@@ -1,0 +1,25 @@
+{
+  "node": "22.13.0",
+  "pnpm": "12.16.1",
+  "jdk": "17.0.21.1 (Temurin)",
+  "emscripten": "7.0.5",
+  "emscriptenRevision": "0c579737e35d4ae5609d3984dbda51ac113f7dff",
+  "agp": "8.13.2",
+  "kotlin": "2.0.21",
+  "gradle": "8.13",
+  "ndk": "30.0.16248370",
+  "compileSdk": 36,
+  "targetSdk": 36,
+  "minSdk": 24,
+  "katex": "0.19.1",
+  "preact": "10.27.2",
+  "nlohmannJson": "3.11.3",
+  "vite": "6.3.5",
+  "typescript": "5.8.3",
+  "cxxStandard": "C++20",
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64"
+  ]
+}

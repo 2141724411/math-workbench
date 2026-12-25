@@ -1,0 +1,11 @@
+{
+  "versionName": "4.0.0-rc.1",
+  "versionCode": 40000,
+  "releaseStage": "RC",
+  "schemaVersion": 4,
+  "legacyStableVersionCode": 8,
+  "storageOrigin": "https://appassets.androidplatform.net",
+  "applicationId": "com.vincent.mathworkbench",
+  "katexVersion": "0.19.1",
+  "releaseGate": "未经真机验收不得标为正式版、不得覆盖线上 v3.0 下载渠道"
+}

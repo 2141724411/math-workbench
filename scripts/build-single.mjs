@@ -1,0 +1,65 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import * as cheerio from 'cheerio';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const STAGE = path.join(ROOT, 'dist-single', 'stage');
+const htmlPath = path.join(STAGE, 'index.html');
+if (!fs.existsSync(htmlPath)) throw new Error('未找到 dist-single/stage/index.html，请先运行 vite build --mode single');
+
+const $ = cheerio.load(fs.readFileSync(htmlPath, 'utf8'), { decodeEntities: false });
+
+// 1. 内联 CSS（KaTeX 字体因 assetsInlineLimit 已转为 data URI）
+$('link[rel="stylesheet"]').each((_, el) => {
+  const href = $(el).attr('href') || '';
+  if (!href) return;
+  const p = path.join(STAGE, href.replace(/^\.?\//, ''));
+  const css = fs.readFileSync(p, 'utf8');
+  $(el).replaceWith(`<style data-inlined="${path.basename(p)}">${css}</style>`);
+});
+$('link[rel="modulepreload"]').remove();
+
+// 2. 读取内容 AST 包与媒体 data URI 映射
+const rdJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+const contentDir = path.join(ROOT, 'public', 'content');
+const bundles = {
+  core: rdJson(path.join(contentDir, 'core.json')),
+  qb: rdJson(path.join(contentDir, 'questions.json')),
+  eb: rdJson(path.join(contentDir, 'exams.json')),
+  mb: rdJson(path.join(contentDir, 'maps.json')),
+  media: rdJson(path.join(contentDir, 'media.json'))
+};
+const mediaMap = {};
+for (const rel of Object.keys(bundles.media.mediaFiles)) {
+  const info = bundles.media.mediaFiles[rel];
+  const abs = path.join(ROOT, 'public', rel);
+  if (fs.existsSync(abs)) mediaMap[rel] = `data:${info.mime};base64,${fs.readFileSync(abs).toString('base64')}`;
+}
+
+const safeJson = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
+const preScript = `<script>window.__V4_CONTENT_BUNDLES__=${safeJson(bundles)};window.__MEDIA_INLINE__=${safeJson(mediaMap)};</script>`;
+
+// 3. 内联模块脚本（模块脚本在文档解析完后执行，晚于前面的经典脚本）
+let entryCount = 0;
+$('script[src]').each((_, el) => {
+  const src = $(el).attr('src') || '';
+  const p = path.join(STAGE, src.replace(/^\.?\//, ''));
+  if (!fs.existsSync(p)) return;
+  const code = fs.readFileSync(p, 'utf8').replace(/<\/script/gi, '<\\/script');
+  $(el).replaceWith(`<script type="module" data-inlined="${path.basename(p)}">${code}</script>`);
+  entryCount++;
+});
+$('body').prepend(preScript);
+// 内联 favicon
+const fav = path.join(ROOT, 'public', 'icons', 'app-icon-192.png');
+if (fs.existsSync(fav)) $('link[rel="icon"]').attr('href', `data:image/png;base64,${fs.readFileSync(fav).toString('base64')}`);
+
+if (!entryCount) throw new Error('单文件构建未找到入口 JS');
+
+const html = $.html();
+const outDir = path.join(ROOT, 'dist-single');
+const outName = '高数工作台_v4.0-rc.1_离线单文件.html';
+fs.writeFileSync(path.join(outDir, outName), html);
+// 顺便输出便于验证的固定名副本
+fs.writeFileSync(path.join(outDir, 'index.html'), html);
+console.log(`单文件 HTML 已生成: ${outName} (${(Buffer.byteLength(html) / 1024 / 1024).toFixed(2)} MB), 内嵌媒体 ${Object.keys(mediaMap).length} 个`);

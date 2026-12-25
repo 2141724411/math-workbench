@@ -4,7 +4,40 @@
 
 > 一个完全离线、打开就能学的随身高数教室。不登录、不联网、不付费，数据只留在你自己的设备里。
 
-作者：**李汶泽（文森特）** ｜ 版本：**v3.0.0**
+作者：**李汶泽（文森特）** ｜ 当前开发版本：**v4.0.0-rc.1（候选版 · 待真机验收）** ｜ 线上稳定版：**v3.0.0**
+
+> **RC 边界声明**：v4.0.0-rc.1 在本地独立分支 `refactor/cpp-core` 构建与验证，**尚未替代线上 v3.0**。未经真机安装、启动、数据迁移与离线验证前，不推送远端、不覆盖 Release 与下载渠道。
+
+---
+
+## V4.0 架构重构（C++20 内核 + Preact UI + KaTeX）
+
+V4.0 吸取 v3.2 仓促改动导致 WebView 启动闪退的教训（详见 [CHANGELOG.md](CHANGELOG.md)），对工程底座做分层重构：
+
+- **C++20 统一计算与状态内核（`cpp/`）**：业务状态机、错题掌握度判定、模拟考评分、数据迁移与持久化编解码放在 C++ 核心中，通过稳定 C ABI（`mc_abi_version` / `mc_create` / `mc_destroy` / `mc_dispatch`）与统一 JSON 信封 `{ ok, rev, data | error }` 通信。
+  - 浏览器 / PWA：编译为 **WebAssembly**（Web Worker 中运行，不阻塞 UI）；
+  - 离线单文件 HTML（`file://`）：同一 WASM 内核在主线程直接驱动（规避 `file://` 下 Worker 限制）；
+  - Android：通过 **JNI `libmathcore.so`**（`arm64-v8a` / `armeabi-v7a` / `x86_64` 三 ABI）调用，UTF-16 ↔ 标准 UTF-8（含 emoji 代理对）双向转换。
+- **TypeScript + Preact UI（`src/`）**：只负责视图与交互，不直接改状态规则；数学公式全部由 **KaTeX 0.19.1**（`throwOnError` 严检）渲染，`dangerouslySetInnerHTML` 全项目仅保留 `MathTex` 唯一入口，`eval` / `new Function` 为 0。
+- **持久化与旧版迁移**：IndexedDB 主存储 + localStorage 同源快照。APK 沿用 `https://appassets.androidplatform.net` 虚拟 HTTPS 源（与 v3.0 同源，覆盖安装可直接读取 `v2_*` 旧数据），首次启动自动迁移并安全重置旧版不兼容的进行中模考卷。
+- **Android 安全与稳定性**：仅 `INTERNET` 基础权限，关闭明文流量（`usesCleartextTraffic=false`），WebView 仅放行应用内本地资源、拦截外部请求；接入 `onRenderProcessGone` 渲染进程异常自恢复、原生 Splash 与 `notifyReady` 握手；NDK 编译强制 `-Wl,-z,max-page-size=16384` 兼容 16KB 页设备。
+- **构建工具链锁定**：JDK 17、Gradle 8.13、AGP 8.13.2、Kotlin 2.0.21、NDK r30（30.0.16248370）、Build-Tools 36.0.0、Vite 6 + Preact 10。
+
+### 构建与验证
+
+```bash
+pnpm install
+pnpm run typecheck        # TypeScript strict 类型检查
+pnpm run test:cpp         # C++20 原生单元测试（可另开 MATHCORE_ENABLE_ASAN=ON 跑 ASan/UBSan）
+pnpm run content          # 内容管线：Schema 校验 + KaTeX 全量严检（1131 个公式节点 0 错误）
+pnpm run build:web        # Web 分包 + Service Worker 预缓存清单（哈希同步）
+pnpm run build:single     # 离线单文件 HTML（dist-single/）
+pnpm run build:android    # 三 ABI debug/release APK（隔离 GRADLE_USER_HOME，自动强制 JDK 17）
+node scripts/verify-apk.mjs  # 证书、签名方案、versionCode、权限、zipalign -P 16、.so 16KB 对齐静态验收
+node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计/Web E2E/APK 静态检查）
+```
+
+真机一键冒烟脚本：`bash tools/device-smoke.sh --apk <apk路径> --upgrade-from <v3.0.apk>`（完成覆盖安装、冷启动、截图与 logcat 崩溃扫描）。
 
 ---
 
@@ -80,20 +113,20 @@
   <img src="screenshots/10-about.png" width="49%" alt="关于与成就"/>
 </p>
 
-## 下载与安装
+## 下载与安装（版本边界说明）
 
-| 文件 | 说明 |
-| --- | --- |
-| [在线版](https://2141724411.github.io/math-workbench/) | 首屏约 170 KB 分阶段加载，支持添加到主屏幕（PWA）与离线缓存（Service Worker） |
-| [`downloads/高等数学工作台_v2.html`](downloads/高等数学工作台_v2.html) | 30 MB 完全离线单文件，双击用浏览器打开即可，适合存 U 盘或发给自己 |
-| [`downloads/高数工作台_v3.0.apk`](downloads/高数工作台_v3.0.apk) | 21 MB 安卓安装包，内置完整离线版，不依赖网络，带原生文件备份桥 |
-| [`docs/高等数学工作台_制作过程复盘.docx`](docs/高等数学工作台_制作过程复盘.docx) | 从一串练习到网页、离线单文件与安卓 App 的完整制作复盘 |
+| 渠道 | 当前状态 | 说明 |
+| --- | --- | --- |
+| [在线版（GitHub Pages）](https://2141724411.github.io/math-workbench/) | **v3.0.0（线上正式稳定版）** | 未受 V4 RC 开发影响 |
+| Release `v3.0.0` / `downloads/` | **v3.0.0（线上正式稳定版）** | 用户当前正式下载渠道，继续沿用 |
+| V4.0.0-rc.1 安卓 APK | **本地候选包（未发布）** | `versionName=4.0.0-rc.1`、`versionCode=40000`，沿用正式签名证书（SHA-256 与 v3.0 相同），支持覆盖安装；**待真机验收通过后才转正式版** |
+| V4.0.0-rc.1 离线单文件 HTML | **本地候选产物** | `高数工作台_v4.0-rc.1_离线单文件.html`，内置 WASM 内核、内容与 KaTeX，双击离线可用 |
 
-> 安卓 APK 已用 v2/v3 签名。后续更新需沿用同一把签名密钥才能覆盖安装；**签名密钥 `高数工作台签名密钥.jks` 不随本仓库公开**，请作者本地妥善保存。
+> **签名密钥说明**：Android 正式签名密钥库与 `keystore.properties` 均已被 `.gitignore` 排除，绝不提交到公开仓库。任何后续正式更新必须沿用同一签名证书，才能让用户覆盖安装而不丢数据。
 
 ## 数据备份
 
-错题、收藏、笔记、闪卡、错因、考试日期、模考进度、设置等全部存在本机 `localStorage`，不上传任何服务器。网页版和 APK 内均提供「一键导出 / 导入备份」，把 `v2_*` 数据打包成一个 JSON 文件，换机或卸载前导出即可完整恢复。
+错题、收藏、笔记、闪卡、错因、考试日期、模考进度、设置等全部存在本机 IndexedDB 与 localStorage（不联网上传）。APK 与旧版共用 `https://appassets.androidplatform.net` 源，从 v3.0 覆盖安装到 v4.0-rc.1 时自动迁移 `v2_*` 历史记录（若存在旧版未交卷的中途模考卷，会安全清空并提示重新开考，避免旧题型结构不兼容导致白屏）。网页版和 APK 内均保留「一键导出 / 导入备份」。
 
 ## 发展事件历史
 
@@ -107,13 +140,16 @@
 
 ```
 .
-├── index.html                         # 线上分阶段版首屏（约 85 KB）
-├── core.js / katex.css / qr.js / assets.js / papers.js / shots.js
-├── manifest.json / sw.js              # PWA 与离线缓存
-├── screenshots/                       # 12 张功能截图
-├── downloads/                         # 离线单文件 HTML 与安卓 APK
-├── docs/                              # 制作过程复盘
+├── cpp/                     # C++20 核心：状态机、迁移、评分、C ABI 与 JNI 桥
+├── src/                     # Preact + TypeScript UI、KaTeX 组件、WASM/JNI 路由
+├── tools/content-pipeline/  # 内容构建管线：Schema 校验、KaTeX 严检、媒体索引
+├── public/                  # 内容 JSON 与本地媒体（构建时生成）
+├── scripts/                 # WASM/Android 构建、SW 构建、APK 验收、总验收脚本
+├── tests/                   # C++ 单测以外的 UI 冒烟、深层 E2E、Android CDP 测试
+├── tools/device-smoke.sh    # 真机一键冒烟测试脚本
+├── android/                 # Android 工程（Kotlin + JNI + WebViewAssetLoader）
+├── docs/                    # PRD、自执行提示词、ADR 架构决策记录
+├── version.json             # 版本、versionCode、releaseStage 与发布门禁约束
 ├── README.md
-├── CHANGELOG.md                       # 发展事件历史与事故复盘
-└── UPLOAD_GUIDE.md
+└── CHANGELOG.md             # 发展事件历史与事故复盘
 ```

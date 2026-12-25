@@ -1,0 +1,31 @@
+{
+  "name": "math-workbench",
+  "version": "4.0.0-rc.1",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "content": "node tools/content-pipeline/build-content.mjs",
+    "test:cpp": "cmake -S cpp -B build/cpp-tests -DCMAKE_BUILD_TYPE=Debug -DMATHCORE_BUILD_TESTS=ON && cmake --build build/cpp-tests -j 4 && ctest --test-dir build/cpp-tests --output-on-failure",
+    "build:wasm": "bash scripts/build-wasm.sh",
+    "typecheck": "tsc --noEmit",
+    "build:web": "vite build --mode web && node scripts/build-sw.mjs",
+    "build:single": "vite build --mode single && node scripts/build-single.mjs",
+    "build:android": "bash scripts/build-android.sh",
+    "verify": "node scripts/verify-all.mjs"
+  },
+  "dependencies": {
+    "katex": "0.19.1",
+    "preact": "10.27.2"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.10.2",
+    "@types/katex": "0.16.7",
+    "@types/node": "22.15.3",
+    "ajv": "8.17.1",
+    "cheerio": "1.0.0",
+    "playwright-core": "1.51.1",
+    "typescript": "5.8.3",
+    "vite": "6.3.5"
+  }
+}

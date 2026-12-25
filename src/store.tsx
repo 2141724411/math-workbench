@@ -1,0 +1,304 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { createCoreClient, type CoreClient } from './core/client';
+declare const __SINGLE_FILE__: boolean;
+import { loadBundles } from './core/client';
+import { loadInitialState, persistSnapshot, persistSyncFallback } from './core/persistence';
+import type { AppState, AppSettings, Bundles, StatsResult } from './types';
+import { PURE_VIEWS, downloadJson } from './lib/utils';
+import { readMigrationReport } from './core/persistence';
+
+export type ViewId =
+  | 'study' | 'outline' | 'kb' | 'formula' | 'bank' | 'exam' | 'mock' | 'papers'
+  | 'maps' | 'flash' | 'collection' | 'tree' | 'about' | 'settings';
+
+export interface ViewMeta { id: ViewId; label: string; icon: string; group: string; badge?: string }
+
+export const VIEWS: ViewMeta[] = [
+  { id: 'study', label: '自学课堂', icon: 'book', group: '学习空间' },
+  { id: 'outline', label: '考点梳理', icon: 'list', group: '学习空间', badge: '134' },
+  { id: 'kb', label: '知识库', icon: 'book2', group: '学习空间', badge: '94' },
+  { id: 'formula', label: '公式速查', icon: 'grid', group: '学习空间' },
+  { id: 'bank', label: '题库练习', icon: 'pen', group: '训练', badge: '654' },
+  { id: 'exam', label: '期末真题', icon: 'file', group: '训练' },
+  { id: 'mock', label: '模拟考场', icon: 'clock', group: '训练', badge: 'NEW' },
+  { id: 'papers', label: '真题原卷', icon: 'paper', group: '训练', badge: '14' },
+  { id: 'maps', label: '讲义导图', icon: 'map', group: '训练' },
+  { id: 'flash', label: '闪卡速记', icon: 'cards', group: '训练' },
+  { id: 'collection', label: '错题·收藏', icon: 'bookmark', group: '训练' },
+  { id: 'tree', label: '决策树·导图', icon: 'tree', group: '系统' },
+  { id: 'about', label: '关于 · 成就', icon: 'heart', group: '系统' },
+  { id: 'settings', label: '设置与备份', icon: 'settings', group: '系统' }
+];
+
+export interface ModalSpec {
+  title: string;
+  render: (close: () => void) => ComponentChildren;
+  wide?: boolean;
+  onClose?: () => void;
+}
+
+export interface ToastSpec { id: number; text: string; kind: 'ok' | 'err' | 'info' }
+
+class AppStore {
+  core!: CoreClient;
+  bundles!: Bundles;
+  state!: AppState;
+  stats!: StatsResult;
+  ready = false;
+  fatalError = '';
+  loadSource = '';
+  storageOk = true;
+
+  view: ViewId = 'study';
+  viewParams: Record<string, any> = {};
+  navStack: { view: ViewId; params: Record<string, any> }[] = [];
+  mobileNavOpen = false;
+  introOpen = false;
+  modal: ModalSpec | null = null;
+  toasts: ToastSpec[] = [];
+  updateReady = false;
+  swRegistration: ServiceWorkerRegistration | null = null;
+
+  private listeners = new Set<() => void>();
+  private saveTimer: any = null;
+
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => { this.listeners.delete(fn); };
+  };
+  emit() {
+    window.__v4Route = { view: this.view, params: this.viewParams, transport: this.core?.transport || 'none' };
+    for (const fn of this.listeners) fn();
+  }
+
+  async init() {
+    let legacyMockReset = false;
+    try {
+      this.core = await createCoreClient();
+      this.bundles = await loadBundles();
+      await this.core.call('setContent', { questions: this.bundles.core.questionsMeta });
+      const out = await loadInitialState(this.core);
+      this.state = await this.core.call<AppState>('getState');
+      // 旧版中途存档的 qs 是 {q,options,solution,answer}，与 V4 AST 题目结构不同，不强行恢复空白卷
+      const ms = this.state.mocksave as any;
+      if (ms && (!Array.isArray(ms.qs) || (ms.qs.length > 0 && !Array.isArray(ms.qs[0]?.qAst)))) {
+        await this.core.call('clearMockSave');
+        this.state = await this.core.call<AppState>('getState');
+        legacyMockReset = true;
+      }
+      this.stats = await this.core.call<StatsResult>('stats');
+      this.loadSource = out.source;
+      if (out.source === 'legacy') {
+        persistSnapshot(this.state);
+      }
+      this.applySettings();
+      const h = location.hash.replace(/^#\/?/, '').split('?')[0];
+      if (h && VIEWS.some(v => v.id === h)) this.view = h as ViewId;
+      if (this.state.settings.pure && !PURE_VIEWS.includes(this.view)) this.view = 'kb';
+      this.introOpen = !this.state.settings.introSeen;
+      window.addEventListener('hashchange', () => this.onHashChange());
+      window.addEventListener('beforeunload', () => persistSyncFallback(this.state));
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistSnapshot(this.state); });
+      this.setupBackBridge();
+      this.ready = true;
+      (window as any).__V4_READY__ = true;
+      this.emit();
+      if (out.source === 'legacy') persistSnapshot(this.state);
+      if (legacyMockReset) setTimeout(() => this.toast('旧版学习记录已迁移；进行中的旧版模考卷已重置，请重新开考', 'info'), 500);
+      this.setupServiceWorker();
+    } catch (e: any) {
+      this.fatalError = String(e?.message || e);
+      this.ready = false;
+      this.emit();
+      throw e;
+    }
+  }
+
+  private onHashChange() {
+    const h = location.hash.replace(/^#\/?/, '').split('?')[0] as ViewId;
+    if (h && VIEWS.some(v => v.id === h) && h !== this.view) {
+      if (this.state.settings.pure && !PURE_VIEWS.includes(h)) return;
+      this.view = h; this.viewParams = {}; this.mobileNavOpen = false;
+      this.emit();
+    }
+  }
+
+  private setupBackBridge() {
+    window.__v4Back = () => {
+      if (this.modal) { this.closeModal(); return true; }
+      if (this.introOpen) { this.closeIntro(); return true; }
+      if (this.mobileNavOpen) { this.mobileNavOpen = false; this.emit(); return true; }
+      if (this.navStack.length > 0) {
+        const prev = this.navStack.pop()!;
+        this.applyRoute(prev.view, prev.params, false);
+        return true;
+      }
+      const home: ViewId = this.state?.settings?.pure ? 'kb' : 'study';
+      if (this.view !== home) { this.applyRoute(home, {}, false); return true; }
+      return false;
+    };
+  }
+
+  private applyRoute(view: ViewId, params: Record<string, any>, pushHash: boolean) {
+    this.view = view; this.viewParams = params || {}; this.mobileNavOpen = false;
+    if (pushHash) {
+      const target = `#/${view}`;
+      if (location.hash !== target) {
+        try { history.pushState(null, '', target); } catch { location.hash = target; }
+      }
+    }
+    this.emit();
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }
+
+  navigate(view: ViewId, params: Record<string, any> = {}) {
+    if (this.state.settings.pure && !PURE_VIEWS.includes(view)) {
+      this.toast('纯净专注模式已开启，仅开放知识库与题库练习', 'info');
+      view = 'kb'; params = {};
+    }
+    if (view !== this.view || JSON.stringify(params) !== JSON.stringify(this.viewParams)) {
+      this.navStack.push({ view: this.view, params: this.viewParams });
+      if (this.navStack.length > 60) this.navStack.shift();
+    }
+    this.applyRoute(view, params, true);
+  }
+
+  goBack() {
+    if (window.__v4Back && window.__v4Back()) return;
+  }
+
+  applySettings() {
+    const s = this.state.settings;
+    const dark = s.theme === 'dark' || (s.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.style.setProperty('--font-scale', String(s.fontScale || 1));
+  }
+
+  scheduleSave() {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(async () => {
+      this.storageOk = await persistSnapshot(this.state);
+      this.emit();
+    }, 220);
+  }
+
+  async refresh() {
+    this.state = await this.core.call<AppState>('getState');
+    this.stats = await this.core.call<StatsResult>('stats');
+    this.applySettings();
+    this.scheduleSave();
+    this.emit();
+  }
+
+  async act<T = any>(method: string, params: Record<string, unknown> = {}, silent = false): Promise<T | null> {
+    try {
+      const res = await this.core.call<T>(method, params);
+      await this.refresh();
+      return res;
+    } catch (e: any) {
+      if (!silent) this.toast(e?.message || '内核操作失败', 'err');
+      throw e;
+    }
+  }
+
+  async setSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
+    await this.act('setSetting', { key, value });
+    if (key === 'pure' && value === true && !PURE_VIEWS.includes(this.view)) this.navigate('kb');
+  }
+
+  toast(text: string, kind: ToastSpec['kind'] = 'ok') {
+    const id = Date.now() + Math.random();
+    this.toasts.push({ id, text, kind });
+    this.toasts = this.toasts.slice(-3);
+    this.emit();
+    setTimeout(() => { this.toasts = this.toasts.filter(t => t.id !== id); this.emit(); }, 2800);
+  }
+
+  openModal(spec: ModalSpec) { this.modal = spec; this.emit(); }
+  closeModal() { const cb = this.modal?.onClose; this.modal = null; this.emit(); cb?.(); }
+
+  confirm(title: string, message: string, onConfirm: () => void | Promise<void>, danger = false) {
+    this.openModal({
+      title,
+      render: (close) => (
+        <div>
+          <p style="line-height:1.8;color:var(--tx-2);margin-bottom:18px">{message}</p>
+          <div style="display:flex;gap:10px;justify-content:flex-end">
+            <button class="btn" onClick={close}>取消</button>
+            <button class={danger ? 'btn danger' : 'btn primary'} onClick={async () => { close(); await onConfirm(); }}>确认</button>
+          </div>
+        </div>
+      )
+    });
+  }
+
+  closeIntro() {
+    this.introOpen = false; this.emit();
+    this.setSetting('introSeen', true).catch(() => {});
+  }
+
+  openIntro() { this.introOpen = true; this.emit(); }
+
+  async exportData() {
+    try {
+      const data = await this.core.call('exportBackup');
+      const name = `高数工作台备份_${new Date().toISOString().slice(0, 10)}.json`;
+      downloadJson(name, data);
+      this.toast('备份文件已导出（包含 v4 快照与 v2 兼容键）');
+      return data;
+    } catch (e: any) { this.toast('导出失败：' + e.message, 'err'); return null; }
+  }
+
+  async importData(data: unknown, mode: 'replace' | 'merge') {
+    await this.act('importBackup', { data, mode });
+    this.toast(mode === 'merge' ? '备份已合并导入' : '备份已恢复');
+  }
+
+  private setupServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (__SINGLE_FILE__ || location.protocol === 'file:' || location.hostname === 'appassets.androidplatform.net' || window.MathCoreAndroid) return;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      this.swRegistration = reg;
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && (hadController || navigator.serviceWorker.controller)) {
+            this.updateReady = true; this.emit();
+          }
+        });
+      });
+    }).catch(e => console.warn('SW 注册跳过:', e));
+  }
+
+  applySwUpdate() {
+    const w = this.swRegistration?.waiting;
+    if (!w) { location.reload(); return; }
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+    w.postMessage({ type: 'SKIP_WAITING' });
+  }
+
+  getMigrationReport() { return readMigrationReport(); }
+}
+
+export const store = new AppStore();
+
+export function useStore() {
+  const [, setTick] = useState(0);
+  useEffect(() => store.subscribe(() => setTick(x => x + 1)), []);
+  return store;
+}
+
+export function useMediaQuery(query: string): boolean {
+  const [m, setM] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const fn = () => setM(mq.matches);
+    mq.addEventListener('change', fn);
+    return () => mq.removeEventListener('change', fn);
+  }, [query]);
+  return m;
+}

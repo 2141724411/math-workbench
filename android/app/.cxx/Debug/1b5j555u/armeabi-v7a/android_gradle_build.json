@@ -1,0 +1,38 @@
+{
+  "buildFiles": [
+    "/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/v4-workspace/math-workbench/cpp/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/android-sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/v4-workspace/math-workbench/android/app/.cxx/Debug/1b5j555u/armeabi-v7a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/android-sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/v4-workspace/math-workbench/android/app/.cxx/Debug/1b5j555u/armeabi-v7a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "mathcore::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "armeabi-v7a",
+      "artifactName": "mathcore",
+      "output": "/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/v4-workspace/math-workbench/android/app/build/intermediates/cxx/Debug/1b5j555u/obj/armeabi-v7a/libmathcore.so",
+      "runtimeFiles": []
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/android-sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang.lld",
+      "cppCompilerExecutable": "/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da2-45c0c7b11000/android-sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++.lld"
+    }
+  },
+  "cFileExtensions": [],
+  "cppFileExtensions": [
+    "cpp"
+  ]
+}

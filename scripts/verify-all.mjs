@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+// V4.0 一键总验收脚本
+// 用法：node scripts/verify-all.mjs [--skip-android] [--with-content]
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ART = path.join(ROOT, 'artifacts');
+fs.mkdirSync(ART, { recursive: true });
+const args = process.argv.slice(2);
+const SKIP_ANDROID = args.includes('--skip-android');
+const WITH_CONTENT = args.includes('--with-content');
+
+const results = [];
+let currentLog = '';
+function run(name, cmd, cmdArgs, opts = {}) {
+  const t0 = Date.now();
+  process.stdout.write(`\n===== [RUN] ${name} =====\n`);
+  const r = spawnSync(cmd, cmdArgs, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, ...opts.env },
+    ...opts,
+  });
+  const out = `${r.stdout || ''}\n${r.stderr || ''}`;
+  const tail = out.trim().split('\n').slice(-18).join('\n');
+  console.log(tail);
+  const sec = ((Date.now() - t0) / 1000).toFixed(1);
+  const ok = r.status === 0;
+  results.push({ name, ok, exitCode: r.status, seconds: Number(sec) });
+  console.log(`===== [${ok ? 'PASS' : 'FAIL'}] ${name} (${sec}s, exit=${r.status}) =====`);
+  currentLog += `\n## ${name}\nexit=${r.status}\n${out.slice(-12000)}\n`;
+  return ok;
+}
+
+function assertCheck(name, fn) {
+  const t0 = Date.now();
+  try {
+    const detail = fn();
+    results.push({ name, ok: true, seconds: Number(((Date.now() - t0) / 1000).toFixed(1)), detail });
+    console.log(`[PASS] ${name}`, detail !== undefined ? JSON.stringify(detail).slice(0, 300) : '');
+    return true;
+  } catch (e) {
+    results.push({ name, ok: false, error: String(e?.message || e) });
+    console.error(`[FAIL] ${name}:`, e?.message || e);
+    return false;
+  }
+}
+
+function walk(dir, exts) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...walk(p, exts));
+    else if (exts.some(x => e.name.endsWith(x))) out.push(p);
+  }
+  return out;
+}
+
+// 1. C++20 原生单元测试（普通 + ASan/UBSan）
+run('C++20 单元测试 (Debug)', 'cmake', [
+  '-S', 'cpp', '-B', 'build/cpp-tests', '-DCMAKE_BUILD_TYPE=Debug', '-DMATHCORE_BUILD_TESTS=ON', '-DMATHCORE_ENABLE_ASAN=OFF',
+]);
+run('C++20 单元测试编译与 ctest', 'bash', ['-c', 'cmake --build build/cpp-tests -j 4 && ctest --test-dir build/cpp-tests --output-on-failure']);
+
+run('C++20 ASan/UBSan 配置', 'cmake', [
+  '-S', 'cpp', '-B', 'build/cpp-asan', '-DCMAKE_BUILD_TYPE=Debug', '-DMATHCORE_BUILD_TESTS=ON', '-DMATHCORE_ENABLE_ASAN=ON',
+]);
+run('C++20 ASan/UBSan 测试', 'bash', ['-c', 'cmake --build build/cpp-asan -j 4 && ctest --test-dir build/cpp-asan --output-on-failure']);
+
+// 2. TypeScript 类型检查
+run('TypeScript strict 类型检查', 'npx', ['tsc', '--noEmit']);
+
+// 3. 内容管线严检
+if (WITH_CONTENT) run('内容管线重建与 KaTeX 严检', 'node', ['tools/content-pipeline/build-content.mjs']);
+assertCheck('内容管线报告：KaTeX 0 错误 + Schema 通过 + 题库数量', () => {
+  const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/content-pipeline/validation-report.json'), 'utf8'));
+  if (r.katexErrors !== 0 || r.mathNodesStrictChecked < 1000) throw new Error(`KaTeX 检查异常: ${JSON.stringify(r)}`);
+  if (r.schemaValidation !== 'Ajv draft-07 PASS') throw new Error('Schema 校验未通过');
+  if (r.questionsCount !== 654) throw new Error(`题库数量异常: ${r.questionsCount}`);
+  return { katexNodes: r.mathNodesStrictChecked, katexErrors: r.katexErrors, questions: r.questionsCount };
+});
+
+// 4. 源码安全审计
+assertCheck('源码安全审计：dangerouslySetInnerHTML 唯一入口 / 零 eval / 零 new Function', () => {
+  const files = walk(path.join(ROOT, 'src'), ['.ts', '.tsx', '.js', '.jsx']);
+  let dsi = 0, ev = 0, nf = 0;
+  const dsiFiles = [];
+  for (const f of files) {
+    const s = fs.readFileSync(f, 'utf8');
+    const d = (s.match(/dangerouslySetInnerHTML/g) || []).length;
+    dsi += d;
+    if (d) dsiFiles.push(path.relative(ROOT, f));
+    ev += (s.match(/\beval\s*\(/g) || []).length;
+    nf += (s.match(/\bnew\s+Function\s*\(/g) || []).length;
+  }
+  if (dsi !== 1 || dsiFiles[0] !== 'src/components/ui.tsx') throw new Error(`dangerouslySetInnerHTML 分布异常: ${dsi} @ ${dsiFiles}`);
+  if (ev !== 0 || nf !== 0) throw new Error(`动态代码执行调用不为零: eval=${ev}, new Function=${nf}`);
+  return { dangerouslySetInnerHTML: dsi, file: dsiFiles[0], eval: ev, newFunction: nf };
+});
+
+assertCheck('仓库敏感文件检查：无 keystore / 密码文件被 git 追踪', () => {
+  const r = spawnSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' });
+  const tracked = (r.stdout || '').split('\n').filter(Boolean);
+  const bad = tracked.filter(p => p.endsWith('.jks') || p.endsWith('.keystore') || p.endsWith('keystore.properties') || p.endsWith('local.properties'));
+  if (bad.length) throw new Error('存在被 git 追踪的敏感文件: ' + bad.join(', '));
+  return { trackedCount: tracked.length, sensitiveTracked: 0 };
+});
+
+// 5. Web / 单文件构建与浏览器冒烟、深层 E2E
+run('Web + PWA 分包构建', 'pnpm', ['run', 'build:web']);
+run('离线单文件 HTML 构建', 'pnpm', ['run', 'build:single']);
+run('Web Worker WASM + 单文件 file:// 冒烟测试', 'node', ['tests/ui-smoke.mjs']);
+run('Web 深层 E2E（迁移/错题/模考/移动端/PWA 离线）', 'node', ['tests/deep-e2e.mjs']);
+
+// 6. Android APK 构建与静态验收
+if (!SKIP_ANDROID) {
+  run('Android 三 ABI APK 构建（debug + release）', 'bash', ['scripts/build-android.sh']);
+  run('APK 签名/16KB 页对齐/权限/版本静态验收', 'node', ['scripts/verify-apk.mjs']);
+}
+
+const pass = results.every(r => r.ok);
+const report = { timestamp: new Date().toISOString(), skipAndroid: SKIP_ANDROID, pass, results };
+fs.writeFileSync(path.join(ART, 'verify-all-report.json'), JSON.stringify(report, null, 2));
+fs.writeFileSync(path.join(ART, 'verify-all.log'), currentLog);
+console.log(`\n========== V4.0 总验收：${pass ? '全部通过' : '存在失败项'}（${results.filter(r => r.ok).length}/${results.length}） ==========`);
+process.exit(pass ? 0 : 1);

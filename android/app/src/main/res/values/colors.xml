@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_bg">#F4F8FC</color>
+    <color name="ic_launcher_bg">#E8F4FD</color>
+    <bool name="light_status_bar">true</bool>
+</resources>
