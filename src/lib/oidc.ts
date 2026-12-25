@@ -5,9 +5,11 @@
 //   - 后端完整实现见《E时代通行证 OIDC 接入文档》与独立的 oidc-server 部署包；
 //   - 前端只做三件事：跳转 /auth/login、查询 /auth/me、调用 /auth/logout；
 //   - 部署方式二选一：
-//       1) 同源：Nginx 把 /auth/* 反向代理到 oidc-server，API_BASE 用默认值 '';
-//       2) 跨域：后端开 CORS 后，把 API_BASE 改成 https://你的后端域名；
-//   - 未配置登录服务时按钮不会报错，只是提示"未接入"。
+//       1) 同源：Nginx 把 /auth/* 反向代理到 oidc-server，构建时不设 VITE_OIDC_BASE（默认 ''）；
+//       2) 跨域：后端开 CORS 后，构建时设 VITE_OIDC_BASE=https://你的后端域名；
+//   - 未配置登录服务时按钮不会报错，只是提示"未接入"（静默降级，不影响离线学习）。
+
+declare const __OIDC_API_BASE__: string | undefined;
 
 export interface OidcUser {
   sub: string;
@@ -22,8 +24,8 @@ export interface OidcState {
   detail?: string;
 }
 
-// 同源部署时不填；跨域部署改成后端地址（末尾不要带 /）
-export const OIDC_API_BASE = '';
+// 构建期注入；同源部署时为 ''（相对路径 /auth/*）
+export const OIDC_API_BASE: string = typeof __OIDC_API_BASE__ === 'string' ? __OIDC_API_BASE__ : '';
 
 const LOGIN_URL = `${OIDC_API_BASE}/auth/login`;
 const ME_URL = `${OIDC_API_BASE}/auth/me`;
