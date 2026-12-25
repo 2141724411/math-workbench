@@ -6,6 +6,7 @@ import katex from 'katex';
 import * as cheerio from 'cheerio';
 import Ajv from 'ajv';
 import { convertBareText } from './math-text.mjs';
+import { execFileSync } from 'node:child_process';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -19,7 +20,7 @@ const X2 = '/tmp/iconwork/x2';
 const V2ASSETS = B + 'v2/assets';
 
 for (const d of [OUT, MEDIA, ICONS]) fs.mkdirSync(d, { recursive: true });
-for (const sub of ['papers', 'lectures', 'visual', 'badges']) fs.mkdirSync(path.join(MEDIA, sub), { recursive: true });
+for (const sub of ['papers', 'lectures/cards', 'lectures/maps-ref', 'visual', 'badges']) fs.mkdirSync(path.join(MEDIA, sub), { recursive: true });
 
 const versionInfo = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
 if (versionInfo.katexVersion !== katex.version) throw new Error(`KaTeX 版本不一致：锁定 ${versionInfo.katexVersion}，实际 ${katex.version}`);
@@ -231,9 +232,18 @@ Object.keys(META).forEach(k => {
   }
 });
 
-// ---------------- 4. 题库 654 题 + 一题多解 AST ----------------
-const qRaw = loadRaw('QUESTIONS');
-const multiSolRaw = loadRaw('MULTI_SOL');
+// ---------------- 4. 题库保守查重（先跑硬门禁，产出 644 题 + 别名映射 + 一题多解迁移） ----------------
+try {
+  execFileSync(process.execPath, [path.join(__dirname, 'dedup-questions.mjs')], { stdio: 'pipe', encoding: 'utf8' });
+} catch (err) {
+  throw new Error('题库查重门禁未通过（存在未人工裁决的高相似候选题对），已停止构建。请先裁决 dedup-decisions.json。\n' + String(err.stderr || err.stdout || err.message));
+}
+const qDedupBundle = loadRaw('QUESTIONS_DEDUP');
+const qRaw = qDedupBundle.questions;
+const dedupAlias = qDedupBundle.dedupAlias || {};
+const inExamsMap = qDedupBundle.inExams || {};
+const multiSolRaw = loadRaw('MULTI_SOL_DEDUP');
+const SEC_BANK_TOPIC = { l7_num: 'series' };
 const MOD_NAME = { limit: '极限', deriv: '微分', integral: '积分', ode: '微分方程', apply: '应用', vector: '向量几何', mdiff: '多元微分', mint: '多元积分', series: '级数' };
 function qidOf(q) { return String(q.id != null ? q.id : (q.sid != null ? q.sid : String(q.q).slice(0, 20))); }
 const multiSolAst = {};
@@ -245,6 +255,7 @@ const questions = qRaw.map(q => {
     id, type: q.type, topic: q.topic, kp: q.kp || '', diff: q.diff || 1,
     course: q.course || 'both', src: q.src || '', sid: q.sid || null, text: q.text || '',
     ans: q.ans, ansText: q.ansText || null,
+    inExams: inExamsMap[id] || [],
     qAst: plainToAst(q.q, `q/${id}`),
     optsAst: (q.opts || []).map((o, i) => plainToAst(o, `q/${id}/opt${i}`)),
     expAst: plainToAst(q.exp || '', `q/${id}/exp`),
@@ -317,11 +328,74 @@ const papers = papersRaw.map(p => ({
   images: (paperPages[p.key] || []).map(x => x.src)
 }));
 
-const shotsRaw = loadRaw('LECTURE_SHOTS');
-const lectureShots = [];
-for (const s of shotsRaw) {
-  const ext = extractDataUri(s.src, `media/lectures/shot-${s.i}`).info;
-  lectureShots.push({ i: s.i, n: s.n, g: s.g || '讲义截图', src: ext.src, sha256: ext.sha256, bytes: ext.bytes });
+// ---------------- 6b. 全新讲义资源体系 v2（42 张精卡 + 3 张整图参考；旧 85 张截图下线） ----------------
+const lecManifest = JSON.parse(fs.readFileSync(path.join(RAW, 'lecture-v2-manifest.json'), 'utf8')).items;
+const CARD_BANK_TOPIC = {
+  l7_num_unused: '',
+  'l7-num': 'series', 'l7-power': 'series', 'l7-fourier': 'series',
+  'l6-linear': 'ode', 'l6-diff': 'ode', 'l6-geo': 'ode',
+  'l5-field': 'vector', 'l5-changevar': 'mint', 'l5-type1': 'mint', 'l5-type2-line': 'mint', 'l5-type2-surf': 'mint'
+};
+const LECTURE_SHORT = { 5: '多元函数积分学', 6: '微分方程', 7: '无穷级数' };
+function registerExistingWebp(relPath) {
+  const abs = path.join(ROOT, 'public', relPath);
+  // 原始无损 WebP 资产入库保存在 raw/lec-v2-webp/，每次构建同步到 public/media（保证 git archive 源码快照可独立复现）
+  const relUnderLectures = relPath.replace(/^media\/lectures\//, '');
+  const rawWebp = path.join(RAW, 'lec-v2-webp', relUnderLectures);
+  if (!fs.existsSync(rawWebp)) throw new Error(`讲义原始 WebP 资产缺失: ${rawWebp}`);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.copyFileSync(rawWebp, abs);
+  if (!fs.existsSync(abs)) throw new Error(`讲义 WebP 资源同步失败: ${relPath}`);
+  const buf = fs.readFileSync(abs);
+  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  mediaFiles[relPath] = { bytes: buf.length, sha256, mime: 'image/webp' };
+  return { src: relPath, sha256, bytes: buf.length };
+}
+
+// 精卡转录 bodyHtml 汇总（按 id 唯一索引）
+const cardHtmlById = {};
+const lecV2Dir = path.join(RAW, 'lec-v2');
+for (const f of fs.readdirSync(lecV2Dir).filter(x => x.endsWith('.json')).sort()) {
+  for (const item of JSON.parse(fs.readFileSync(path.join(lecV2Dir, f), 'utf8'))) {
+    if (cardHtmlById[item.id]) throw new Error(`精卡转录 id 重复: ${item.id}`);
+    cardHtmlById[item.id] = item.bodyHtml;
+  }
+}
+const cardItems = lecManifest.filter(x => x.kind === 'card')
+  .sort((a, b) => a.lecture - b.lecture || a.sectionKey.localeCompare(b.sectionKey) || a.orderInSection - b.orderInSection);
+const lectureCards = cardItems.map(c => {
+  if (!cardHtmlById[c.webpSlug]) throw new Error(`精卡缺少 KaTeX 转录: ${c.webpSlug}`);
+  const m = registerExistingWebp(c.src);
+  return {
+    id: c.webpSlug, seq: c.seq, lecture: c.lecture, lectureTitle: `第${c.lecture}讲 ${LECTURE_SHORT[c.lecture] || ''}`,
+    sectionKey: c.sectionKey, sectionTitle: c.sectionTitle, title: c.canonicalTitle,
+    scope: c.scope || 'all', bankTopic: CARD_BANK_TOPIC[c.sectionKey] || 'limit',
+    orderInSection: c.orderInSection, src: m.src, sha256: m.sha256, bytes: m.bytes, width: c.width, height: c.height,
+    blocks: htmlToBlocks(cardHtmlById[c.webpSlug], `card/${c.webpSlug}`)
+  };
+});
+const sectionKeysOrdered = [];
+const sectionMetaByKey = {};
+for (const c of lectureCards) {
+  if (!sectionMetaByKey[c.sectionKey]) {
+    sectionMetaByKey[c.sectionKey] = {
+      key: c.sectionKey, lecture: c.lecture, title: c.sectionTitle,
+      scope: (c.sectionKey === 'l5-changevar') ? 'mixed' : c.scope,
+      bankTopic: c.bankTopic, cardIds: []
+    };
+    sectionKeysOrdered.push(c.sectionKey);
+  }
+  sectionMetaByKey[c.sectionKey].cardIds.push(c.id);
+}
+const lectureSections = sectionKeysOrdered.map(k => sectionMetaByKey[k]);
+const mapFullByLecture = {};
+for (const m of lecManifest.filter(x => x.kind === 'mindmap-full')) {
+  const info = registerExistingWebp(m.src);
+  mapFullByLecture[m.lecture] = { src: info.src, title: m.canonicalTitle, scope: m.scope };
+}
+// 清理可能残留的旧讲义截图文件（仅本目录下旧 shot-*.webp，已由 manifest 取代）
+for (const f of fs.readdirSync(path.join(MEDIA, 'lectures'))) {
+  if (/^shot-.*\.webp$/.test(f)) fs.unlinkSync(path.join(MEDIA, 'lectures', f));
 }
 
 const visualRaw = loadRaw('VISUAL_ASSETS');
@@ -385,7 +459,12 @@ const trees = treesRaw;
 const chapterMeta = loadRaw('CHAPTER_META');
 const scopeLabel = loadRaw('SCOPE_LABEL');
 const quotes = loadRaw('MATH_QUOTES');
-const lectureMaps = loadRaw('LECTURE_MAPS');
+const mindmapV2Raw = JSON.parse(fs.readFileSync(path.join(RAW, 'LECTURE_MINDMAPS_V2.json'), 'utf8'));
+const lectureMaps = mindmapV2Raw.lectures.map(m => ({
+  ...m,
+  sections: (m.sections || []).map(sec => sectionMetaByKey[sec.key] || { key: sec.key, title: sec.title || sec.key, cardIds: [], bankTopic: m.bankTopic, scope: sec.scope || 'all' }),
+  mapImage: m.mapImage || (mapFullByLecture[Number(m.key.replace('lec', ''))]?.src ?? null)
+}));
 const mindmapRich = {};
 function collectMindmapStrings(node) {
   if (!node) return;
@@ -397,6 +476,7 @@ function collectMindmapStrings(node) {
     return;
   }
   if (node.t && typeof node.t === 'string') collectMindmapStrings(node.t);
+  if (node.d && typeof node.d === 'string') collectMindmapStrings(node.d);
   (node.c || []).forEach(collectMindmapStrings);
 }
 lectureMaps.forEach(m => collectMindmapStrings(m.tree));
@@ -405,7 +485,6 @@ const lectureDocs = lectureDocsRaw.map(d => ({
   id: d.id, title: d.title, tag: d.tag, color: d.color,
   items: (d.items || []).map((it, i) => plainToAst(it, `lectureDoc/${d.id}/${i}`))
 }));
-const netdiskMindmap = loadRaw('NETDISK_MINDMAP');
 
 const coreBundle = {
   version: versionInfo.versionName, generatedAt: new Date().toISOString(), katexVersion: katex.version,
@@ -423,7 +502,9 @@ const toc = study[0].sections.map(s => `${s.num} ${s.title}`);
 if (!study[0].sections.some(s => s.id === 'c1s4b' && s.num === '1.5' && s.title.includes('洛必达'))) {
   throw new Error('缺少第一章 1.5 洛必达专节');
 }
-if (questions.length !== 654) throw new Error(`题库题数异常：${questions.length}`);
+if (questions.length !== 644) throw new Error(`查重后题库题数异常（应为 644）：${questions.length}`);
+if (lectureMaps.length !== 7) throw new Error(`新版思维导图应为 7 讲：${lectureMaps.length}`);
+if (lectureCards.length !== 42) throw new Error(`新版讲义精卡应为 42 张：${lectureCards.length}`);
 
 if (katexErrors.length) {
   fs.writeFileSync(path.join(__dirname, 'katex-errors.json'), JSON.stringify(katexErrors, null, 2));
@@ -437,10 +518,10 @@ const writeJson = (name, obj) => {
 };
 const sizes = {};
 sizes.core = writeJson('core.json', coreBundle).bytes;
-sizes.questions = writeJson('questions.json', { questions, multiSolAst, flashDeck }).bytes;
+sizes.questions = writeJson('questions.json', { questions, multiSolAst, flashDeck, dedupAlias, inExams: inExamsMap }).bytes;
 sizes.exams = writeJson('exams.json', { exams }).bytes;
-sizes.maps = writeJson('maps.json', { lectureMaps, lectureDocs, netdiskMindmap, mindmapRich }).bytes;
-sizes.media = writeJson('media.json', { papers, paperPages, lectureShots, visualAssets, mediaFiles, badges: Array.from({ length: 10 }, (_, i) => `media/badges/badge_${i}.webp`) }).bytes;
+sizes.maps = writeJson('maps.json', { lectureMaps, lectureDocs, lectureCards, lectureSections, mindmapRich }).bytes;
+sizes.media = writeJson('media.json', { papers, paperPages, visualAssets, mediaFiles, badges: Array.from({ length: 10 }, (_, i) => `media/badges/badge_${i}.webp`) }).bytes;
 
 fs.writeFileSync(path.join(__dirname, 'bare-math-fallbacks.json'), JSON.stringify(bareStats.fallbacks, null, 2));
 const report = {
@@ -453,7 +534,10 @@ const report = {
   formulaItemsCount: formulaSheet.reduce((a, g) => a + g.items.length, 0),
   mediaFilesCount: Object.keys(mediaFiles).length,
   paperImagesCount: Object.values(paperPages).reduce((a, arr) => a + arr.length, 0),
-  lectureShotsCount: lectureShots.length,
+  lectureCardsCount: lectureCards.length,
+  lectureMapsCount: lectureMaps.length,
+  dedupAliasCount: Object.keys(dedupAlias).length,
+  mindmapRichCount: Object.keys(mindmapRich).length,
   bundleBytes: sizes,
   mediaTotalBytes: Object.values(mediaFiles).reduce((a, m) => a + m.bytes, 0)
 };

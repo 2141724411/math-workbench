@@ -168,6 +168,76 @@ int main() {
     call(h2, "clearRecords", {{"confirm", true}});
     assert(call(h2, "getState")["records"].size() == 0);
 
+    // 题库查重 dedupAlias：C++ 层合并 records/wrong/fav/notes/wronghits/mocksave 并防悬挂
+    {
+        uint64_t hd = mc_create();
+        assert(hd > 0);
+        json qsDedup = json::array({
+            {{"id", "K1"}, {"type", "choice"}, {"ans", 0}, {"topic", "ode"}, {"diff", 1}, {"course", "both"}, {"q", "keep1"}, {"kp", "k"}},
+            {{"id", "K2"}, {"type", "fill"}, {"ansText", "1"}, {"topic", "limit"}, {"diff", 1}, {"course", "both"}, {"q", "keep2"}, {"kp", "k"}},
+            {{"id", "OLD-orphan"}, {"type", "fill"}, {"ansText", "2"}, {"topic", "limit"}, {"diff", 1}, {"course", "both"}, {"q", "o"}, {"kp", "k"}}
+        });
+        json alias = {{"DUP-A", "K1"}, {"DUP-B", "K1"}, {"DUP-C", "K2"}};
+        call(hd, "setContent", {{"questions", qsDedup}, {"dedupAlias", alias}});
+
+        // 1) 在 setContent 之后 importBackup(replace)：自动 remap
+        json stImp = {
+            {"schemaVersion", 4},
+            {"records", {{"DUP-A", {{"ok", true}, {"time", 300}}}, {"K1", {{"ok", false}, {"time", 100}}}, {"K2", {{"ok", false}, {"time", 500}}}}},
+            {"wrong", json::array({"DUP-A", "K1", "DUP-C"})},
+            {"fav", json::array({"DUP-A", "DUP-B"})},
+            {"wronghits", {{"DUP-A", 1}, {"K1", 3}}},
+            {"notes", {{"DUP-A", "old note"}, {"K1", "keep note"}}},
+            {"mocksave", {{"name", "test"}, {"qs", json::array({{{"id", "DUP-A"}}, {{"id", "K1"}}})}, {"idx", 0}, {"ans", json::object()}, {"startTs", 1}}}
+        };
+        call(hd, "importBackup", {{"data", {{"state", stImp}}}, {"mode", "replace"}});
+        auto st1 = call(hd, "getState");
+        assert(st1["records"].contains("DUP-A") == false && st1["records"].contains("DUP-B") == false && st1["records"].contains("DUP-C") == false);
+        assert(st1["records"]["K1"]["time"] == 300 && st1["records"]["K1"]["ok"] == true); // 更新的记录胜出
+        assert(st1["records"]["K2"]["time"] == 500); // 不相关记录不动
+        assert(st1["wrong"].size() == 2); // 映射后去重只剩 K1, K2
+        assert(st1["fav"].size() == 1 && st1["fav"][0] == "K1");
+        assert(st1["wronghits"].contains("DUP-A") == false && st1["wronghits"]["K1"] == 3);
+        assert(st1["notes"]["K1"].get<std::string>().find("keep note") != std::string::npos && st1["notes"]["K1"].get<std::string>().find("old note") != std::string::npos);
+        assert(st1["mocksave"]["qs"].size() == 2); // 不删题，保持题号下标
+        assert(st1["mocksave"]["qs"][0]["id"] == "K1" && st1["mocksave"]["qs"][1]["id"] == "K1");
+
+        // 幂等：再次 remap 无变更
+        auto rm2 = call(hd, "remapQuestionIds", {{"alias", alias}});
+        assert(rm2["changed"] == false);
+
+        // 2) merge 模式导入：老记录不覆盖更新的新记录
+        json stOld = stImp; stOld["records"]["DUP-A"]["time"] = 50;
+        call(hd, "importBackup", {{"data", {{"state", stOld}}}, {"mode", "merge"}});
+        auto st2 = call(hd, "getState");
+        assert(st2["records"].contains("DUP-A") == false && st2["records"]["K1"]["time"] == 300);
+
+        // 3) migrateLegacy 自动映射 v2_records / v2_wrong 中的重复题 id
+        json legIn = {{"v2_records", R"({"DUP-C":{"ok":true,"time":800}})"}, {"v2_wrong", R"(["DUP-C"])"}};
+        json mParams = {{"legacy", legIn}, {"replace", false}};
+        call(hd, "migrateLegacy", mParams);
+        auto st3 = call(hd, "getState");
+        assert(st3["records"]["K2"]["time"] == 800 && st3["records"].contains("DUP-C") == false);
+        assert(st3["wrong"].size() == 1 && st3["wrong"][0] == "K2"); // v2_wrong 全量覆盖后 DUP-C 映射为 K2
+
+        // 4) 快照导出再导入仍保持干净；被删 id 判题报 INVALID_ID
+        auto expD = call(hd, "exportBackup");
+        call(hd, "importBackup", {{"data", expD}, {"mode", "replace"}});
+        assert(call(hd, "getState")["records"].contains("DUP-C") == false);
+        auto badOld = callErr(hd, json({{"method","submitAnswer"},{"params",{{"id","DUP-A"},{"choice",0}}}}).dump());
+        assert(badOld["ok"] == false && badOld["error"]["code"] == "INVALID_ID");
+        assert(call(hd, "submitAnswer", {{"id","K1"},{"choice",0}})["ok"] == true);
+
+        // 5) 先 import 后 setContent（老用户先恢复状态后装题库的顺序）
+        uint64_t he = mc_create();
+        assert(he > 0);
+        call(he, "importBackup", {{"data", {{"state", stImp}}}, {"mode", "replace"}});
+        call(he, "setContent", {{"questions", qsDedup}, {"dedupAlias", alias}});
+        assert(call(he, "getState")["records"].contains("DUP-A") == false);
+        assert(mc_destroy(he) == 1);
+        assert(mc_destroy(hd) == 1);
+    }
+
     // Destroy semantics: double destroy and invalid handle never crash
     assert(mc_destroy(h2) == 1);
     assert(mc_destroy(h2) == 0);

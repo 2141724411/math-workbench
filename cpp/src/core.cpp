@@ -334,6 +334,90 @@ State State::fromJson(const json& j) {
     return s;
 }
 
+
+bool Engine::remapQuestionIdsImpl() {
+    if (!dedupAlias_.is_object() || dedupAlias_.empty() || qById_.empty()) return false;
+    std::map<std::string, std::string> pairs;
+    for (auto it = dedupAlias_.begin(); it != dedupAlias_.end(); ++it) {
+        if (!it.value().is_string()) continue;
+        std::string oldId = it.key();
+        std::string cur = it.value().get<std::string>();
+        for (int step = 0; step < 8; ++step) {
+            auto nit = dedupAlias_.find(cur);
+            if (nit == dedupAlias_.end() || !nit.value().is_string()) break;
+            std::string nxt = nit.value().get<std::string>();
+            if (nxt == cur) break;
+            cur = nxt;
+        }
+        if (oldId.empty() || cur.empty() || oldId == cur) continue;
+        if (!qById_.count(cur)) continue;
+        pairs[oldId] = cur;
+    }
+    if (pairs.empty()) return false;
+    bool changed = false;
+
+    for (const auto& [oldId, keepId] : pairs) {
+        auto oit = state_.records.find(oldId);
+        if (oit == state_.records.end()) continue;
+        Record rec = oit->second;
+        auto kit = state_.records.find(keepId);
+        if (kit == state_.records.end() || kit->second.time < rec.time) state_.records[keepId] = rec;
+        state_.records.erase(oit);
+        changed = true;
+    }
+
+    auto remapVec = [&](std::vector<std::string>& v) {
+        bool ch = false;
+        for (auto& s : v) {
+            auto it = pairs.find(s);
+            if (it != pairs.end()) { s = it->second; ch = true; }
+        }
+        std::vector<std::string> uniq;
+        uniq.reserve(v.size());
+        for (const auto& s : v) if (!vecHas(uniq, s)) uniq.push_back(s);
+        if (uniq.size() != v.size()) ch = true;
+        if (ch) v.swap(uniq);
+    };
+    remapVec(state_.wrong);
+    remapVec(state_.fav);
+
+    for (const auto& [oldId, keepId] : pairs) {
+        auto nit = state_.notes.find(oldId);
+        if (nit != state_.notes.end()) {
+            if (!state_.notes.count(keepId)) state_.notes[keepId] = nit->second;
+            else if (!nit->second.empty() && state_.notes[keepId].find(nit->second) == std::string::npos)
+                state_.notes[keepId] += "\n" + nit->second;
+            state_.notes.erase(nit);
+            changed = true;
+        }
+        auto rit = state_.reasons.find(oldId);
+        if (rit != state_.reasons.end()) {
+            if (!state_.reasons.count(keepId)) state_.reasons[keepId] = rit->second;
+            state_.reasons.erase(rit);
+            changed = true;
+        }
+        auto wit = state_.wronghits.find(oldId);
+        if (wit != state_.wronghits.end()) {
+            int hv = wit->second;
+            if (!state_.wronghits.count(keepId) || state_.wronghits[keepId] < hv) state_.wronghits[keepId] = hv;
+            state_.wronghits.erase(wit);
+            changed = true;
+        }
+    }
+
+    if (state_.mocksave.is_object() && state_.mocksave.contains("qs") && state_.mocksave["qs"].is_array()) {
+        for (auto& q : state_.mocksave["qs"]) {
+            if (q.is_object() && q.contains("id")) {
+                std::string qid = q["id"].is_string() ? q["id"].get<std::string>()
+                    : (q["id"].is_number() ? std::to_string(q["id"].get<int64_t>()) : std::string{});
+                auto it = pairs.find(qid);
+                if (it != pairs.end()) { q["id"] = it->second; changed = true; }
+            }
+        }
+    }
+    return changed;
+}
+
 int64_t Engine::nowMs(const json& params) const {
     if (params.is_object() && params.contains("nowMs") && params["nowMs"].is_number()) return params["nowMs"].get<int64_t>();
     return fixedClockMs_ > 0 ? fixedClockMs_ : wallNowMs();
@@ -442,6 +526,7 @@ json Engine::migrateLegacy(const json& params) {
     if (raw.contains("v2_flyOn")) { try { applySetting("flyOn", asBool(get("v2_flyOn"))); note("v2_flyOn"); } catch (...) {} }
     if (raw.contains("v2_flyOff") && !raw.contains("v2_flyOn")) { applySetting("flyOn", !asBool(get("v2_flyOff"), true)); note("v2_flyOff"); }
 
+    remapQuestionIdsImpl();
     bump();
     return {{"migratedKeys", migrated}, {"warnings", warnings}, {"migratedCount", migrated.size()},
             {"summary", {{"records", state_.records.size()}, {"wrong", state_.wrong.size()}, {"fav", state_.fav.size()},
@@ -647,7 +732,15 @@ json Engine::call(const std::string& method, const json& params) {
         if (!qs.is_array()) throw DomainError("INVALID_CONTENT", "questions 必须是数组");
         questions_ = qs; qById_.clear();
         for (size_t i = 0; i < qs.size(); ++i) qById_[qidOf(qs[i])] = i;
+        if (p.contains("dedupAlias") && p["dedupAlias"].is_object()) dedupAlias_ = p["dedupAlias"];
+        if (remapQuestionIdsImpl()) bump();
         return {{"count", qs.size()}};
+    }
+    if (method == "remapQuestionIds") {
+        if (p.contains("alias") && p["alias"].is_object()) dedupAlias_ = p["alias"];
+        bool changed = remapQuestionIdsImpl();
+        if (changed) bump();
+        return {{"changed", changed}, {"state", snapshot()}};
     }
     if (method == "migrateLegacy") { json r = migrateLegacy(p); json rep = r; rep["state"] = snapshot(); return rep; }
     if (method == "submitAnswer") {
@@ -867,6 +960,7 @@ json Engine::call(const std::string& method, const json& params) {
             for (const auto& [k, v] : incoming.wronghits) state_.wronghits[k] = v;
         } else if (mode == "replace") state_ = incoming;
         else throw DomainError("INVALID_MODE", "导入模式只能是 replace 或 merge");
+        remapQuestionIdsImpl();
         bump(); return {{"mode", mode}, {"state", snapshot()}};
     }
     throw DomainError("METHOD_NOT_FOUND", "未知内核方法: " + method);

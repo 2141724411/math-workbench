@@ -60,7 +60,7 @@ export function BankView() {
   return (
     <div data-view-id="bank" class="view-section">
       <div class="page-head">
-        <div><h1>题库练习</h1><div class="sub">654 道题 · C++ 内核筛选与判分 · 做错自动进错题本</div></div>
+        <div><h1>题库练习</h1><div class="sub">644 道精选题（已保守查重）· C++ 内核筛选与判分 · 做错自动进错题本</div></div>
         <div class="page-head-actions">
           <button class="btn primary sm" onClick={pickRandom}>🎲 随机练一题</button>
           {randomId && <button class="btn sm" onClick={() => setRandomId(null)}>返回列表</button>}
@@ -625,7 +625,7 @@ export function MockView() {
         </div>
 
         <div class="card">
-          <h3>🎲 智能组卷（C++ 筛选 + 题库 654 题）</h3>
+          <h3>🎲 智能组卷（C++ 筛选 + 题库 644 题）</h3>
           <p class="muted" style="margin:6px 0 12px">约 40% 选择题 + 60% 填空/解答题。闭卷作答、交卷评分后可整卷复盘、一键收录错题。</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <select class="select" value={count} onChange={e => setCount(Number((e.target as HTMLSelectElement).value))}>

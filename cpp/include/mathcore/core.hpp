@@ -58,6 +58,8 @@ private:
     State state_;
     json questions_ = json::array();
     std::map<std::string, size_t> qById_;
+    json dedupAlias_ = json::object();
+    bool remapQuestionIdsImpl();
     int64_t revision_ = 0;
     int64_t fixedClockMs_ = 0;
 

@@ -71,6 +71,7 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [] }: { q: Question
         {q.kp && <span class="tag">{q.kp}</span>}
         {q.course === 's1' && <span class="tag s1">数一专属</span>}
         {q.src && q.src !== '原题库' && <span class="tag">{q.src}</span>}
+        {q.inExams && q.inExams.length > 0 && <span class="tag accent-tag" title={`跨库同源标记（真题卷不重复删改）：亦见于 ${q.inExams.join('、')}`}>真题同源</span>}
         {extraTags.map((t, i) => <span key={i} class="tag purple">{t}</span>)}
         {mode === 'wrong' && <span class={`tag ${wrongHit > 0 ? 's1' : 's2'}`}>连对 {wrongHit}/2 次移出</span>}
         {rec && <span class={`tag ${rec.ok ? 's1' : 's2'}`}>{rec.ok ? '✓ 最近答对' : '✗ 曾答错'}</span>}

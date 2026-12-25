@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { store, useStore } from '../store';
-import { MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
+import { Blocks, Icon, MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { QuestionCard } from '../components/QuestionCard';
 import { LEVEL_NAMES, REASON_NAMES, mediaUrl } from '../lib/utils';
-import type { FlashCard, QuestionItem } from '../types';
+import type { FlashCard, Inline, LectureCard, MindNode, QuestionItem } from '../types';
 
 export function FlashView() {
   useStore();
@@ -198,125 +198,560 @@ export function CollectionView() {
   );
 }
 
-function filterMapTree(node: { t: string; c?: any[] }, kw: string): any {
-  if (!kw) return node;
-  const kids = (node.c || []).map(k => filterMapTree(k, kw)).filter(Boolean);
-  if (node.t.toLowerCase().includes(kw.toLowerCase()) || kids.length) return { ...node, c: kids };
-  return null;
+// ===================== 讲义导图 v2：思维导图 · 讲义精卡 · 经典公式 =====================
+const SCOPE_TEXT: Record<string, string> = {
+  all: '数一二三通用', math1: '仅数学一', math12: '数一二', math3: '仅数学三', mixed: '含公共考点'
+};
+
+function scopeAllowed(itemScope: string | undefined, target: string): boolean {
+  if (!target || target === 'all') return true;
+  const s = itemScope || 'all';
+  if (s === 'all' || s === 'mixed') return true;
+  if (s === 'math12') return target === 'math1' || target === 'math2';
+  if (s === 'math1') return target === 'math1';
+  if (s === 'math3') return target === 'math3';
+  return true;
+}
+
+function visibleInSyllabus(n: MindNode, target: string): boolean {
+  if (target === 'all') return true;
+  if (scopeAllowed(n.scope, target)) return true;
+  return (n.c || []).some(c => visibleInSyllabus(c, target));
+}
+
+function nodeMatches(n: MindNode, kw: string): boolean {
+  if (!kw) return true;
+  const k = kw.toLowerCase();
+  if (n.t.toLowerCase().includes(k)) return true;
+  if (n.d && n.d.toLowerCase().includes(k)) return true;
+  return (n.c || []).some(c => nodeMatches(c, kw));
+}
+
+function countDesc(n: MindNode): number {
+  return 1 + (n.c || []).reduce((acc, c) => acc + countDesc(c), 0);
+}
+
+function collectCardsFromNode(n: MindNode, out: string[] = []): string[] {
+  for (const id of n.cards || []) if (!out.includes(id)) out.push(id);
+  for (const c of n.c || []) collectCardsFromNode(c, out);
+  return out;
+}
+
+function nodePathLabels(root: MindNode, targetPath: string): string[] {
+  const parts = targetPath.split('-').map(Number); // root children path like "0", "0-2"
+  let cur: MindNode | undefined = root;
+  const out: string[] = [];
+  for (const idx of parts) {
+    cur = cur?.c?.[idx];
+    if (!cur) break;
+    out.push(cur.t);
+  }
+  return out;
+}
+
+function RichHl({ nodes, kw }: { nodes: Inline[]; kw?: string }) {
+  const q = (kw || '').trim().toLowerCase();
+  return (
+    <span class="rich">
+      {nodes.map((n, i) => {
+        if (n.t === 'math') return <MathTex key={i} tex={n.tex} display={n.display} />;
+        if (n.t === 'br') return <br key={i} />;
+        const text = n.v;
+        if (!q || !text.toLowerCase().includes(q)) {
+          return <span key={i} style={{ fontWeight: n.b ? 600 : undefined, fontStyle: n.i ? 'italic' : undefined }}>{text}</span>;
+        }
+        const lower = text.toLowerCase();
+        const segs: any[] = [];
+        let pos = 0, idx = 0;
+        while (true) {
+          const hit = lower.indexOf(q, pos);
+          if (hit < 0) { if (pos < text.length) segs.push(<span key={idx++}>{text.slice(pos)}</span>); break; }
+          if (hit > pos) segs.push(<span key={idx++}>{text.slice(pos, hit)}</span>);
+          segs.push(<mark key={idx++} class="mm-hl">{text.slice(hit, hit + q.length)}</mark>);
+          pos = hit + q.length;
+        }
+        return <span key={i} style={{ fontWeight: n.b ? 600 : undefined }}>{segs}</span>;
+      })}
+    </span>
+  );
 }
 
 export function MapsView() {
   useStore();
   const mb = store.bundles.mb;
-  const media = store.bundles.media;
-  const [mode, setMode] = useState('map');
-  const [mapIdx, setMapIdx] = useState(0);
-  const [openNodes, setOpenNodes] = useState<Record<string, boolean>>({});
+  const cards = mb.lectureCards || [];
+  const maps = mb.lectureMaps || [];
+  const docs = mb.lectureDocs || [];
+
+  const cardById = useMemo(() => new Map(cards.map(c => [c.id, c])), [cards]);
+
+  // 顶层三个子模块
+  const [mode, setMode] = useState<'map' | 'cards' | 'docs'>(store.viewParams.tab === 'cards' || store.viewParams.tab === 'docs' ? store.viewParams.tab : 'map');
+
+  // ---------- 思维导图状态 ----------
+  const initMapKey = (store.viewParams.map as string) || (maps.some(m => m.key === 'lec5') ? 'lec5' : maps[0]?.key);
+  const [mapKey, setMapKey] = useState<string>(initMapKey || 'lec1');
+  const [expandMode, setExpandMode] = useState<'main' | 'all' | 'none'>('main');
+  const [openOverrides, setOpenOverrides] = useState<Record<string, boolean>>({});
+  const [viewMode, setViewMode] = useState<'cards' | 'outline'>('cards');
+  const [syllabus, setSyllabus] = useState<string>('all');
   const [kw, setKw] = useState('');
-  const [docId, setDocId] = useState(mb.lectureDocs[0]?.id || '');
-  const [shotGroup, setShotGroup] = useState('all');
+  const [selPath, setSelPath] = useState<string | null>(null);
 
-  const lm = mb.lectureMaps[mapIdx];
-  const filteredTree = lm ? filterMapTree(lm.tree, kw) : null;
+  // ---------- 精卡状态 ----------
+  const [cardLec, setCardLec] = useState<string>('all');
+  const [cardSec, setCardSec] = useState<string>('all');
+  const [cardScope, setCardScope] = useState<string>('all');
+  const [cardKw, setCardKw] = useState('');
+  const [showOrig, setShowOrig] = useState<Record<string, boolean>>({});
+  const [focusCardId, setFocusCardId] = useState<string | null>(null);
 
-  function renderNode(node: any, path: string, depth: number): any {
-    const kids = node.c || [];
-    const hasKids = kids.length > 0;
-    const open = kw ? true : (openNodes[path] !== undefined ? openNodes[path] : depth < 2);
+  // ---------- 经典公式状态 ----------
+  const [docId, setDocId] = useState(docs[0]?.id || '');
+  const [docKw, setDocKw] = useState('');
+
+  const lm = maps.find(m => m.key === mapKey) || maps[0];
+  const qTrim = kw.trim();
+
+  // 统计当前导图节点与公式节点
+  const lmStats = useMemo(() => {
+    if (!lm) return { total: 0, mathNodes: 0, cards: 0, l1: 0 };
+    let total = 0, mathNodes = 0;
+    const cardSet = new Set<string>();
+    const walk = (n: MindNode) => {
+      total++;
+      if (mb.mindmapRich && (mb.mindmapRich[n.t] || (n.d && mb.mindmapRich[n.d]))) mathNodes++;
+      collectCardsFromNode(n).forEach(id => cardSet.add(id));
+      (n.c || []).forEach(walk);
+    };
+    walk(lm.tree);
+    return { total, mathNodes, cards: cardSet.size, l1: lm.tree.c?.length || 0 };
+  }, [lm, mb.mindmapRich]);
+
+  function isOpen(path: string, depth: number, n: MindNode): boolean {
+    if (qTrim) return nodeMatches(n, qTrim);
+    if (openOverrides[path] !== undefined) return openOverrides[path];
+    if (expandMode === 'all') return true;
+    if (expandMode === 'none') return false;
+    return depth === 1; // 默认只展开第 1 级专题，二级深层折叠
+  }
+
+  function toggleNode(path: string, depth: number, n: MindNode) {
+    const cur = isOpen(path, depth, n);
+    setOpenOverrides(prev => ({ ...prev, [path]: !cur }));
+  }
+
+  function blockPlainText(blocks: LectureCard['blocks']): string {
+    let out = '';
+    for (const b of blocks) {
+      const arr: Inline[] = 'c' in b ? b.c : ('items' in b ? b.items.flat() : []);
+      for (const it of arr) {
+        if (it.t === 'text') out += it.v + ' ';
+        else if (it.t === 'math') out += it.tex + ' ';
+      }
+      if (b.t === 'table') for (const r of b.rows) for (const cell of r) for (const it of cell) {
+        if (it.t === 'text') out += it.v + ' ';
+        else if (it.t === 'math') out += it.tex + ' ';
+      }
+    }
+    return out;
+  }
+
+  const filteredCards = useMemo(() => {
+    return cards.filter(c => {
+      if (cardLec !== 'all' && c.lecture !== Number(cardLec)) return false;
+      if (cardSec !== 'all' && c.sectionKey !== cardSec) return false;
+      if (cardScope === 'pub') { if (c.scope !== 'all') return false; } else if (!scopeAllowed(c.scope, cardScope)) return false;
+      if (cardKw.trim()) {
+        const k = cardKw.trim().toLowerCase();
+        if (!(c.title.toLowerCase().includes(k) || c.sectionTitle.toLowerCase().includes(k) || blockPlainText(c.blocks).toLowerCase().includes(k))) return false;
+      }
+      return true;
+    });
+  }, [cards, cardLec, cardSec, cardScope, cardKw]);
+
+  const secOptions = useMemo(() => {
+    const secs = mb.lectureSections || [];
+    return secs.filter(s => cardLec === 'all' || s.lecture === Number(cardLec));
+  }, [mb.lectureSections, cardLec]);
+
+  function goBank(topic?: string, query?: string) {
+    store.navigate('bank', { ...(topic ? { topic } : {}), ...(query ? { query } : {}) });
+  }
+
+  function openCardInCardsTab(id: string) {
+    const c = cardById.get(id);
+    if (!c) return;
+    setCardLec('all');
+    setCardSec('all');
+    setCardScope('all');
+    setCardKw('');
+    setFocusCardId(id);
+    setMode('cards');
+    setTimeout(() => {
+      document.getElementById(`lcard-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  }
+
+  function openSingleImageModal(title: string, src: string, list?: { title: string; src: string }[], idx = 0) {
+    const render = (i: number) => (
+      <div class="lightbox-body lcard-lightbox">
+        <div class="lcard-lightbox-cap">{list ? list[i].title : title}</div>
+        <div class="mm-ref-scroll"><img src={mediaUrl(list ? list[i].src : src)} alt={list ? list[i].title : title} /></div>
+        {list && list.length > 1 && (
+          <div class="lightbox-bar">
+            <button class="btn sm" disabled={i <= 0} onClick={() => store.openModal({ title: `教材原图对照（${i}/${list.length - 1}）`, wide: true, render: () => render(i - 1) })}>上一张</button>
+            <span>{i + 1} / {list.length}</span>
+            <button class="btn sm" disabled={i >= list.length - 1} onClick={() => store.openModal({ title: `教材原图对照（${i + 2}/${list.length}）`, wide: true, render: () => render(i + 1) })}>下一张</button>
+          </div>
+        )}
+      </div>
+    );
+    store.openModal({ title: list ? `教材原图对照（1/${list.length}）` : title, wide: true, render: () => render(idx) });
+  }
+
+  function openFullMapModal() {
+    if (!lm?.mapImage) return;
+    store.openModal({
+      title: `${lm.title} · 思维导图原图全图参考`,
+      wide: true,
+      render: () => <FullMapBody src={lm.mapImage!} title={lm.title} />
+    });
+  }
+
+  // 渲染节点详情速览卡
+  function renderDetail(path: string, n: MindNode, crumb: string[]) {
+    const linkedIds = collectCardsFromNode(n);
+    const linkedCards = linkedIds.map(id => cardById.get(id)).filter(Boolean) as LectureCard[];
+    const depth = path.split('-').length;
     return (
-      <li key={path} class={`map-node depth-${Math.min(depth, 5)} ${hasKids ? 'has-kids' : 'leaf'}`}>
-        <div class={`map-label ${hasKids ? 'branch' : ''}`} onClick={() => hasKids && setOpenNodes({ ...openNodes, [path]: !open })}>
-          {hasKids && <span class="map-caret">{open ? '▾' : '▸'}</span>}
-          {(() => { const txt = typeof node === 'string' ? node : node.t; const ast = mb.mindmapRich?.[txt]; return <span>{ast ? <Rich nodes={ast} /> : txt}</span>; })()}
+      <div class="mm-detail-panel" onClick={e => e.stopPropagation()}>
+        <div class="mm-detail-top">
+          <span class="mm-detail-kicker">节点速览 · 第 {depth} 层</span>
+          <button class="icon-btn sm" aria-label="关闭详情" onClick={() => setSelPath(null)}><Icon name="close" size={16} /></button>
         </div>
-        {hasKids && open && <ul class="map-children">{kids.map((k: any, i: number) => renderNode(typeof k === 'string' ? { t: k } : k, `${path}-${i}`, depth + 1))}</ul>}
+        <div class="mm-crumb">{[lm?.shortTitle || lm?.title || '', ...crumb.slice(0, -1)].filter(Boolean).join(' › ')}</div>
+        <div class="mm-detail-title">
+          {mb.mindmapRich?.[n.t] ? <RichHl nodes={mb.mindmapRich[n.t]} kw={qTrim} /> : n.t}
+        </div>
+        {n.d && (
+          <div class="mm-detail-desc">
+            {mb.mindmapRich?.[n.d] ? <RichHl nodes={mb.mindmapRich[n.d]} kw={qTrim} /> : n.d}
+          </div>
+        )}
+        <div class="mm-detail-badges">
+          <span class={`mm-badge scope-${n.scope || 'all'}`}>{SCOPE_TEXT[n.scope || 'all'] || '通用'}</span>
+          {linkedCards.length > 0 && <span class="mm-badge neutral">关联 {linkedCards.length} 张精卡</span>}
+        </div>
+        {linkedCards.length > 0 && (
+          <div class="mm-linked-cards">
+            <div class="mm-linked-label">直达精卡与教材原图：</div>
+            <div class="mm-chip-wrap">
+              {linkedCards.slice(0, 8).map(c => (
+                <button key={c.id} class="mm-chip" onClick={() => openCardInCardsTab(c.id)} title={c.title}>
+                  <Icon name="book" size={13} /> <span>{c.title.length > 16 ? c.title.slice(0, 16) + '…' : c.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div class="mm-detail-actions">
+          <button class="btn primary sm" onClick={() => goBank(n.topic || lm?.bankTopic, n.q)}><Icon name="pen" size={14} /> 去练同类题</button>
+          {lm?.mapImage && <button class="btn sm" onClick={openFullMapModal}><Icon name="map" size={14} /> 整图参考</button>}
+        </div>
+      </div>
+    );
+  }
+
+  // 递归渲染导图树节点
+  function renderNode(n: MindNode, path: string, depth: number): any {
+    // 过滤：节点本身不可考且没有可考子节点时不显示（默认 syllabus='all' 全显示）
+    const kidsAll = n.c || [];
+    const kids = syllabus === 'all' ? kidsAll : kidsAll.filter(c => visibleInSyllabus(c, syllabus));
+    if (!visibleInSyllabus(n, syllabus)) return null;
+
+    const hasKids = kids.length > 0;
+    const open = hasKids && isOpen(path, depth, n);
+    const matchKw = qTrim && nodeMatches(n, qTrim);
+    const selected = selPath === path;
+    const astT = mb.mindmapRich?.[n.t];
+    const astD = n.d ? mb.mindmapRich?.[n.d] : undefined;
+    const crumb = nodePathLabels(lm.tree, path);
+
+    return (
+      <div key={path} class={`mm-node depth-${Math.min(depth, 4)} ${selected ? 'is-selected' : ''} ${matchKw ? 'is-hit' : ''}`} data-mm-depth={depth}>
+        <div class={`mm-node-card ${depth === 1 ? 'is-l1' : ''} ${hasKids ? 'has-kids' : 'is-leaf'}`}>
+          <div class="mm-node-main" role={hasKids ? 'button' : undefined} tabIndex={hasKids ? 0 : undefined}
+            onClick={() => { setSelPath(selected ? null : path); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelPath(selected ? null : path); } }}>
+            {hasKids ? (
+              <button type="button" class={`mm-caret-btn ${open ? 'open' : ''}`} aria-label={open ? '收起分支' : '展开分支'}
+                onClick={e => { e.stopPropagation(); toggleNode(path, depth, n); }}>
+                <span class="mm-caret" />
+              </button>
+            ) : <span class="mm-dot" aria-hidden="true" />}
+            <div class="mm-node-text">
+              <div class={`mm-node-t ${depth === 1 ? 'l1-title' : ''}`}>
+                {astT ? <RichHl nodes={astT} kw={qTrim} /> : (qTrim ? <RichHl nodes={[{ t: 'text', v: n.t }]} kw={qTrim} /> : n.t)}
+              </div>
+              {n.d && (depth >= 2) && viewMode === 'cards' && (
+                <div class="mm-node-d">{astD ? <RichHl nodes={astD} kw={qTrim} /> : n.d}</div>
+              )}
+            </div>
+            <div class="mm-node-right" onClick={e => e.stopPropagation()}>
+              {n.scope && n.scope !== 'all' && depth <= 2 && <span class={`mm-mini-scope scope-${n.scope}`}>{SCOPE_TEXT[n.scope]}</span>}
+              {hasKids && !open && (
+                <button type="button" class="mm-plus-badge" onClick={() => toggleNode(path, depth, n)} title={`展开该分支（下级共 ${kids.reduce((a, c) => a + countDesc(c), 0)} 个节点）`}>
+                  +{kids.length}
+                </button>
+              )}
+              {hasKids && open && <span class="mm-open-tag">{kids.length} 项</span>}
+            </div>
+          </div>
+        </div>
+        {selected && renderDetail(path, n, crumb)}
+        {hasKids && open && (
+          <div class={`mm-children mm-depth-${Math.min(depth + 1, 4)}`}>
+            {kids.map((c, i) => renderNode(c, `${path}-${i}`, depth + 1))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 大纲笔记视图
+  function renderOutlineNode(n: MindNode, path: string, depth: number, idx: number): any {
+    const kidsAll = n.c || [];
+    const kids = syllabus === 'all' ? kidsAll : kidsAll.filter(c => visibleInSyllabus(c, syllabus));
+    if (!visibleInSyllabus(n, syllabus)) return null;
+    const astT = mb.mindmapRich?.[n.t];
+    const astD = n.d ? mb.mindmapRich?.[n.d] : undefined;
+    const hasKids = kids.length > 0;
+    const open = hasKids && isOpen(path, depth, n);
+    return (
+      <li key={path} class={`mm-ol-item mm-ol-d${Math.min(depth, 4)} ${selPath === path ? 'sel' : ''}`}>
+        <div class="mm-ol-row" onClick={() => setSelPath(selPath === path ? null : path)}>
+          {hasKids && (
+            <button type="button" class={`mm-caret-btn sm ${open ? 'open' : ''}`} onClick={e => { e.stopPropagation(); toggleNode(path, depth, n); }} aria-label="展开折叠">
+              <span class="mm-caret" />
+            </button>
+          )}
+          <span class="mm-ol-num">{depth === 1 ? `${idx + 1}` : ''}</span>
+          <div class="mm-ol-body">
+            <span class="mm-ol-t">{astT ? <RichHl nodes={astT} kw={qTrim} /> : n.t}</span>
+            {n.d && <div class="mm-ol-d">{astD ? <RichHl nodes={astD} kw={qTrim} /> : n.d}</div>}
+          </div>
+          {hasKids && !open && <span class="mm-plus-badge" onClick={e => { e.stopPropagation(); toggleNode(path, depth, n); }}>+{kids.length}</span>}
+        </div>
+        {selPath === path && renderDetail(path, n, nodePathLabels(lm.tree, path))}
+        {hasKids && open && <ol class="mm-ol-children">{kids.map((c, i) => renderOutlineNode(c, `${path}-${i}`, depth + 1, i))}</ol>}
       </li>
     );
   }
 
-  const shots = media.lectureShots.filter(s => shotGroup === 'all' || s.g === shotGroup);
-  const shotGroups = Array.from(new Set(media.lectureShots.map(s => s.g)));
-  const doc = mb.lectureDocs.find(d => d.id === docId) || mb.lectureDocs[0];
-
-  function lightbox(shotIdx: number) {
-    const render = (idx: number) => (
-      <div class="lightbox-body">
-        <img src={mediaUrl(shots[idx].src)} alt={shots[idx].g} />
-        <div class="lightbox-bar">
-          <button class="btn" disabled={idx <= 0} onClick={() => openAt(idx - 1)}>上一张</button>
-          <span>{idx + 1} / {shots.length}</span>
-          <button class="btn" disabled={idx >= shots.length - 1} onClick={() => openAt(idx + 1)}>下一张</button>
-        </div>
-      </div>
-    );
-    const openAt = (idx: number) => store.openModal({ title: `讲义原图 ${shots[idx].i} · ${shots[idx].g}`, wide: true, render: () => render(idx) });
-    openAt(shotIdx);
-  }
+  const doc = docs.find(d => d.id === docId) || docs[0];
 
   return (
-    <div data-view-id="maps" class="view-section">
+    <div data-view-id="maps" class="view-section mm-view">
       <div class="page-head">
-        <div><h1>讲义导图</h1><div class="sub">思维导图 · 公式精编讲义 · 85 张讲义原图（独立 WebP）</div></div>
-        <Seg options={[{ value: 'map', label: '思维导图' }, { value: 'docs', label: '讲义精编' }, { value: 'shots', label: `讲义原图(${media.lectureShots.length})` }, { value: 'netdisk', label: '网盘脑图' }]} value={mode} onChange={setMode} />
+        <div>
+          <h1>讲义导图</h1>
+          <div class="sub">7 讲全新结构化思维导图 · 42 张 KaTeX 精卡与教材原图对照 · 13 篇经典公式</div>
+        </div>
+        <Seg options={[
+          { value: 'map', label: `思维导图 (${maps.length})` },
+          { value: 'cards', label: `讲义精卡 (${cards.length})` },
+          { value: 'docs', label: `经典公式 (${docs.length})` }
+        ]} value={mode} onChange={v => setMode(v as any)} />
       </div>
 
-      {mode === 'map' && (
+      {/* ================= 思维导图 ================= */}
+      {mode === 'map' && lm && (
         <div>
-          <div class="seg wrap-seg" style="margin-bottom:12px">
-            {mb.lectureMaps.map((m, i) => <button key={m.key} class={i === mapIdx ? 'active' : ''} onClick={() => { setMapIdx(i); setOpenNodes({}); setKw(''); }}>{m.title}</button>)}
-          </div>
-          {lm && (
-            <div class="card map-card">
-              <div class="toolbar-wrap" style="margin-bottom:8px">
-                <input class="input search-input" placeholder="搜索导图节点…" value={kw} onInput={e => setKw((e.target as HTMLInputElement).value)} />
-                <button class="btn sm" onClick={() => setOpenNodes({})}>默认层级</button>
-                <span class="tag">{lm.tag}</span>
-              </div>
-              {filteredTree ? <ul class="map-tree root-tree">{renderNode(filteredTree, '0', 0)}</ul> : <div class="empty-box">未找到匹配节点</div>}
-            </div>
-          )}
-        </div>
-      )}
-
-      {mode === 'docs' && doc && (
-        <div>
-          <div class="seg wrap-seg" style="margin-bottom:14px">
-            {mb.lectureDocs.map(d => <button key={d.id} class={d.id === doc.id ? 'active' : ''} onClick={() => setDocId(d.id)}>{d.title.slice(0, 10)}</button>)}
-          </div>
-          <div class="card doc-card">
-            <div class="doc-head"><h2>{doc.title}</h2><span class="tag accent-tag">{doc.tag}</span></div>
-            <ol class="doc-items">{doc.items.map((it, i) => <li key={i}><Rich nodes={it} /></li>)}</ol>
-          </div>
-        </div>
-      )}
-
-      {mode === 'shots' && (
-        <div>
-          <div class="seg wrap-seg" style="margin-bottom:14px">
-            <button class={shotGroup === 'all' ? 'active' : ''} onClick={() => setShotGroup('all')}>全部 ({media.lectureShots.length})</button>
-            {shotGroups.map(g => <button key={g} class={shotGroup === g ? 'active' : ''} onClick={() => setShotGroup(g)}>{g}</button>)}
-          </div>
-          <div class="shots-grid">
-            {shots.map((s, i) => (
-              <figure key={s.i} class="card shot-card" onClick={() => lightbox(i)}>
-                <img src={mediaUrl(s.src)} loading="lazy" alt={`讲义图 ${s.i}`} />
-                <figcaption>#{s.i} · {s.g}</figcaption>
-              </figure>
+          <div class="seg wrap-seg mm-lecture-pills">
+            {maps.map((m, i) => (
+              <button key={m.key} class={m.key === lm.key ? 'active' : ''} onClick={() => { setMapKey(m.key); setOpenOverrides({}); setSelPath(null); setKw(''); }}>
+                第{i + 1}讲 · {m.shortTitle || m.title}
+                {i >= 4 && <span class="mm-new-tag" title="本次全新升级导图">新</span>}
+              </button>
             ))}
           </div>
+
+          <div class="mm-root-banner">
+            <div class="mm-root-left">
+              <div class="mm-root-kicker">知识主干 · {lm.tag}</div>
+              <h2>{lm.title}</h2>
+              <p>{lm.desc}</p>
+            </div>
+            <div class="mm-root-stats">
+              <div><b>{lmStats.l1}</b><span>一级专题</span></div>
+              <div><b>{lmStats.total}</b><span>精炼节点</span></div>
+              <div><b>{lmStats.mathNodes}</b><span>含公式节点</span></div>
+              <div><b>{lmStats.cards}</b><span>关联精卡</span></div>
+            </div>
+          </div>
+
+          <div class="card mm-toolbar-card">
+            <div class="mm-toolbar-row">
+              <div class="mm-search-box">
+                <Icon name="search" size={16} />
+                <input class="input search-input" placeholder="搜索公式、方法或专题（自动展开并高亮）…" value={kw} onInput={e => setKw((e.target as HTMLInputElement).value)} />
+                {kw && <button type="button" class="mm-clear-kw" onClick={() => setKw('')} aria-label="清空搜索">×</button>}
+              </div>
+              <Seg className="mm-view-seg" options={[{ value: 'cards', label: '导图卡片' }, { value: 'outline', label: '大纲笔记' }]} value={viewMode} onChange={v => setViewMode(v as any)} />
+            </div>
+            <div class="mm-toolbar-row wrap">
+              <div class="mm-btn-group" role="group" aria-label="展开层级控制">
+                <button type="button" class={`btn sm ${expandMode === 'main' && !Object.keys(openOverrides).length ? 'primary-soft' : ''}`} onClick={() => { setExpandMode('main'); setOpenOverrides({}); }}>展开主干</button>
+                <button type="button" class={`btn sm ${expandMode === 'all' && !Object.keys(openOverrides).length ? 'primary-soft' : ''}`} onClick={() => { setExpandMode('all'); setOpenOverrides({}); }}>展开全部</button>
+                <button type="button" class={`btn sm ${expandMode === 'none' && !Object.keys(openOverrides).length ? 'primary-soft' : ''}`} onClick={() => { setExpandMode('none'); setOpenOverrides({}); }}>全部收起</button>
+              </div>
+              <div class="mm-syllabus-group">
+                <span class="mm-filter-label">考纲筛选</span>
+                <Seg options={[{ value: 'all', label: '全部' }, { value: 'math1', label: '数一' }, { value: 'math2', label: '数二' }, { value: 'math3', label: '数三' }]} value={syllabus} onChange={setSyllabus} />
+              </div>
+              {lm.mapImage && (
+                <button type="button" class="btn sm ghost-btn" onClick={openFullMapModal}>
+                  <Icon name="file" size={14} /> 教材导图原图全图
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div class="mm-tree-stage card">
+            {viewMode === 'cards' ? (
+              <div class="mm-roots">
+                {(lm.tree.c || []).map((n, i) => renderNode(n, `${i}`, 1))}
+              </div>
+            ) : (
+              <ol class="mm-ol-root">
+                {(lm.tree.c || []).map((n, i) => renderOutlineNode(n, `${i}`, 1, i))}
+              </ol>
+            )}
+          </div>
         </div>
       )}
 
-      {mode === 'netdisk' && (
-        <div class="card">
-          <div class="card-label">网盘手写/讲义大纲文本（缩进层级）</div>
-          <pre class="mindmap-text">{mb.netdiskMindmap}</pre>
+      {/* ================= 讲义精卡 ================= */}
+      {mode === 'cards' && (
+        <div>
+          <div class="card mm-card-filter-card">
+            <div class="mm-toolbar-row wrap">
+              <Seg options={[
+                { value: 'all', label: `全部 (${cards.length})` },
+                ...[5, 6, 7].map(l => ({ value: String(l), label: `第${l}讲 (${cards.filter(c => c.lecture === l).length})` }))
+              ]} value={cardLec} onChange={v => { setCardLec(v as string); setCardSec('all'); }} />
+              <Seg options={[{ value: 'all', label: '全部范围' }, { value: 'pub', label: '仅公共考点' }, { value: 'math1', label: '数一可考' }, { value: 'math3', label: '数三可考' }]}
+                value={cardScope} onChange={v => setCardScope(v as string)} />
+            </div>
+            {cardSec !== undefined && (
+              <div class="seg wrap-seg mm-sec-pills">
+                <button class={cardSec === 'all' ? 'active' : ''} onClick={() => setCardSec('all')}>全部专题</button>
+                {secOptions.map(s => (
+                  <button key={s.key} class={cardSec === s.key ? 'active' : ''} onClick={() => setCardSec(s.key)}>{s.title.replace(/\s*\[.*?\]/g, '')}</button>
+                ))}
+              </div>
+            )}
+            <div class="mm-search-box full">
+              <Icon name="search" size={16} />
+              <input class="input search-input" placeholder="在 42 张精卡的标题、正文公式中检索（如：阿贝尔、换限、斯托克斯）…" value={cardKw} onInput={e => setCardKw((e.target as HTMLInputElement).value)} />
+              {cardKw && <button type="button" class="mm-clear-kw" onClick={() => setCardKw('')} aria-label="清空搜索">×</button>}
+            </div>
+          </div>
+
+          <div class="mm-card-count-line">共显示 <b>{filteredCards.length}</b> / {cards.length} 张精卡 · 每张均含 KaTeX 公式转录与教材原图切片，原图默认折叠、点击即可对照</div>
+
+          <div class="lcard-list">
+            {filteredCards.map(c => {
+              const origOn = !!showOrig[c.id];
+              const focus = focusCardId === c.id;
+              const listForModal = filteredCards.map(x => ({ title: x.title, src: x.src }));
+              return (
+                <article key={c.id} id={`lcard-${c.id}`} class={`card lcard-v2 ${focus ? 'is-focus' : ''}`}>
+                  <div class="lcard-v2-head">
+                    <div class="lcard-v2-meta">
+                      <span class="lcard-v2-crumb">第{c.lecture}讲 · {c.sectionTitle.replace(/\s*\[.*?\]/g, '')}</span>
+                      <h3>{c.title}</h3>
+                      <div class="lcard-v2-tags">
+                        <span class={`mm-badge scope-${c.scope}`}>{SCOPE_TEXT[c.scope] || '通用'}</span>
+                        <span class="mm-badge neutral">精卡 #{c.seq}</span>
+                      </div>
+                    </div>
+                    <div class="lcard-v2-actions">
+                      <button type="button" class={`btn sm ${origOn ? 'primary-soft' : ''}`} onClick={() => setShowOrig(s => ({ ...s, [c.id]: !s[c.id] }))}>
+                        <Icon name="file" size={14} /> {origOn ? '收起原图' : '原图对照'}
+                      </button>
+                      <button type="button" class="btn sm" onClick={() => openSingleImageModal(c.title, c.src, listForModal, filteredCards.indexOf(c))}>放大</button>
+                      <button type="button" class="btn sm primary-soft" onClick={() => goBank(c.bankTopic)}>去练同类题</button>
+                    </div>
+                  </div>
+                  <div class={`lcard-v2-body ${origOn ? 'with-orig' : ''}`}>
+                    <div class="lcard-v2-transcript">
+                      <div class="lcard-col-label">结构化公式精编（KaTeX 离线严检渲染）</div>
+                      {/* 复用 Blocks 组件，零运行时 innerHTML */}
+                      <Blocks blocks={c.blocks} />
+                    </div>
+                    {origOn && (
+                      <div class="lcard-v2-orig">
+                        <div class="lcard-col-label">
+                          <span>教材原图无损切片（宽 {c.width}px）</span>
+                          <button type="button" class="link-btn" onClick={() => openSingleImageModal(c.title, c.src, listForModal, filteredCards.indexOf(c))}>全屏放大</button>
+                        </div>
+                        <div class="lcard-orig-img-wrap" onClick={() => openSingleImageModal(c.title, c.src, listForModal, filteredCards.indexOf(c))}>
+                          <img src={mediaUrl(c.src)} loading="lazy" alt={c.title} />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+            {!filteredCards.length && <div class="card empty-box">没有匹配的精卡，试试清空搜索词或切换讲次筛选。</div>}
+          </div>
+        </div>
+      )}
+
+      {/* ================= 经典公式 13 ================= */}
+      {mode === 'docs' && doc && (
+        <div>
+          <div class="card mm-card-filter-card">
+            <div class="seg wrap-seg">
+              {docs.map(d => <button key={d.id} class={d.id === doc.id ? 'active' : ''} onClick={() => setDocId(d.id)}>{d.title}</button>)}
+            </div>
+            <div class="mm-search-box full" style={{ marginTop: 10 }}>
+              <Icon name="search" size={16} />
+              <input class="input search-input" placeholder="筛选本篇要点关键词…" value={docKw} onInput={e => setDocKw((e.target as HTMLInputElement).value)} />
+            </div>
+          </div>
+          <div class="card doc-card v2-doc-card">
+            <div class="doc-head">
+              <div><div class="card-label">经典公式精编 · 保留自原有 13 篇精华</div><h2>{doc.title}</h2></div>
+              <span class="tag accent-tag">{doc.tag}</span>
+            </div>
+            <ol class="doc-items">
+              {doc.items.filter(it => !docKw.trim() || it.some(n => (n.t === 'text' && n.v.includes(docKw.trim())) || (n.t === 'math' && n.tex.toLowerCase().includes(docKw.trim().toLowerCase())))).map((it, i) => <li key={i}><Rich nodes={it} /></li>)}
+            </ol>
+          </div>
         </div>
       )}
     </div>
   );
 }
 
+// 全图原图预览（支持原始宽度放大阅读，避免长导图缩成细条）
+function FullMapBody({ src, title }: { src: string; title: string }) {
+  const [rawSize, setRawSize] = useState(false);
+  return (
+    <div class="lightbox-body mm-fullmap-body">
+      <div class="mm-fullmap-bar">
+        <span class="muted">{rawSize ? '原始像素宽度（上下左右滚动阅读）' : '适应弹窗宽度（长图可向下滚动）'}</span>
+        <button type="button" class="btn sm" onClick={() => setRawSize(v => !v)}>{rawSize ? '适应宽度' : '原始像素放大'}</button>
+      </div>
+      <div class={`mm-ref-scroll tall ${rawSize ? 'raw-size' : ''}`}>
+        <img src={mediaUrl(src)} alt={title} />
+      </div>
+    </div>
+  );
+}
 export function TreeView() {
   useStore();
   const trees = store.bundles.core.trees;

@@ -19,7 +19,7 @@ export const VIEWS: ViewMeta[] = [
   { id: 'outline', label: '考点梳理', icon: 'list', group: '学习空间', badge: '134' },
   { id: 'kb', label: '知识手册', icon: 'book2', group: '学习空间', badge: '94' },
   { id: 'formula', label: '公式速查', icon: 'grid', group: '学习空间' },
-  { id: 'bank', label: '题库练习', icon: 'pen', group: '训练', badge: '654' },
+  { id: 'bank', label: '题库练习', icon: 'pen', group: '训练', badge: '644' },
   { id: 'exam', label: '期末真题', icon: 'file', group: '训练' },
   { id: 'mock', label: '模拟考场', icon: 'clock', group: '训练', badge: 'NEW' },
   { id: 'papers', label: '真题原卷', icon: 'paper', group: '训练', badge: '14' },
@@ -77,8 +77,10 @@ class AppStore {
     try {
       this.core = await createCoreClient();
       this.bundles = await loadBundles();
-      await this.core.call('setContent', { questions: this.bundles.core.questionsMeta });
+      await this.core.call('setContent', { questions: this.bundles.core.questionsMeta, dedupAlias: this.bundles.qb.dedupAlias || {} });
       const out = await loadInitialState(this.core);
+      // 题库查重：快照恢复后做一次幂等映射清洗，确保旧版本遗留的被删重复题 id 回流时被正确合并
+      const remapOut = await this.core.call<{ changed: boolean }>('remapQuestionIds', { alias: this.bundles.qb.dedupAlias || {} }).catch(() => ({ changed: false }));
       this.state = await this.core.call<AppState>('getState');
       // 旧版中途存档的 qs 是 {q,options,solution,answer}，与 V4 AST 题目结构不同，不强行恢复空白卷
       const ms = this.state.mocksave as any;
@@ -89,7 +91,7 @@ class AppStore {
       }
       this.stats = await this.core.call<StatsResult>('stats');
       this.loadSource = out.source;
-      if (out.source === 'legacy') {
+      if (out.source === 'legacy' || remapOut.changed) {
         persistSnapshot(this.state);
       }
       this.applySettings();
@@ -104,7 +106,7 @@ class AppStore {
       this.ready = true;
       (window as any).__V4_READY__ = true;
       this.emit();
-      if (out.source === 'legacy') persistSnapshot(this.state);
+      if (out.source === 'legacy' || remapOut.changed) persistSnapshot(this.state);
       if (legacyMockReset) setTimeout(() => this.toast('旧版学习记录已迁移；进行中的旧版模考卷已重置，请重新开考', 'info'), 500);
       this.setupServiceWorker();
     } catch (e: any) {

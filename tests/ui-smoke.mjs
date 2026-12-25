@@ -92,6 +92,54 @@ try {
   results.web.q1ChoiceBAnswer = badge;
   await page.screenshot({ path: path.join(SHOTS, 'web-bank.png') });
 
+  // 讲义导图 v2 专项：7 讲切换、层级展开、搜索、详情去练同类题、42 精卡与原图对照
+  await page.evaluate(() => document.querySelector('[data-nav="maps"]')?.click());
+  await page.waitForTimeout(350);
+  const mapAudit = await page.evaluate(() => ({
+    lectureBtns: document.querySelectorAll('.mm-lecture-pills button').length,
+    l1Count: document.querySelectorAll('.mm-roots > .mm-node').length,
+    totalVisibleMain: document.querySelectorAll('.mm-node').length,
+    plusBadges: document.querySelectorAll('.mm-plus-badge').length
+  }));
+  if (mapAudit.lectureBtns !== 7 || mapAudit.l1Count < 3 || mapAudit.totalVisibleMain <= mapAudit.l1Count) throw new Error('新版导图默认主干视图不符合预期: ' + JSON.stringify(mapAudit));
+  await page.getByRole('button', { name: '全部收起' }).click();
+  await page.waitForTimeout(120);
+  const closedPlus = await page.locator('.mm-plus-badge').count();
+  if (await page.locator('.mm-children').count() !== 0 || closedPlus !== mapAudit.l1Count) throw new Error(`全部收起应只剩一级专题并带 +N 徽标: closedPlus=${closedPlus}, l1=${mapAudit.l1Count}`);
+  await page.getByRole('button', { name: '展开全部' }).click();
+  await page.waitForTimeout(120);
+  const allCount = await page.locator('.mm-node').count();
+  if (allCount < mapAudit.totalVisibleMain) throw new Error('展开全部节点数异常');
+  await page.getByRole('button', { name: '展开主干' }).click();
+  await page.locator('.mm-search-box input').first().fill('格林');
+  await page.waitForTimeout(150);
+  const hitCount = await page.locator('.mm-hl').count();
+  if (hitCount === 0) throw new Error('导图搜索未高亮匹配项');
+  await page.locator('.mm-clear-kw').click();
+  // 切到第5讲测试精卡联动与详情
+  await page.locator('.mm-lecture-pills button').nth(4).click();
+  await page.waitForTimeout(150);
+  await page.locator('.mm-roots > .mm-node').nth(4).locator('.mm-node-main').first().click();
+  await page.waitForTimeout(120);
+  results.web.mapsDetailHasBankBtn = await page.locator('.mm-detail-panel .mm-detail-actions .btn.primary').count() === 1;
+  await page.locator('.mm-detail-actions .btn.primary').click();
+  await page.waitForTimeout(300);
+  results.web.mapsGoBankView = await page.evaluate(() => window.__v4Route?.view);
+  if (results.web.mapsGoBankView !== 'bank') throw new Error('导图详情「去练同类题」未跳转题库');
+  await page.evaluate(() => document.querySelector('[data-nav="maps"]')?.click());
+  await page.waitForTimeout(250);
+  await page.getByRole('button', { name: /^讲义精卡/ }).first().click();
+  await page.waitForTimeout(200);
+  const cardCount = await page.locator('.lcard-v2').count();
+  if (cardCount !== 42) throw new Error(`讲义精卡数量应为 42，实际 ${cardCount}`);
+  await page.locator('.lcard-v2-actions button').filter({ hasText: '原图对照' }).first().click();
+  await page.waitForTimeout(400);
+  results.web.origImgLoaded = await page.locator('.lcard-v2-orig img').first().evaluate(img => ({ complete: img.complete, w: img.naturalWidth }));
+  if (!results.web.origImgLoaded.complete || results.web.origImgLoaded.w < 300) throw new Error('Web 讲义原图未正常加载: ' + JSON.stringify(results.web.origImgLoaded));
+  await page.getByRole('button', { name: /^思维导图/ }).first().click();
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(SHOTS, 'web-maps-v2.png') });
+
   // 大纲勾选掌握
   await page.evaluate(() => document.querySelector('[data-nav="outline"]')?.click());
   await page.waitForTimeout(250);
@@ -141,6 +189,16 @@ try {
   const sfText = await p2.locator('.main-content').innerText();
   results.single.formulaBareTex = sfText.includes('\\frac') || sfText.includes('\\vec');
   results.single.katexCount = await p2.locator('.katex').count();
+  // 离线单文件 file:// 讲义精卡图片走 __MEDIA_INLINE__ base64 验证
+  await p2.evaluate(() => document.querySelector('[data-nav="maps"]')?.click());
+  await p2.waitForTimeout(250);
+  await p2.getByRole('button', { name: /^讲义精卡/ }).first().click();
+  await p2.waitForTimeout(200);
+  await p2.locator('.lcard-v2-actions button').filter({ hasText: '原图对照' }).first().click();
+  await p2.waitForTimeout(500);
+  results.single.origInlineImg = await p2.locator('.lcard-v2-orig img').first().evaluate(img => ({ isBase64: (img.src || '').startsWith('data:image/webp;base64,'), complete: img.complete, w: img.naturalWidth }));
+  if (!results.single.origInlineImg.isBase64 || !results.single.origInlineImg.complete || results.single.origInlineImg.w < 300) throw new Error('离线单文件讲义原图未走内嵌 base64 或加载失败: ' + JSON.stringify(results.single.origInlineImg));
+
   // file:// 持久化测试：做题后刷新
   await p2.evaluate(() => document.querySelector('[data-nav="bank"]')?.click());
   await p2.waitForTimeout(300);

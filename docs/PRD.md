@@ -12,11 +12,11 @@
 | `outline` | 考点梳理 | 8 章考点树、搜索、掌握状态热力、前置/易错提示 | `toggleMastered`, `stats` |
 | `kb` | 知识库 | 8 章小节 HTML 结构化块 AST 渲染、公式 KaTeX、掌握标记 | `toggleMastered` |
 | `formula` | 公式速查 | 分组筛选、公式搜索、备注内 LaTeX 渲染、加入闪卡 | `gradeCard` |
-| `bank` | 题库练习 | 654 题、知识点/难度/题型/错题/收藏筛选、搜索、选择/填空作答、主观题自评、笔记/错因/收藏、一题多解、分页 | `filterQuestions`, `recordAnswer`, `toggleFav`, `setNote`, `setReason` |
+| `bank` | 题库练习 | 644 题、知识点/难度/题型/错题/收藏筛选、搜索、选择/填空作答、主观题自评、笔记/错因/收藏、一题多解、分页 | `filterQuestions`, `recordAnswer`, `toggleFav`, `setNote`, `setReason` |
 | `exam` | 期末真题 | 14 套期末/考研模拟卷文本与答案解析、KaTeX 公式 | `filterQuestions` |
 | `mock` | 模拟考场 | 限时整卷、题号导航、键盘快捷键、断点续考、交卷出分、历史成绩 | `saveMock`, `finishMock`, `clearMockSave` |
 | `papers` | 真题原卷 | 14 份原卷文本/独立 WebP 原图浏览、页码切换 | 只读媒体清单 |
-| `maps` | 讲义导图 | 4 组思维导图展开折叠、讲义文档阅读、85 张讲义截图 WebP 画廊 | `setSetting` |
+| `maps` | 讲义导图 | 第 1–7 讲结构化 KaTeX 思维导图（主干/全展开/收起、考纲筛选、卡片/大纲双视图、详情速览联动）、42 张精卡与无损原图对照、13 篇经典公式 | `setSetting` |
 | `flash` | 闪卡速记 | 公式卡 + 概念结论/易错坑卡（约 330+ 张）、翻转、三档评分、等级分布 | `gradeCard`, `stats` |
 | `collection` | 错题·收藏 | 错题本/收藏夹、错因分布、连对 2 次移出重练、复习计划 | `recordAnswer(mode=wrong)`, `filterQuestions` |
 | `tree` | 决策树·导图 | 极限/积分/中值定理/级数决策树节点图与详情 | 只读内容 |

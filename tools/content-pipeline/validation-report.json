@@ -1,8 +1,8 @@
 {
   "katexVersion": "0.19.1",
-  "mathNodesStrictChecked": 9785,
+  "mathNodesStrictChecked": 10797,
   "katexErrors": 0,
-  "bareMathConvertedSpans": 8654,
+  "bareMathConvertedSpans": 8340,
   "bareMathFallbackCount": 0,
   "schemaValidation": "Ajv draft-07 PASS",
   "studyChapter1Toc": [
@@ -15,19 +15,22 @@
     "1.7 连续与间断点"
   ],
   "lhopitalSection": "洛必达法则：条件、七种未定式与使用节奏",
-  "questionsCount": 654,
+  "questionsCount": 644,
   "examsCount": 14,
   "flashCardsCount": 255,
   "formulaItemsCount": 67,
-  "mediaFilesCount": 129,
+  "mediaFilesCount": 89,
   "paperImagesCount": 40,
-  "lectureShotsCount": 85,
+  "lectureCardsCount": 42,
+  "lectureMapsCount": 7,
+  "dedupAliasCount": 10,
+  "mindmapRichCount": 109,
   "bundleBytes": {
-    "core": 722832,
-    "questions": 845383,
+    "core": 720719,
+    "questions": 844110,
     "exams": 88908,
-    "maps": 77910,
-    "media": 159858
+    "maps": 273301,
+    "media": 140727
   },
-  "mediaTotalBytes": 16619852
+  "mediaTotalBytes": 18614586
 }

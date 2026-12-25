@@ -79,11 +79,21 @@ run('TypeScript strict 类型检查', 'npx', ['tsc', '--noEmit']);
 if (!SKIP_CONTENT) run('内容管线重建与 KaTeX 严检（含裸公式转换）', 'node', ['tools/content-pipeline/build-content.mjs']);
 assertCheck('内容管线报告：KaTeX 0 错误 + 裸公式零回退 + Schema 通过 + 题库数量', () => {
   const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/content-pipeline/validation-report.json'), 'utf8'));
-  if (r.katexErrors !== 0 || r.mathNodesStrictChecked < 9000) throw new Error(`KaTeX 检查异常: ${JSON.stringify(r)}`);
+  if (r.katexErrors !== 0 || r.mathNodesStrictChecked < 10000) throw new Error(`KaTeX 检查异常: ${JSON.stringify(r)}`);
   if (r.bareMathFallbackCount !== 0) throw new Error(`存在未转裸公式回退: ${r.bareMathFallbackCount}`);
   if (r.schemaValidation !== 'Ajv draft-07 PASS') throw new Error('Schema 校验未通过');
-  if (r.questionsCount !== 654) throw new Error(`题库数量异常: ${r.questionsCount}`);
-  return { katexNodes: r.mathNodesStrictChecked, bareConverted: r.bareMathConvertedSpans, bareFallback: r.bareMathFallbackCount, katexErrors: r.katexErrors };
+  if (r.questionsCount !== 644) throw new Error(`查重后题库数量异常（应 644）: ${r.questionsCount}`);
+  if (r.lectureCardsCount !== 42 || r.lectureMapsCount !== 7) throw new Error(`讲义 v2 资源数量异常: 精卡=${r.lectureCardsCount}, 导图=${r.lectureMapsCount}`);
+  if (r.dedupAliasCount !== 10) throw new Error(`dedupAlias 映射数量异常: ${r.dedupAliasCount}`);
+  const dd = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/content-pipeline/dedup-report.json'), 'utf8'));
+  if (dd.status !== 'PASS' || dd.unreviewedCount !== 0 || dd.finalCount !== 644) throw new Error('题库查重审计报告未 PASS');
+  const mapsJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/content/maps.json'), 'utf8'));
+  if (mapsJson.netdiskMindmap || mapsJson.lectureDocs.length !== 13) throw new Error('网盘脑图未下线或经典公式 13 篇缺失');
+  const mediaJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/content/media.json'), 'utf8'));
+  for (const c of mapsJson.lectureCards) {
+    if (!mediaJson.mediaFiles[c.src] || mediaJson.mediaFiles[c.src].mime !== 'image/webp') throw new Error(`精卡 WebP 未登记进 mediaFiles（离线单文件将无法显示）: ${c.src}`);
+  }
+  return { katexNodes: r.mathNodesStrictChecked, bareConverted: r.bareMathConvertedSpans, bareFallback: r.bareMathFallbackCount, katexErrors: r.katexErrors, questions: r.questionsCount, lectureCards: r.lectureCardsCount, lectureMaps: r.lectureMapsCount };
 });
 
 // 4. 源码安全审计
@@ -118,6 +128,7 @@ run('Web + PWA 分包构建', 'pnpm', ['run', 'build:web']);
 run('离线单文件 HTML 构建', 'pnpm', ['run', 'build:single']);
 run('Web Worker WASM + 单文件 file:// 冒烟测试', 'node', ['tests/ui-smoke.mjs']);
 run('Web 深层 E2E（迁移/错题/模考/移动端/PWA 离线）', 'node', ['tests/deep-e2e.mjs']);
+run('资源体系 v2 + 查重别名专项 E2E（7 讲导图/42 精卡/移动端双主题）', 'node', ['tests/v2-resources-e2e.mjs']);
 
 // 6. Android APK 构建与静态验收
 if (!SKIP_ANDROID) {

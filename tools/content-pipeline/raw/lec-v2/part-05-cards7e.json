@@ -1,0 +1,12 @@
+[
+  {
+    "id": "l7-fourier-sum-func",
+    "seq": 14,
+    "bodyHtml": "<p><strong>【仅数学一】</strong> 考场上最爱直接考「<strong>写出傅里叶级数的和函数 $S(x)$ 在某点的值</strong>」——根本不用真的去算 $a_n,b_n$ 积分，直接套下面的分段取值公式！</p><p>设 $f(x)$ 在 $[-l,l]$ 上连续或只有有限个第一类间断点，且至多只有有限个（真正的）极值点，则 $f(x)$ 的傅里叶级数处处收敛，记其和函数为 $S(x)$，有：</p><div class=\"fml\">$$S(x)=\\frac{a_0}{2}+\\sum_{n=1}^{\\infty}\\left(a_n\\cos\\frac{n\\pi}{l}x+b_n\\sin\\frac{n\\pi}{l}x\\right)$$<br>$$\\text{且}\\quad S(x)=\\begin{cases}f(x), &amp; x\\text{ 为连续点},\\\\\\dfrac{f(x-0)+f(x+0)}{2}, &amp; x\\text{ 为间断点},\\\\\\dfrac{f(-l+0)+f(l-0)}{2}, &amp; x=\\pm l.\\end{cases}$$</div><div class=\"ex\"><strong>考场三步秒杀「求 $S(x_0)$」</strong><br><strong>第一步：看周期。</strong>周期是 $2l$，若题目给的 $x_0\\notin[-l,l]$，先利用周期性 $S(x+2l)=S(x)$ 把 $x_0$ 平移折算进 $[-l,l]$ 区间内。<br><strong>第二步：看位置性质。</strong>在区间内看该点是连续点、跳跃间断点，还是刚好落在端点 $x=\\pm l$。<br><strong>第三步：代公式。</strong>连续点直接代 $f(x_0)$；间断点算左右极限平均 $\\frac{f(x_0^-)+f(x_0^+)}{2}$；端点 $x=\\pm l$ 一律用 $\\frac{f(-l^+)+f(l^-)}{2}$（左端点的右极限 + 右端点的左极限，各取一半）。</div><div class=\"warn\"><strong>易错警示</strong>：$x=\\pm l$ 时 $f(-l+0)$ 是 <strong>从右往左靠近 $-l$</strong> 的右极限（也记作 $f(-l^+)$），$f(l-0)$ 是 <strong>从左往右靠近 $l$</strong> 的左极限（$f(l^-)$），千万别把方向写反了！另外若题目给了「奇延拓」或「偶延拓」的傅里叶展开，折算回 $[-l,l]$ 后再判断端点取值。</div>"
+  },
+  {
+    "id": "l7-fourier-sin-cos",
+    "seq": 11,
+    "bodyHtml": "<p><strong>【仅数学一】</strong> 当 $f(x)$ 只定义在半周期区间 $[0,l]$ 上，要求展开成<strong>正弦级数</strong>（奇延拓）或<strong>余弦级数</strong>（偶延拓）时，对称性让积分减半，计算量直接砍半！</p><div class=\"fml\"><strong>(1) 当 $f(x)$ 为奇函数时，其展开式是正弦级数</strong><br>$$f(x)\\sim \\sum_{n=1}^{\\infty}b_n\\sin\\frac{n\\pi x}{l}$$<br>$$b_n=\\frac{2}{l}\\int_{0}^{l}f(x)\\sin\\frac{n\\pi x}{l}\\,\\mathrm{d}x,\\quad n=1,2,\\cdots.$$<br><strong>(2) 当 $f(x)$ 为偶函数时，其展开式是余弦级数</strong><br>$$f(x)\\sim \\frac{a_0}{2}+\\sum_{n=1}^{\\infty}a_n\\cos\\frac{n\\pi x}{l}$$<br>$$a_0=\\frac{2}{l}\\int_{0}^{l}f(x)\\,\\mathrm{d}x,\\qquad a_n=\\frac{2}{l}\\int_{0}^{l}f(x)\\cos\\frac{n\\pi x}{l}\\,\\mathrm{d}x,\\quad n=1,2,\\cdots.$$</div><div class=\"warn\"><strong>与原区间 $[-l,l]$ 一般公式对比记</strong><br>奇函数在对称区间 $[-l,l]$ 上 $f(x)\\cos\\frac{n\\pi x}{l}$ 是奇函数，故积分得 $a_n=0$（自然没有 $\\frac{a_0}{2}$ 常数项）；$f(x)\\sin\\frac{n\\pi x}{l}$ 是偶函数，积分翻倍变成 $\\frac{2}{l}\\int_0^l$。<br><strong>题干暗号</strong>：题目说「展开为正弦级数」$\\Rightarrow$ 脑子里立刻只算 $b_n$（系数带 <strong>2/l</strong>、积分区间 <strong>0 到 l</strong>）；题目说「展开为余弦级数」$\\Rightarrow$ 只算 $a_0$ 和 $a_n$（$a_0$ 不带 $n$，展开首项写 $\\frac{a_0}{2}$）。<br>端点 $x=0$ 与 $x=l$ 处和函数取值仍按狄利克雷定理（连续点取函数值，间断点取左右极限平均，端点取延拓后区间端点的左右极限平均）。</div>"
+  }
+]

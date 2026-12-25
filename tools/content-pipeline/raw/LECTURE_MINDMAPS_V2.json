@@ -1,0 +1,1492 @@
+{
+  "version": 2,
+  "note": "V4.0-rc.2 全新 7 讲结构化思维导图：默认只展开一级专题，二级及以下折叠为 +N；全部公式使用 $...$ LaTeX，构建期 KaTeX 严检并生成 AST。",
+  "lectures": [
+    {
+      "key": "lec1",
+      "title": "第1讲 极限",
+      "shortTitle": "极限",
+      "tag": "数一二三公共",
+      "scope": "all",
+      "bankTopic": "limit",
+      "desc": "函数极限与数列极限两大主线：定义性质、化简计算、存在性判据、连续性间断点与渐近线应用。",
+      "mapImage": null,
+      "sections": [],
+      "tree": {
+        "t": "极限：定义 · 计算 · 存在性 · 应用",
+        "c": [
+          {
+            "t": "函数极限",
+            "c": [
+              {
+                "t": "定义与性质",
+                "c": [
+                  {
+                    "t": "定义：$\\lim_{x\\to x_0} f(x)=A \\Leftrightarrow \\forall\\varepsilon>0,\\exists\\delta>0,\\ 0<|x-x_0|<\\delta \\Rightarrow |f(x)-A|<\\varepsilon$",
+                    "d": "ε-δ 语言重在理解本质，极限值与函数在 x₀ 处的取值无关"
+                  },
+                  {
+                    "t": "存在充要：$\\lim_{x\\to x_0} f(x)=A \\Leftrightarrow f(x_0^-)=f(x_0^+)=A$",
+                    "d": "分段函数、绝对值、e^{1/x}、arctan(1/x) 必分左右"
+                  },
+                  {
+                    "t": "三大性质：唯一性、局部有界性、局部保号性",
+                    "d": "A>0 ⇒ 去心邻域内 f(x)>0；保号性用于极值判别"
+                  },
+                  {
+                    "t": "脱帽法：$\\lim f(x)=A \\Rightarrow f(x)=A+\\alpha\\ (\\alpha\\to 0)$",
+                    "d": "已知极限求函数表达式或参数"
+                  }
+                ]
+              },
+              {
+                "t": "计算核心工具",
+                "c": [
+                  {
+                    "t": "等价无穷小替换（乘除可用、加减慎用）",
+                    "d": "$x\\sim\\sin x\\sim\\tan x\\sim\\ln(1+x)$，$1-\\cos x\\sim\\frac12x^2$，$(1+x)^\\alpha-1\\sim\\alpha x$，$a^x-1\\sim x\\ln a$"
+                  },
+                  {
+                    "t": "洛必达法则：$\\frac00$ 或 $\\frac{\\infty}{\\infty}$ 型求导定型",
+                    "d": "用前先化简、验条件；未给可导条件禁对抽象函数用洛必达"
+                  },
+                  {
+                    "t": "泰勒展开（皮亚诺余项）展到「相消同阶」",
+                    "d": "$\\sin x=x-\\frac{x^3}{6}+o(x^3)$，$\\cos x=1-\\frac{x^2}{2}+\\frac{x^4}{24}+o(x^4)$"
+                  },
+                  {
+                    "t": "幂指函数恒等变形：$u^v=e^{v\\ln u}$",
+                    "d": "$1^\\infty$ 型公式：$\\lim u^v=e^{\\lim v(u-1)}$"
+                  },
+                  {
+                    "t": "化简先行：提取非零因子、通分、有理化、倒代换 $t=1/x$",
+                    "d": "多项式比值抓大头（最高次幂系数比）"
+                  }
+                ],
+                "topic": "limit"
+              },
+              {
+                "t": "无穷小阶的比较",
+                "c": [
+                  {
+                    "t": "$\\lim\\frac{\\alpha}{\\beta}=0$ 高阶；$=c\\neq0$ 同阶；$=1$ 等价",
+                    "d": "确定阶数 k 与系数 c：泰勒展开或洛必达"
+                  }
+                ],
+                "topic": "limit"
+              },
+              {
+                "t": "连续性、间断点与渐近线",
+                "c": [
+                  {
+                    "t": "连续：$\\lim_{x\\to x_0}f(x)=f(x_0)$（左连续且右连续）",
+                    "d": "连续函数复合与四则运算保持连续"
+                  },
+                  {
+                    "t": "间断分类：可去 / 跳跃（第一类）；无穷 / 振荡（第二类）",
+                    "d": "左右极限都存在是第一类间断点"
+                  },
+                  {
+                    "t": "水平渐近线与垂直渐近线",
+                    "d": "水平 $y=\\lim_{x\\to\\infty}f(x)$；垂直 $x=x_0$（单侧趋于无穷）；斜 $k=\\lim\\frac{f(x)}{x},\\ b=\\lim[f(x)-kx]$"
+                  }
+                ],
+                "topic": "apply"
+              }
+            ],
+            "topic": "limit"
+          },
+          {
+            "t": "函数极限的存在性",
+            "c": [
+              {
+                "t": "夹逼准则：$g(x)\\le f(x)\\le h(x)$ 且两端极限同为 $A$",
+                "d": "常用于 n 项和放缩、无穷小乘有界"
+              },
+              {
+                "t": "无穷小 × 有界函数 = 无穷小",
+                "d": "典型应用：$\\lim_{x\\to0}x\\sin\\frac1x=0$"
+              }
+            ],
+            "topic": "limit"
+          },
+          {
+            "t": "数列极限",
+            "c": [
+              {
+                "t": "定义与子列性质：任意子列同敛于 a",
+                "d": "$\\lim x_n=a \\Leftrightarrow \\forall\\varepsilon>0,\\exists N,\\ n>N\\Rightarrow|x_n-a|<\\varepsilon$"
+              },
+              {
+                "t": "单调有界准则：单调递增有上界（递减有下界）⇒ 收敛",
+                "d": "递推数列先证有界再证单调，最后令极限为 A 解方程"
+              },
+              {
+                "t": "夹逼准则与定积分定义求 n 项和极限",
+                "d": "$\\lim_{n\\to\\infty}\\frac1n\\sum_{k=1}^n f(\\frac{k}{n})=\\int_0^1 f(x)\\,\\mathrm{d}x$"
+              },
+              {
+                "t": "海涅归结原则（函数与数列桥梁）",
+                "d": "用函数极限结论求数列极限（如 $x_n\\to0$ 等价无穷小替换）"
+              }
+            ],
+            "topic": "limit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "lec2",
+      "title": "第2讲 一元函数微分学",
+      "shortTitle": "一元微分学",
+      "tag": "数一二三公共",
+      "scope": "all",
+      "bankTopic": "deriv",
+      "desc": "导数定义与计算、微分中值定理与泰勒公式、单调极值凹凸拐点、渐近线与曲率经济应用。",
+      "mapImage": null,
+      "sections": [],
+      "tree": {
+        "t": "一元微分学：概念 · 计算 · 中值定理 · 应用",
+        "c": [
+          {
+            "t": "导数与微分概念",
+            "c": [
+              {
+                "t": "导数定义：$f'(x_0)=\\lim_{\\Delta x\\to0}\\frac{f(x_0+\\Delta x)-f(x_0)}{\\Delta x}$",
+                "d": "可导 ⇒ 连续，反之不真（如绝对值函数在原点）"
+              },
+              {
+                "t": "左右导数：可导 $\\Leftrightarrow f'_-(x_0)=f'_+(x_0)$",
+                "d": "分段点、含绝对值函数必分左右求导"
+              },
+              {
+                "t": "微分定义：$\\Delta y=A\\Delta x+o(\\Delta x)$，$\\mathrm{d}y=f'(x)\\,\\mathrm{d}x$",
+                "d": "一元函数可微 ⇔ 可导"
+              }
+            ],
+            "topic": "deriv"
+          },
+          {
+            "t": "导数计算体系",
+            "c": [
+              {
+                "t": "四则与复合：链式法则 $\\frac{\\mathrm{d}y}{\\mathrm{d}x}=f'(u)u'(x)$",
+                "d": "熟记基本初等函数求导表"
+              },
+              {
+                "t": "隐函数求导：两边同时对 x 求导或公式 $-\\frac{F_x}{F_y}$",
+                "d": "二阶隐函数注意代入一阶导结果"
+              },
+              {
+                "t": "反函数求导：$\\frac{\\mathrm{d}x}{\\mathrm{d}y}=\\frac{1}{\\mathrm{d}y/\\mathrm{d}x}$",
+                "d": "二阶导：$\\frac{\\mathrm{d}^2x}{\\mathrm{d}y^2}=-\\frac{y''}{(y')^3}$"
+              },
+              {
+                "t": "参数方程（数一二）：$\\frac{\\mathrm{d}y}{\\mathrm{d}x}=\\frac{y'(t)}{x'(t)}$",
+                "d": "二阶导再对 t 求导后除以 x′(t)",
+                "scope": "math12"
+              },
+              {
+                "t": "幂指与连乘：$y=u^v=e^{v\\ln u}$ 或取对数求导法",
+                "d": "多因子乘除开方先取对数拆和差"
+              },
+              {
+                "t": "高阶导数：莱布尼茨 $(uv)^{(n)}=\\sum_{k=0}^n \\binom{n}{k}u^{(k)}v^{(n-k)}$",
+                "d": "配合泰勒展开系数与归纳法"
+              }
+            ],
+            "topic": "deriv"
+          },
+          {
+            "t": "中值定理与泰勒公式",
+            "c": [
+              {
+                "t": "罗尔定理：闭连续开可导且端点值相等 ⇒ 导数有零点",
+                "d": "证明 ξ 方程根、构造辅助函数（原函数法）"
+              },
+              {
+                "t": "拉格朗日中值定理：$f(b)-f(a)=f'(\\xi)(b-a)$",
+                "d": "证明不等式、估值、同型函数差"
+              },
+              {
+                "t": "柯西中值定理：两函数增量之比等于导数之比",
+                "d": "$\\frac{f(b)-f(a)}{g(b)-g(a)}=\\frac{f'(\\xi)}{g'(\\xi)}$"
+              },
+              {
+                "t": "泰勒定理：拉格朗日余项用于证明，皮亚诺余项用于求极限",
+                "d": "五大麦克劳林展开式：指数、正余弦、对数、幂函数"
+              }
+            ],
+            "topic": "deriv"
+          },
+          {
+            "t": "导数应用与证明题",
+            "c": [
+              {
+                "t": "单调性：$f'(x)>0$ ⇒ 严格递增；驻点 $f'(x)=0$",
+                "d": "单调区间用驻点与不可导点划分"
+              },
+              {
+                "t": "极值判别：第一充分（两侧导数变号）与第二充分（二阶导正负）",
+                "d": "$f'(x_0)=0,\\ f''(x_0)>0$ 取极小值；最值比较端点与极值"
+              },
+              {
+                "t": "凹凸与拐点：$f''(x)$ 符号定凹凸，拐点处二阶导变号",
+                "d": "拐点写成坐标 $(x_0,f(x_0))$ 而非单独横坐标"
+              },
+              {
+                "t": "曲率（数一二）：$K=\\frac{|y''|}{(1+y'^2)^{3/2}},\\ R=\\frac1K$",
+                "scope": "math12",
+                "topic": "apply"
+              },
+              {
+                "t": "不等式证明与方程根的个数：单调性 + 零点定理 + 罗尔推论",
+                "d": "导函数零点个数控制原函数零点上限"
+              }
+            ],
+            "topic": "apply"
+          }
+        ]
+      }
+    },
+    {
+      "key": "lec3",
+      "title": "第3讲 一元函数积分学",
+      "shortTitle": "一元积分学",
+      "tag": "数一二三公共",
+      "scope": "all",
+      "bankTopic": "integral",
+      "desc": "原函数与积分概念、四大积分计算法、变限积分求导、反常积分判敛、面积体积与物理经济应用。",
+      "mapImage": null,
+      "sections": [],
+      "tree": {
+        "t": "一元积分学：概念 · 计算 · 应用 · 证明",
+        "c": [
+          {
+            "t": "原函数与定积分概念",
+            "c": [
+              {
+                "t": "原函数存在定理：连续 ⇒ 有原函数；含第一类间断点则无原函数",
+                "d": "可积 ≠ 有原函数（含跳跃间断点的有界函数可积）"
+              },
+              {
+                "t": "定积分定义求极限：$\\int_0^1 f(x)\\,\\mathrm{d}x=\\lim_{n\\to\\infty}\\frac1n\\sum_{k=1}^n f(\\frac{k}{n})$",
+                "d": "三步法：提因子 1/n、凑 k/n、改 ∑ 为 ∫"
+              },
+              {
+                "t": "几何意义：曲边梯形面积的代数和与对称奇偶简化",
+                "d": "对称区间奇函数积分为 0，偶函数等于半区间两倍"
+              },
+              {
+                "t": "积分中值定理：$\\int_a^b f(x)\\,\\mathrm{d}x=f(\\xi)(b-a)$",
+                "d": "闭区间介值定理证明；开区间形式可用拉格朗日或柯西证"
+              }
+            ],
+            "topic": "integral"
+          },
+          {
+            "t": "不定积分计算方法",
+            "c": [
+              {
+                "t": "第一类换元（凑微分法）",
+                "d": "捕捉内层函数导数凑入微分号"
+              },
+              {
+                "t": "第二类换元（三角代换 / 根式代换 / 倒代换）",
+                "d": "三种根式分别对应正弦、正切、正割三角换元"
+              },
+              {
+                "t": "分部积分：$\\int u\\,\\mathrm{d}v=uv-\\int v\\,\\mathrm{d}u$",
+                "d": "选 u 口诀：反对幂指三（前优先作 u）"
+              },
+              {
+                "t": "有理函数积分：部分分式分解",
+                "d": "假分式先做多项式除法化为整式加真分式"
+              }
+            ],
+            "topic": "integral"
+          },
+          {
+            "t": "定积分计算与变限积分",
+            "c": [
+              {
+                "t": "牛顿-莱布尼茨公式：$\\int_a^b f(x)\\,\\mathrm{d}x=F(b)-F(a)$",
+                "d": "注意换元后被积函数换回原变量才能代上下限（或直接用新变量限）"
+              },
+              {
+                "t": "定积分换元三替换：换函数、换限、换微元",
+                "d": "换元必换限！新上下限由换元函数对应值确定"
+              },
+              {
+                "t": "华里士公式与区间再现公式",
+                "d": "区间再现：$\\int_0^a f(x)\\,\\mathrm{d}x=\\int_0^a f(a-x)\\,\\mathrm{d}x$；华里士用于 0 到 π/2 正余弦幂次"
+              },
+              {
+                "t": "变限积分求导：$\\frac{\\mathrm{d}}{\\mathrm{d}x}\\int_{\\varphi_1(x)}^{\\varphi_2(x)} f(t)\\,\\mathrm{d}t=f[\\varphi_2]\\varphi_2'-f[\\varphi_1]\\varphi_1'$",
+                "d": "被积函数含 x 时先换元或拆项把 x 移出积分号"
+              }
+            ],
+            "topic": "integral"
+          },
+          {
+            "t": "反常积分判敛与计算",
+            "c": [
+              {
+                "t": "无穷区间积分：$\\int_1^{+\\infty}\\frac{\\mathrm{d}x}{x^p}$ 当 $p>1$ 收敛",
+                "d": "同时含无穷限和瑕点时先拆成两个独立积分"
+              },
+              {
+                "t": "无界函数积分：$\\int_0^1\\frac{\\mathrm{d}x}{x^p}$ 当 $p<1$ 收敛",
+                "d": "找瑕点并单独取极限"
+              }
+            ],
+            "topic": "integral"
+          },
+          {
+            "t": "定积分应用与证明",
+            "c": [
+              {
+                "t": "平面图形面积：直角坐标定积分与极坐标扇形面积 $S=\\frac12\\int r^2\\,\\mathrm{d}\\theta$",
+                "d": "先求交点画草图分清上下左右边界"
+              },
+              {
+                "t": "旋转体体积：圆盘法 $\\pi\\int y^2\\,\\mathrm{d}x$ 与柱壳法 $2\\pi\\int x\\cdot y\\,\\mathrm{d}x$",
+                "d": "绕 y 轴旋转用柱壳法常免解反函数"
+              },
+              {
+                "t": "弧长与旋转侧面积（数一二）：$s=\\int\\sqrt{1+y'^2}\\,\\mathrm{d}x$",
+                "scope": "math12",
+                "topic": "apply"
+              },
+              {
+                "t": "物理应用（数一二）与经济应用（数三）",
+                "d": "微元法：变力做功、水压力、平均值、边际与弹性",
+                "scope": "all",
+                "topic": "apply"
+              },
+              {
+                "t": "积分等式与不等式证明：换元对称、分部积分、积分中值与单调性",
+                "topic": "integral"
+              }
+            ],
+            "topic": "apply"
+          }
+        ]
+      }
+    },
+    {
+      "key": "lec4",
+      "title": "第4讲 多元函数微分学",
+      "shortTitle": "多元微分学",
+      "tag": "数一二三公共",
+      "scope": "all",
+      "bankTopic": "mdiff",
+      "desc": "极限与连续性、偏导数与全微分（修正旧版层级错位）、链式法则与隐函数求导、无条件与条件极值。",
+      "mapImage": null,
+      "sections": [],
+      "tree": {
+        "t": "多元微分学：概念关系 · 偏导计算 · 极值应用",
+        "c": [
+          {
+            "t": "二元极限与连续",
+            "c": [
+              {
+                "t": "二重极限存在要求任意路径趋近极限值相同",
+                "d": "证极限不存在：沿 y=kx 或特殊曲线极限值不同"
+              },
+              {
+                "t": "连续与偏导存在互不蕴含",
+                "d": "如 $z=\\sqrt{x^2+y^2}$ 在原点连续但偏导数不存在"
+              },
+              {
+                "t": "概念强弱链：偏导连续 ⇒ 可微 ⇒ 连续且偏导存在",
+                "d": "偏导存在推不出连续，连续也推不出偏导存在"
+              }
+            ],
+            "topic": "mdiff"
+          },
+          {
+            "t": "偏导数与全微分",
+            "c": [
+              {
+                "t": "偏导数定义：对 x 求导时把其余变量固定为常数",
+                "d": "$f_x(x_0,y_0)=\\lim_{\\Delta x\\to0}\\frac{f(x_0+\\Delta x,y_0)-f(x_0,y_0)}{\\Delta x}$"
+              },
+              {
+                "t": "全微分定义：$\\Delta z=f_x\\Delta x+f_y\\Delta y+o(\\rho)$",
+                "d": "可微性极限判据：$\\lim_{\\rho\\to0}\\frac{\\Delta z-f_x\\Delta x-f_y\\Delta y}{\\rho}=0$，其中 $\\rho=\\sqrt{\\Delta x^2+\\Delta y^2}$"
+              },
+              {
+                "t": "偏导数连续：二重极限 $\\lim_{(x,y)\\to(x_0,y_0)}f_x(x,y)=f_x(x_0,y_0)$",
+                "d": "按定义求偏导函数再算极限验证"
+              },
+              {
+                "t": "混合偏导相等条件：$f_{xy}$ 与 $f_{yx}$ 均连续则相等",
+                "d": "抽象函数题常默认二阶连续偏导"
+              }
+            ],
+            "topic": "mdiff"
+          },
+          {
+            "t": "多元复合与隐函数求导",
+            "c": [
+              {
+                "t": "链式法则（树图同枝相乘、异枝相加）",
+                "d": "若 $z=f(u,v),u=u(x,y),v=v(x,y)$，则 $z_x=z_u u_x+z_v v_x$"
+              },
+              {
+                "t": "抽象复合二阶偏导：$f_u,f_v$ 保持原复合结构",
+                "d": "对 $f_u$ 再求导时仍要写出两条链"
+              },
+              {
+                "t": "单方程隐函数：$F(x,y,z)=0 \\Rightarrow z_x=-\\frac{F_x}{F_z}$",
+                "d": "用公式时 $F_x$ 把 x,y,z 看作三个独立变量"
+              },
+              {
+                "t": "方程组隐函数（数一二）：全微分法与克莱姆法则",
+                "scope": "math12",
+                "topic": "mdiff"
+              }
+            ],
+            "topic": "mdiff"
+          },
+          {
+            "t": "多元函数极值与最值",
+            "c": [
+              {
+                "t": "必要条件：偏导存在的极值点必为驻点（偏导不存在点也可能是极值点）",
+                "d": "驻点不一定是极值点（如鞍点）"
+              },
+              {
+                "t": "二元无条件极值：记 $A=f_{xx},B=f_{xy},C=f_{yy}$",
+                "d": "$AC-B^2>0$ 且 $A>0$ 极小、$A<0$ 极大；$AC-B^2<0$ 非极值；$AC-B^2=0$ 判别失效另找方法"
+              },
+              {
+                "t": "拉格朗日乘数法：$L=f(x,y,z)+\\lambda\\varphi(x,y,z)$",
+                "d": "解偏导方程组得候选点，代入比较函数值"
+              },
+              {
+                "t": "闭区域最值：内部极值候选点与边界条件极值候选点一并比较",
+                "d": "闭区域连续函数最值必存在"
+              }
+            ],
+            "topic": "mdiff"
+          },
+          {
+            "t": "多元微分几何应用（仅数一）",
+            "c": [
+              {
+                "t": "曲面切平面与法线：法向量 $\\boldsymbol{n}=(F_x,F_y,F_z)$",
+                "d": "显式曲面 $z=f(x,y)$ 法向量取 $(f_x,f_y,-1)$"
+              },
+              {
+                "t": "曲线切线与法平面：切向量 $\\boldsymbol{\\tau}=(x'(t),y'(t),z'(t))$",
+                "d": "方程组曲线切向量用两曲面法向量叉积求"
+              }
+            ],
+            "topic": "vector",
+            "scope": "math1"
+          }
+        ]
+      }
+    },
+    {
+      "key": "lec5",
+      "title": "第5讲 多元函数积分学",
+      "shortTitle": "多元积分学",
+      "tag": "数一为主（含公共换元）",
+      "scope": "all",
+      "bankTopic": "mint",
+      "desc": "基于新资源重构：空间解析几何预备、二重积分、三重积分、第一型与第二型线面积分、三大公式与场论初步。已关联 23 张公式精卡。",
+      "mapImage": "media/lectures/maps-ref/lec5-full.webp",
+      "sections": [
+        {
+          "key": "l5-changevar",
+          "lecture": 5,
+          "title": "积分换元法与雅可比行列式",
+          "scope": "all",
+          "cards": [
+            {
+              "id": "l5-changevar-1d",
+              "title": "换元法（1）：一元定积分换元三替换",
+              "src": "media/lectures/cards/l5-changevar-1d.webp",
+              "scope": "all",
+              "order": 1
+            },
+            {
+              "id": "l5-changevar-2d",
+              "title": "换元法（2）：二重积分一般换元公式",
+              "src": "media/lectures/cards/l5-changevar-2d.webp",
+              "scope": "all",
+              "order": 2
+            },
+            {
+              "id": "l5-changevar-polar",
+              "title": "换元法（3）：二重积分极坐标变换的雅可比推导",
+              "src": "media/lectures/cards/l5-changevar-polar.webp",
+              "scope": "all",
+              "order": 3
+            },
+            {
+              "id": "l5-changevar-3d",
+              "title": "换元法（4）：三重积分一般换元公式",
+              "src": "media/lectures/cards/l5-changevar-3d.webp",
+              "scope": "math1",
+              "order": 4
+            },
+            {
+              "id": "l5-changevar-cyl",
+              "title": "换元法（5）：三重积分柱面坐标变换与雅可比",
+              "src": "media/lectures/cards/l5-changevar-cyl.webp",
+              "scope": "math1",
+              "order": 5
+            },
+            {
+              "id": "l5-changevar-sph",
+              "title": "换元法（6）：三重积分球面坐标变换与雅可比",
+              "src": "media/lectures/cards/l5-changevar-sph.webp",
+              "scope": "math1",
+              "order": 6
+            }
+          ],
+          "bankTopic": "mint"
+        },
+        {
+          "key": "l5-type1",
+          "lecture": 5,
+          "title": "第一型曲线与曲面积分",
+          "scope": "math1",
+          "cards": [
+            {
+              "id": "l5-type1-line",
+              "title": "第一型曲线积分：一投二代三计算（化为定积分）",
+              "src": "media/lectures/cards/l5-type1-line.webp",
+              "scope": "math1",
+              "order": 1
+            },
+            {
+              "id": "l5-type1-surf",
+              "title": "第一型曲面积分：一投二代三计算（化为二重积分）",
+              "src": "media/lectures/cards/l5-type1-surf.webp",
+              "scope": "math1",
+              "order": 2
+            }
+          ],
+          "bankTopic": "mint"
+        },
+        {
+          "key": "l5-type2-line",
+          "lecture": 5,
+          "title": "第二型曲线积分 · 格林公式与路径无关",
+          "scope": "math1",
+          "cards": [
+            {
+              "id": "l5-type2-line-overview",
+              "title": "第二型曲线积分：概念（做功）与计算总览",
+              "src": "media/lectures/cards/l5-type2-line-overview.webp",
+              "scope": "math1",
+              "order": 1
+            },
+            {
+              "id": "l5-type2-line-basic",
+              "title": "第二型曲线积分：基本方法（一投二代三计算）",
+              "src": "media/lectures/cards/l5-type2-line-basic.webp",
+              "scope": "math1",
+              "order": 2
+            },
+            {
+              "id": "l5-green-formula",
+              "title": "格林公式：使用条件、公式与补线法",
+              "src": "media/lectures/cards/l5-green-formula.webp",
+              "scope": "math1",
+              "order": 3
+            },
+            {
+              "id": "l5-path-indep-equiv",
+              "title": "积分与路径无关（1）：单连通域内六命题等价",
+              "src": "media/lectures/cards/l5-path-indep-equiv.webp",
+              "scope": "math1",
+              "order": 4
+            },
+            {
+              "id": "l5-path-indep-integral",
+              "title": "积分与路径无关（2）：用可变终点曲线积分求 u(x,y)",
+              "src": "media/lectures/cards/l5-path-indep-integral.webp",
+              "scope": "math1",
+              "order": 5
+            },
+            {
+              "id": "l5-path-indep-exact",
+              "title": "积分与路径无关（3）：两条折线公式与凑微分法",
+              "src": "media/lectures/cards/l5-path-indep-exact.webp",
+              "scope": "math1",
+              "order": 6
+            },
+            {
+              "id": "l5-stokes-formula",
+              "title": "空间第二型曲线积分：斯托克斯公式",
+              "src": "media/lectures/cards/l5-stokes-formula.webp",
+              "scope": "math1",
+              "order": 7
+            }
+          ],
+          "bankTopic": "mint"
+        },
+        {
+          "key": "l5-type2-surf",
+          "lecture": 5,
+          "title": "第二型曲面积分与两类积分关系",
+          "scope": "math1",
+          "cards": [
+            {
+              "id": "l5-type2-surf-convert",
+              "title": "第二型曲面积分：转换投影法（三合一投影）",
+              "src": "media/lectures/cards/l5-type2-surf-convert.webp",
+              "scope": "math1",
+              "order": 1
+            },
+            {
+              "id": "l5-gauss-formula",
+              "title": "第二型曲面积分：高斯公式与散度法",
+              "src": "media/lectures/cards/l5-gauss-formula.webp",
+              "scope": "math1",
+              "order": 2
+            },
+            {
+              "id": "l5-two-type-line-rel",
+              "title": "两类曲线积分的关系（切向量法）",
+              "src": "media/lectures/cards/l5-two-type-line-rel.webp",
+              "scope": "math1",
+              "order": 3
+            },
+            {
+              "id": "l5-two-type-surf-rel",
+              "title": "两类曲面积分的关系（法向量法）",
+              "src": "media/lectures/cards/l5-two-type-surf-rel.webp",
+              "scope": "math1",
+              "order": 4
+            }
+          ],
+          "bankTopic": "mint"
+        },
+        {
+          "key": "l5-field",
+          "lecture": 5,
+          "title": "场论初步 · 方向导数与梯度散度旋度",
+          "scope": "math1",
+          "cards": [
+            {
+              "id": "l5-dir-derivative-def",
+              "title": "方向导数（1）：极限定义与方向余弦",
+              "src": "media/lectures/cards/l5-dir-derivative-def.webp",
+              "scope": "math1",
+              "order": 1
+            },
+            {
+              "id": "l5-dir-derivative-calc",
+              "title": "方向导数（2）：可微条件下的计算公式",
+              "src": "media/lectures/cards/l5-dir-derivative-calc.webp",
+              "scope": "math1",
+              "order": 2
+            },
+            {
+              "id": "l5-gradient",
+              "title": "梯度及其与方向导数的关系",
+              "src": "media/lectures/cards/l5-gradient.webp",
+              "scope": "math1",
+              "order": 3
+            },
+            {
+              "id": "l5-divergence",
+              "title": "散度 div A 的定义与物理意义",
+              "src": "media/lectures/cards/l5-divergence.webp",
+              "scope": "math1",
+              "order": 4
+            },
+            {
+              "id": "l5-curl",
+              "title": "旋度 rot A 的行列式公式与物理意义",
+              "src": "media/lectures/cards/l5-curl.webp",
+              "scope": "math1",
+              "order": 5
+            },
+            {
+              "id": "l5-grad-div-rot-relations",
+              "title": "梯度、散度、旋度的三大复合恒等式",
+              "src": "media/lectures/cards/l5-grad-div-rot-relations.webp",
+              "scope": "math1",
+              "order": 6
+            }
+          ],
+          "bankTopic": "vector"
+        }
+      ],
+      "tree": {
+        "t": "多元函数积分学：重积分 · 线面积分 · 场论",
+        "c": [
+          {
+            "t": "预备知识与空间解析几何",
+            "c": [
+              {
+                "t": "向量运算与位置关系：数量积判垂直、向量积判平行、混合积判共面",
+                "d": "方向余弦平方和为 1；点积为 0 两向量垂直"
+              },
+              {
+                "t": "平面点法式与直线对称式方程、夹角与距离",
+                "d": "两平面夹角取法向量锐夹角"
+              },
+              {
+                "t": "曲面切平面与法线、曲线切线与法平面",
+                "d": "隐式曲面法向量 $(F_x,F_y,F_z)$，参数曲线切向量 $(x',y',z')$"
+              },
+              {
+                "t": "旋转曲面与空间曲线投影柱面",
+                "d": "绕哪个轴旋转哪个坐标不变；消去 z 得向 xOy 面投影柱面"
+              }
+            ],
+            "topic": "vector",
+            "scope": "math1"
+          },
+          {
+            "t": "二重积分（数一二三公共核心）",
+            "c": [
+              {
+                "t": "性质与对称性：普通对称性（奇偶清零）与轮换对称性",
+                "d": "区域关于 y 轴对称、被积函数关于 x 为奇函数 ⇒ 积分为 0",
+                "scope": "all",
+                "topic": "mint"
+              },
+              {
+                "t": "直角坐标：X 型先 y 后 x，Y 型先 x 后 y",
+                "d": "后积变量限为常数，先积变量限可为后积变量的函数",
+                "scope": "all",
+                "topic": "mint"
+              },
+              {
+                "t": "极坐标：$x=r\\cos\\theta,\\ y=r\\sin\\theta,\\ \\mathrm{d}\\sigma=r\\,\\mathrm{d}r\\mathrm{d}\\theta$",
+                "d": "圆域/环域/扇域与含 x²+y² 被积函数首选极坐标",
+                "scope": "all",
+                "topic": "mint"
+              },
+              {
+                "t": "二重一般换元与极坐标雅可比推导（3 张精卡，数一二三通用）",
+                "cards": [
+                  "l5-changevar-1d",
+                  "l5-changevar-2d",
+                  "l5-changevar-polar"
+                ],
+                "scope": "all",
+                "topic": "mint"
+              },
+              {
+                "t": "交换积分次序与应用（面积、质量、质心、转动惯量）",
+                "scope": "all",
+                "topic": "mint"
+              }
+            ],
+            "topic": "mint",
+            "scope": "all"
+          },
+          {
+            "t": "三重积分（仅数一）",
+            "c": [
+              {
+                "t": "直角坐标：先一后二（投影穿线）与先二后一（截面法）",
+                "d": "被积函数只含 z 的旋转体优先截面法"
+              },
+              {
+                "t": "柱面坐标：雅可比行列式为 $r$",
+                "cards": [
+                  "l5-changevar-cyl"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "球面坐标：雅可比行列式为 $r^2\\sin\\varphi$（注意 φ 为与正 z 轴夹角）",
+                "cards": [
+                  "l5-changevar-sph"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "三重一般换元法与可换元两条件",
+                "cards": [
+                  "l5-changevar-3d"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              }
+            ],
+            "topic": "mint",
+            "scope": "math1"
+          },
+          {
+            "t": "第一型曲线与曲面积分（对弧长 / 对面积）",
+            "c": [
+              {
+                "t": "第一型曲线积分：一投二代三计算与 ds 三种形式",
+                "cards": [
+                  "l5-type1-line"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "第一型曲面积分：$\\mathrm{d}S=\\sqrt{1+z_x^2+z_y^2}\\,\\mathrm{d}x\\mathrm{d}y$",
+                "cards": [
+                  "l5-type1-surf"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "共性性质：无方向、下限小上限大、可用对称性简化",
+                "scope": "math1",
+                "topic": "mint"
+              }
+            ],
+            "topic": "mint",
+            "scope": "math1"
+          },
+          {
+            "t": "第二型曲线积分（做功）：格林公式与路径无关",
+            "c": [
+              {
+                "t": "概念与基本方法：参数直算，起点参数作下限",
+                "cards": [
+                  "l5-type2-line-overview",
+                  "l5-type2-line-basic"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "格林公式：正向左手定则、负向反号、补线法",
+                "cards": [
+                  "l5-green-formula"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "积分与路径无关：六命题等价与单连通域条件",
+                "cards": [
+                  "l5-path-indep-equiv"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "求 u(x,y)：两条折线公式与凑微分终点减起点",
+                "cards": [
+                  "l5-path-indep-integral",
+                  "l5-path-indep-exact"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "空间第二型曲线积分：直算、斯托克斯公式（右手系）",
+                "cards": [
+                  "l5-stokes-formula"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "两类曲线积分关系：单位切向量方向余弦",
+                "cards": [
+                  "l5-two-type-line-rel"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              }
+            ],
+            "topic": "mint",
+            "scope": "math1"
+          },
+          {
+            "t": "第二型曲面积分（通量）：转换投影与高斯公式",
+            "c": [
+              {
+                "t": "概念与投影正负：侧与法向量锐钝角决定正负",
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "转换投影法（三合一投影）：$(-z_x,-z_y,1)$ 乘积分向量",
+                "cards": [
+                  "l5-type2-surf-convert"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "高斯公式：外侧散度三重积分；补面法与奇点挖洞法",
+                "cards": [
+                  "l5-gauss-formula"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              },
+              {
+                "t": "两类曲面积分关系：单位法向量方向余弦",
+                "cards": [
+                  "l5-two-type-surf-rel"
+                ],
+                "scope": "math1",
+                "topic": "mint"
+              }
+            ],
+            "topic": "mint",
+            "scope": "math1"
+          },
+          {
+            "t": "场论初步（方向导数 · 梯度 · 散度 · 旋度）",
+            "c": [
+              {
+                "t": "方向导数（极限定义与可微公式）与梯度（最大增长方向）",
+                "cards": [
+                  "l5-dir-derivative-def",
+                  "l5-dir-derivative-calc",
+                  "l5-gradient"
+                ],
+                "scope": "math1",
+                "topic": "vector"
+              },
+              {
+                "t": "散度 $\\operatorname{div}\\boldsymbol{A}$ 与旋度 $\\operatorname{rot}\\boldsymbol{A}$（勿把散度写成除号）",
+                "cards": [
+                  "l5-divergence",
+                  "l5-curl"
+                ],
+                "scope": "math1",
+                "topic": "vector"
+              },
+              {
+                "t": "三大复合恒等式：$\\operatorname{rot}(\\operatorname{grad}u)=\\mathbf{0}$ 等",
+                "cards": [
+                  "l5-grad-div-rot-relations"
+                ],
+                "scope": "math1",
+                "topic": "vector"
+              }
+            ],
+            "topic": "vector",
+            "scope": "math1"
+          }
+        ]
+      }
+    },
+    {
+      "key": "lec6",
+      "title": "第6讲 微分方程",
+      "shortTitle": "微分方程",
+      "tag": "数一二三为主（含专考）",
+      "scope": "all",
+      "bankTopic": "ode",
+      "desc": "基于新资源重构：一阶方程、二阶可降阶、高阶常系数线性方程（齐次/特解/n 阶）、换元技巧、几何与变化率建模、数三差分方程。已关联 7 张公式精卡。",
+      "mapImage": "media/lectures/maps-ref/lec6-full.webp",
+      "sections": [
+        {
+          "key": "l6-linear",
+          "lecture": 6,
+          "title": "线性微分方程 · 通解与特解公式",
+          "scope": "all",
+          "cards": [
+            {
+              "id": "l6-first-order-linear",
+              "title": "一阶线性微分方程通解公式与积分因子推导",
+              "src": "media/lectures/cards/l6-first-order-linear.webp",
+              "scope": "all",
+              "order": 1
+            },
+            {
+              "id": "l6-sec-homogeneous",
+              "title": "二阶常系数齐次线性方程的三种通解形式",
+              "src": "media/lectures/cards/l6-sec-homogeneous.webp",
+              "scope": "all",
+              "order": 2
+            },
+            {
+              "id": "l6-sec-particular",
+              "title": "二阶常系数非齐次线性方程的特解设定",
+              "src": "media/lectures/cards/l6-sec-particular.webp",
+              "scope": "all",
+              "order": 3
+            },
+            {
+              "id": "l6-nth-homogeneous",
+              "title": "n 阶常系数齐次线性方程（n ≥ 3）的通解结构",
+              "src": "media/lectures/cards/l6-nth-homogeneous.webp",
+              "scope": "all",
+              "order": 4
+            }
+          ],
+          "bankTopic": "ode"
+        },
+        {
+          "key": "l6-diff",
+          "lecture": 6,
+          "title": "差分方程 [仅数三]",
+          "scope": "math3",
+          "cards": [
+            {
+              "id": "l6-diff-equations",
+              "title": "差分方程：齐次通解、解的结构与特解设定表",
+              "src": "media/lectures/cards/l6-diff-equations.webp",
+              "scope": "math3",
+              "order": 1
+            }
+          ],
+          "bankTopic": "ode"
+        },
+        {
+          "key": "l6-geo",
+          "lecture": 6,
+          "title": "几何应用建微分方程",
+          "scope": "all",
+          "cards": [
+            {
+              "id": "l6-geo-apply-1",
+              "title": "用几何应用建微分方程（1）：切线、截距、面积、体积与平均值",
+              "src": "media/lectures/cards/l6-geo-apply-1.webp",
+              "scope": "all",
+              "order": 1
+            },
+            {
+              "id": "l6-geo-apply-2",
+              "title": "用几何应用建微分方程（2）：弧长、侧面积、曲率与形心",
+              "src": "media/lectures/cards/l6-geo-apply-2.webp",
+              "scope": "math12",
+              "order": 2
+            }
+          ],
+          "bankTopic": "ode"
+        }
+      ],
+      "tree": {
+        "t": "微分方程：识别类型 · 套型求解 · 应用建模",
+        "c": [
+          {
+            "t": "一阶微分方程",
+            "c": [
+              {
+                "t": "可分离变量：$y'=f(x)g(y)$ 分离变量后两边积分",
+                "d": "复合内层型 $y'=f(ax+b)$ 或 $f(ax^2+bx+c)$ 先整体换元"
+              },
+              {
+                "t": "齐次方程：$y'=f(\\frac{y}{x})$ 令 $u=\\frac{y}{x}$",
+                "d": "也可令 $u=\\frac{x}{y}$ 视 x 为因变量"
+              },
+              {
+                "t": "一阶线性方程：$y'+p(x)y=q(x)$ 公式法与积分因子",
+                "cards": [
+                  "l6-first-order-linear"
+                ],
+                "scope": "all",
+                "topic": "ode"
+              },
+              {
+                "t": "伯努利方程（仅数一）：$y'+p(x)y=q(x)y^n$",
+                "d": "令 $z=y^{1-n}$ 化为一阶线性方程",
+                "scope": "math1",
+                "topic": "ode"
+              }
+            ],
+            "topic": "ode"
+          },
+          {
+            "t": "可降阶的高阶方程（数一二）",
+            "c": [
+              {
+                "t": "缺 y 型：$y''=f(x,y')$ 令 $y'=p(x)$",
+                "d": "直接降为一阶关于 p 的方程"
+              },
+              {
+                "t": "缺 x 型：$y''=f(y,y')$ 令 $y'=p(y)$，$y''=p\\frac{\\mathrm{d}p}{\\mathrm{d}y}$",
+                "d": "链条法则引入因变量 p(y)"
+              }
+            ],
+            "topic": "ode",
+            "scope": "math12"
+          },
+          {
+            "t": "线性微分方程（常系数核心）",
+            "c": [
+              {
+                "t": "二阶常系数齐次：特征根三种情形（不等实根 / 重根 / 共轭复根）",
+                "cards": [
+                  "l6-sec-homogeneous"
+                ],
+                "scope": "all",
+                "topic": "ode"
+              },
+              {
+                "t": "二阶非齐次特解设定：多项式×指数型与三角函数型（共振乘 x 或 x²）",
+                "cards": [
+                  "l6-sec-particular"
+                ],
+                "scope": "all",
+                "topic": "ode"
+              },
+              {
+                "t": "n 阶常系数齐次（n≥3）通解结构",
+                "cards": [
+                  "l6-nth-homogeneous"
+                ],
+                "scope": "all",
+                "topic": "ode"
+              },
+              {
+                "t": "解的结构与叠加原理：齐次通解 + 特解；非齐次拆分叠加",
+                "d": "非齐次两解之差是对应齐次方程的解"
+              },
+              {
+                "t": "欧拉方程（仅数一）：$x^2y''+pxy'+qy=f(x)$ 令 $x=e^t$",
+                "scope": "math1",
+                "topic": "ode"
+              }
+            ],
+            "topic": "ode"
+          },
+          {
+            "t": "换元法（非标准方程化标准型）",
+            "c": [
+              {
+                "t": "自变量换元与因变量换元",
+                "d": "针对根式、复杂内层函数或提示性变换"
+              },
+              {
+                "t": "求导公式逆用：$e^u$ 链式、乘积求导 $(uv)'$、商的求导 $(u/v)'$",
+                "d": "把方程左边凑成某个整体表达式的导数"
+              },
+              {
+                "t": "x, y 地位互换：改求 $\\frac{\\mathrm{d}x}{\\mathrm{d}y}$",
+                "d": "遇到分母复杂含 dy 因子时化为 x(y) 的线性方程"
+              }
+            ],
+            "topic": "ode"
+          },
+          {
+            "t": "差分方程（仅数三）",
+            "c": [
+              {
+                "t": "齐次差分通解 $C(-a)^t$、非齐次结构与特解设定表",
+                "cards": [
+                  "l6-diff-equations"
+                ],
+                "scope": "math3",
+                "topic": "ode"
+              }
+            ],
+            "topic": "ode",
+            "scope": "math3"
+          },
+          {
+            "t": "应用建模",
+            "c": [
+              {
+                "t": "用极限或导数定义建方程",
+                "d": "出现差商、增量或变限积分等式时求导转化，补初值条件"
+              },
+              {
+                "t": "几何应用：切线斜率、截距、面积、体积与平均值",
+                "cards": [
+                  "l6-geo-apply-1"
+                ],
+                "scope": "all",
+                "topic": "ode"
+              },
+              {
+                "t": "几何应用进阶（数一二）：弧长、侧面积、曲率与形心",
+                "cards": [
+                  "l6-geo-apply-2"
+                ],
+                "scope": "math12",
+                "topic": "ode"
+              },
+              {
+                "t": "变化率建模：冷却定律、元素衰减、人口增长、追踪、牛顿第二定律、经济问题",
+                "d": "「变化率与某量成正比」即 $\\frac{\\mathrm{d}y}{\\mathrm{d}t}=ky$"
+              }
+            ],
+            "topic": "ode"
+          }
+        ]
+      }
+    },
+    {
+      "key": "lec7",
+      "title": "第7讲 无穷级数",
+      "shortTitle": "无穷级数",
+      "tag": "数一/数三（傅里叶仅数一）",
+      "scope": "all",
+      "bankTopic": "series",
+      "desc": "基于新资源重构：数项级数定义与 16 条核心结论、四大判敛尺度、幂级数收敛域（具体/抽象型）、展开求和与傅里叶级数。已关联 10 张公式精卡。",
+      "mapImage": "media/lectures/maps-ref/lec7-full.webp",
+      "sections": [
+        {
+          "key": "l7-num",
+          "lecture": 7,
+          "title": "数项级数 · 判敛法与常用结论",
+          "scope": "all",
+          "cards": [
+            {
+              "id": "l7-concl-1-5",
+              "title": "数项级数常用结论（上）：结论 (1)~(5)",
+              "src": "media/lectures/cards/l7-concl-1-5.webp",
+              "scope": "all",
+              "order": 1
+            },
+            {
+              "id": "l7-concl-6-8",
+              "title": "数项级数常用结论（中）：结论 (6)~(8) 与加括号性质",
+              "src": "media/lectures/cards/l7-concl-6-8.webp",
+              "scope": "all",
+              "order": 2
+            },
+            {
+              "id": "l7-concl-9-16",
+              "title": "数项级数常用结论（下）：结论 (9)~(16)",
+              "src": "media/lectures/cards/l7-concl-9-16.webp",
+              "scope": "all",
+              "order": 3
+            },
+            {
+              "id": "l7-comp-limit",
+              "title": "正项级数比较判别法的极限形式",
+              "src": "media/lectures/cards/l7-comp-limit.webp",
+              "scope": "all",
+              "order": 4
+            },
+            {
+              "id": "l7-four-scales",
+              "title": "正项级数判敛的四个重要尺度",
+              "src": "media/lectures/cards/l7-four-scales.webp",
+              "scope": "all",
+              "order": 5
+            }
+          ],
+          "bankTopic": "series"
+        },
+        {
+          "key": "l7-power",
+          "lecture": 7,
+          "title": "幂级数 · 收敛域与阿贝尔定理",
+          "scope": "all",
+          "cards": [
+            {
+              "id": "l7-power-domain-concrete",
+              "title": "幂级数收敛域（1）具体型问题：收敛半径与缺项型三步法",
+              "src": "media/lectures/cards/l7-power-domain-concrete.webp",
+              "scope": "all",
+              "order": 1
+            },
+            {
+              "id": "l7-power-domain-abstract",
+              "title": "幂级数收敛域（2）抽象型问题：阿贝尔定理与平移转化",
+              "src": "media/lectures/cards/l7-power-domain-abstract.webp",
+              "scope": "all",
+              "order": 2
+            }
+          ],
+          "bankTopic": "series"
+        },
+        {
+          "key": "l7-fourier",
+          "lecture": 7,
+          "title": "傅里叶级数 [仅数一]",
+          "scope": "math1",
+          "cards": [
+            {
+              "id": "l7-fourier-dirichlet",
+              "title": "傅里叶级数（1）狄利克雷收敛定理与系数公式",
+              "src": "media/lectures/cards/l7-fourier-dirichlet.webp",
+              "scope": "math1",
+              "order": 1
+            },
+            {
+              "id": "l7-fourier-sum-func",
+              "title": "傅里叶级数（2）和函数 S(x) 的分段取值公式",
+              "src": "media/lectures/cards/l7-fourier-sum-func.webp",
+              "scope": "math1",
+              "order": 2
+            },
+            {
+              "id": "l7-fourier-sin-cos",
+              "title": "傅里叶级数（3）正弦级数与余弦级数展开",
+              "src": "media/lectures/cards/l7-fourier-sin-cos.webp",
+              "scope": "math1",
+              "order": 3
+            }
+          ],
+          "bankTopic": "series"
+        }
+      ],
+      "tree": {
+        "t": "无穷级数：数项判敛 · 幂级数收敛域 · 展开求和 · 傅里叶",
+        "c": [
+          {
+            "t": "数项级数：定义与基本性质",
+            "c": [
+              {
+                "t": "收敛定义：部分和数列 $\\{S_n\\}$ 极限存在",
+                "d": "$\\sum_{n=1}^{\\infty}u_n=\\lim_{n\\to\\infty}S_n$，裂项相消先写部分和"
+              },
+              {
+                "t": "必要条件：级数收敛 ⇒ $\\lim_{n\\to\\infty}u_n=0$",
+                "d": "通项极限非零直接判发散（是逆否命题，别记反）"
+              },
+              {
+                "t": "运算性质：加括号仍收敛；去括号不一定；有限项改动不影响敛散",
+                "d": "收敛 + 收敛 = 收敛；收敛 + 发散 = 发散；发散 + 发散不定"
+              }
+            ],
+            "topic": "series"
+          },
+          {
+            "t": "数项级数判敛法（按类型选法）",
+            "c": [
+              {
+                "t": "正项级数：部分和递增，收敛充要条件是部分和有上界",
+                "d": "放缩找上界，依据单调有界准则"
+              },
+              {
+                "t": "比较判别法：大收 ⇒ 小收，小散 ⇒ 大散",
+                "d": "不等号方向与敛散结论对应清楚"
+              },
+              {
+                "t": "比较判别法极限形式与四个重要尺度",
+                "cards": [
+                  "l7-comp-limit",
+                  "l7-four-scales"
+                ],
+                "topic": "series"
+              },
+              {
+                "t": "比值法（达朗贝尔）与根值法（柯西）",
+                "d": "$\\lim\\frac{u_{n+1}}{u_n}=\\rho$ 或 $\\lim\\sqrt[n]{u_n}=\\rho$：小于 1 收、大于 1 散、等于 1 失效"
+              },
+              {
+                "t": "交错级数莱布尼茨判别法",
+                "d": "$u_n\\ge u_{n+1}$ 且 $\\lim u_n=0$（两条件缺一不可）"
+              },
+              {
+                "t": "任意项级数：绝对收敛 ⇒ 收敛；条件收敛与绝对收敛区分",
+                "d": "加绝对值判正项级数敛散，绝对值发散再看原级数"
+              }
+            ],
+            "topic": "series"
+          },
+          {
+            "t": "数项级数常用 16 条结论（选填速判）",
+            "c": [
+              {
+                "t": "结论 (1)~(5)：正项收敛对平方与相邻乘积的保收敛性",
+                "cards": [
+                  "l7-concl-1-5"
+                ],
+                "topic": "series"
+              },
+              {
+                "t": "结论 (6)~(8)：加括号与拆奇偶子项性质",
+                "cards": [
+                  "l7-concl-6-8"
+                ],
+                "topic": "series"
+              },
+              {
+                "t": "结论 (9)~(16)：绝对收敛相乘、条件收敛边界与反例",
+                "cards": [
+                  "l7-concl-9-16"
+                ],
+                "topic": "series"
+              }
+            ],
+            "topic": "series"
+          },
+          {
+            "t": "幂级数：收敛半径与收敛域",
+            "c": [
+              {
+                "t": "阿贝尔定理：收敛点内侧绝对收敛，发散点外侧必发散，条件收敛点只能是端点",
+                "cards": [
+                  "l7-power-domain-abstract"
+                ],
+                "topic": "series"
+              },
+              {
+                "t": "具体型问题：求收敛半径 R 定区间 $(-R,R)$，两端点代入单独判敛",
+                "cards": [
+                  "l7-power-domain-concrete"
+                ],
+                "topic": "series"
+              },
+              {
+                "t": "缺项型三步法：直接对 $u_n(x)$ 用正项级数比值/根值法解不等式 $<1$",
+                "d": "解出 |x| 范围得 R，再把端点代回原缺项级数判敛"
+              },
+              {
+                "t": "抽象型问题：已知某级数敛散性推另一平移/求导/积分后级数",
+                "cards": [
+                  "l7-power-domain-abstract"
+                ],
+                "topic": "series"
+              }
+            ],
+            "topic": "series"
+          },
+          {
+            "t": "幂级数展开与求和函数",
+            "c": [
+              {
+                "t": "五大基础麦克劳林展开式（连同收敛区间一起记）",
+                "d": "$\\frac{1}{1-x}=\\sum_{n=0}^{\\infty}x^n$，$e^x$，$\\sin x$，$\\cos x$，$\\ln(1+x)$"
+              },
+              {
+                "t": "展开考法与工具：恒等变形、先导后积、先积后导、无穷小比阶",
+                "d": "先导后积时注意原函数常数项取值"
+              },
+              {
+                "t": "求和速选：分母含 $an+b$ 先导后积；分子含 $an+b$ 先积后导；复杂分式拆项",
+                "d": "求和函数 $S(x)$ 必须注明收敛区间与端点值"
+              },
+              {
+                "t": "进阶综合：构造微分方程求和函数；结合方程组、导数斜率、面积几何条件",
+                "topic": "ode"
+              }
+            ],
+            "topic": "series"
+          },
+          {
+            "t": "傅里叶级数（仅数学一）",
+            "c": [
+              {
+                "t": "狄利克雷收敛定理与和函数 S(x) 分段取值",
+                "cards": [
+                  "l7-fourier-dirichlet",
+                  "l7-fourier-sum-func"
+                ],
+                "scope": "math1",
+                "topic": "series"
+              },
+              {
+                "t": "傅里叶系数公式、正弦级数（奇延拓）与余弦级数（偶延拓）",
+                "cards": [
+                  "l7-fourier-sin-cos"
+                ],
+                "scope": "math1",
+                "topic": "series"
+              }
+            ],
+            "topic": "series",
+            "scope": "math1"
+          }
+        ]
+      }
+    }
+  ]
+}

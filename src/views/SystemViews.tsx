@@ -89,7 +89,7 @@ export function AboutView() {
       wide: true,
       render: (close) => (
         <div class="support-modal-body">
-          <p style="line-height:1.8;color:var(--tx-2)">134 考点、94 节知识库、654 道题、14 套期末真题与公式速查，全部整理自公开资料并离线内置，无广告、无付费墙。如果这套工作台帮你少走了一点弯路，欢迎加入交流群一起打磨！</p>
+          <p style="line-height:1.8;color:var(--tx-2)">134 考点、94 节知识库、644 道精选题、14 套期末真题与公式速查，全部整理自公开资料并离线内置，无广告、无付费墙。如果这套工作台帮你少走了一点弯路，欢迎加入交流群一起打磨！</p>
           <div class="community-grid" style="margin-top:14px">
             <div class="community-card">
               <b>考研高数交流 QQ 群</b>
@@ -147,7 +147,7 @@ export function AboutView() {
         <div class="hero-info">
           <h2>因为热爱 · 所以数学</h2>
           <p>考研高数工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V4.0（C++20 内核重构版）</b></p>
-          <p class="muted">134 考点 / 94 节知识库 / 654 题库 / 14 套期末真题与原卷 / 85 张讲义原图 · 全离线无广告</p>
+          <p class="muted">134 考点 / 94 节知识库 / 644 精选题库 / 14 套期末真题与原卷 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
         </div>
         <div class="hero-btns">
           <button class="btn primary" onClick={async () => { const text = `因为热爱·所以数学——高数工作台（QQ群 ${QQ_GROUP}）`; if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '高数工作台', text, url: location.href }); return; } catch {} } const ok = await copyText(text + ' ' + SITE_URL); store.toast(ok ? '分享文案已复制' : '请复制链接分享'); }}>分享本站</button>

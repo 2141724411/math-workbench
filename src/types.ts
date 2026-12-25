@@ -27,6 +27,7 @@ export interface QuestionItem {
   id: string; type: string; topic: string; kp: string; diff: number; course: string; src: string;
   sid: string | null; text: string | null; ans: number | string | string[] | null; ansText: string | null;
   qAst: Inline[]; optsAst: Inline[][]; expAst: Inline[]; ansAst: Inline[]; hasMulti: boolean;
+  inExams?: string[]; mergedSources?: string[];
 }
 export interface ExamPaperItem {
   id: string; topic: string; qAst: Inline[]; optionsAst: Inline[][]; answerIndex: number | null;
@@ -35,7 +36,10 @@ export interface ExamPaperItem {
 export interface ExamPaper { name: string; source: string; index: number; questions: ExamPaperItem[] }
 export interface PaperMeta { key: string; name: string; kind: string; source: string; text: string; pageCount: number; images: string[] }
 export interface LectureShot { i: number; n: number; g: string; src: string; sha256: string; bytes: number }
-export interface LectureMap { key: string; title: string; tag: string; tree: { t: string; c?: any[] } }
+export interface MindNode { t: string; d?: string; scope?: string; topic?: string; q?: string; cards?: string[]; c?: MindNode[] }
+export interface LectureSection { key: string; lecture?: number; title: string; scope?: string; bankTopic?: string; cardIds: string[] }
+export interface LectureMap { key: string; title: string; shortTitle: string; tag: string; scope: string; bankTopic: string; desc: string; mapImage: string | null; sections: LectureSection[]; tree: MindNode }
+export interface LectureCard { id: string; seq: number; lecture: number; lectureTitle: string; sectionKey: string; sectionTitle: string; title: string; scope: string; bankTopic: string; orderInSection: number; src: string; sha256: string; bytes: number; width: number; height: number; blocks: Block[] }
 export interface LectureDoc { id: string; title: string; tag: string; color: string; items: Inline[][] }
 export interface TreeNode { id: string; label: string; sub: string; x: number; y: number; type: string }
 export interface TreeDef { name: string; desc: string; nodes: TreeNode[]; edges: { from: string; to: string; label?: string }[] }
@@ -55,13 +59,13 @@ export interface CoreBundle {
   questionsMeta: { id: string; type: string; ans: unknown; topic: string; diff: number; course: string; q: string; kp: string }[];
   modName: Record<string, string>;
 }
-export interface QuestionsBundle { questions: QuestionItem[]; multiSolAst: Record<string, Inline[]>; flashDeck: FlashCard[] }
+export interface QuestionsBundle { questions: QuestionItem[]; multiSolAst: Record<string, Inline[]>; flashDeck: FlashCard[]; dedupAlias?: Record<string, string>; inExams?: Record<string, string[]> }
 export interface FlashCard { id: string; group: string; kind: 'formula' | 'concept'; title: string; tex?: string; note?: Inline[]; points?: Inline[][] }
 export interface ExamsBundle { exams: ExamPaper[] }
-export interface MapsBundle { lectureMaps: LectureMap[]; lectureDocs: LectureDoc[]; netdiskMindmap: string; mindmapRich?: Record<string, Inline[]> }
+export interface MapsBundle { lectureMaps: LectureMap[]; lectureDocs: LectureDoc[]; lectureCards: LectureCard[]; lectureSections: LectureSection[]; mindmapRich?: Record<string, Inline[]> }
 export interface MediaBundle {
   papers: PaperMeta[]; paperPages: Record<string, { src: string; sha256: string; bytes: number }[]>;
-  lectureShots: LectureShot[]; visualAssets: Record<string, string>;
+  visualAssets: Record<string, string>;
   mediaFiles: Record<string, { bytes: number; sha256: string; mime: string }>;
   badges: string[];
 }

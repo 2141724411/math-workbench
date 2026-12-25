@@ -21,8 +21,8 @@ android {
         applicationId = "com.vincent.mathworkbench"
         minSdk = 24
         targetSdk = 36
-        versionCode = 40000
-        versionName = "4.0.0-rc.1"
+        versionCode = 40001
+        versionName = "4.0.0-rc.2"
 
         externalNativeBuild {
             cmake {
