@@ -37,6 +37,20 @@
 4. **正式 Release `v4.0.0`**：创建 Git Tag `v4.0.0` 与正式 Release（`prerelease: false`、GitHub Latest），附件命名沿用历史规范：`math-workbench-v4.0.0.apk`、`math-workbench-v4.0.0.html`、`math-workbench-v4.0.0-web-pwa.zip`。原 Release `v3.0.0` 与 Pre-release `v4.0.0-rc.2` 及其附件全部保留不删，作为历史与回退存档。
 5. **发布前后验证**：正式构建前完整重跑 `verify-all.mjs`（C++ Debug 与 ASan/UBSan、tsc、内容管线 KaTeX 严检、安全审计、WASM/Web/单文件构建、UI 冒烟、深层 E2E、资源 v2 专项 E2E、Android 三 ABI debug+release 打包、APK 静态 16 项检查）；Pages 切换后验证线上 URL 返回新版构建产物并实测页面加载。
 
+### 三、正式发布执行实录与线上验收（补充日志）
+
+- **实际远端动作**：
+  - 推送 `main` 从 `4eaf817` 快进合并至正式代码提交 `b4fcacf`（后续仅追加本文档日志提交，代码与 tag `v4.0.0` 完全一致）；
+  - 新建 `backup/pages-v3.0` 指向 `4eaf817`；新建独立静态站点分支 `gh-pages`（首个提交 `e876ba39`，含 `dist/` 构建产物、`.nojekyll` 与 `downloads/` 新旧安装包/离线文件）；
+  - 通过 GitHub API 将 Pages `source` 改为 `gh-pages` `/`（`legacy` 模式）。
+- **踩到并解决的 Pages 缓存/触发坑（如实记录）**：推 `main` 时旧 Pages 源（`main /`）自动触发了一次针对 `b4fcacf` 的 legacy 构建，把源码入口 `index.html`（引用 `/src/main.tsx`）短暂发布到了线上；随后通过 API 切换 `source` 到 `gh-pages` 并不会自动入队新构建。解决办法：显式调用 `POST /repos/2141724411/math-workbench/pages/builds` 触发一次构建，`gh-pages` 提交 `e876ba39` 约 40 秒构建完成（`status=built`），线上首页随即返回 `./assets/index-*.js` 正式构建入口。**以后更新正式网页只需向 `gh-pages` 推送新构建产物（或手动调一次 Pages builds 接口），推送 `main` 源码不会再影响线上。**
+- **线上公网实跑验收（真实 Chromium 访问 `https://2141724411.github.io/math-workbench/`）**：
+  - C++ WASM 内核启动成功，底部状态栏显示「本地离线内核就绪」，14 个侧栏四字标签与 644 题库计数正常；
+  - 「讲义导图」三个 Tab（`思维导图 (7)` / `讲义精卡 (42)` / `经典公式 (13)`）全部在线可用，第 5 讲默认展开主干（37 精炼节点可见）公式渲染正常；
+  - 讲义精卡点击「原图对照」后，卡片原图直接从线上 `/math-workbench/media/lectures/cards/*.webp` 加载成功（懒加载滚动到视口后 3/3 `naturalWidth > 0`）；
+  - 全页面 `pageErrors = 0`、`katex-error = 0`、HTTP ≥400 响应为 0；线上 `sw.js` 缓存版本为 `4.0.0`；`downloads/高数工作台_v4.0.apk`、`downloads/高数工作台_v3.0.apk` 及 Release 新旧 APK 链接均返回 HTTP 200；
+  - Release `v4.0.0` 为正式版（`prerelease=false`、GitHub Latest，附件 3 个均 `state=uploaded`），Release `v3.0.0` 及其原有两个附件未改动。
+
 ---
 
 ## 2026-12-25：v4.0.0-rc.2 资源体系 V2、思维导图重构与题库保守查重
