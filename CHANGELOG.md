@@ -51,6 +51,16 @@
   - 全页面 `pageErrors = 0`、`katex-error = 0`、HTTP ≥400 响应为 0；线上 `sw.js` 缓存版本为 `4.0.0`；`downloads/高数工作台_v4.0.apk`、`downloads/高数工作台_v3.0.apk` 及 Release 新旧 APK 链接均返回 HTTP 200；
   - Release `v4.0.0` 为正式版（`prerelease=false`、GitHub Latest，附件 3 个均 `state=uploaded`），Release `v3.0.0` 及其原有两个附件未改动。
 
+
+### 四、PWA 缓存策略修正（2026-12-26，删旧缓存并防旧 HTML 残留）
+
+- **根因**：v3 旧缓存桶名为 `wb-v30-*`，而 v4 原 SW 激活时只清理 `math-wb-v4-*`，导致 v3 旧缓存长期残留；且页面导航请求走缓存优先，旧 SW 未退出前一直返回旧 HTML。
+- **修改**（`scripts/build-sw.mjs`，重新生成 `dist/sw.js` 并部署 `gh-pages`）：
+  1. SW `activate` 时清除 Cache Storage 中除当前版本缓存桶外的**全部**缓存桶（含 `wb-v30-*` 与历史 `math-wb-v4-*`），不触碰 IndexedDB / localStorage 学习数据；
+  2. 页面导航（`req.mode === 'navigate'`）改为**网络优先（network-first）**，在线直接拉最新 HTML 并回写 `./index.html` 缓存，仅断网失败时回退预缓存；带哈希静态资源与媒体仍走缓存优先；
+  3. 保留「模考途中不自动 skipWaiting、由页面弹条确认后更新」的防打断保护。
+- **验证**：`deep-e2e.mjs` 89/89 通过（含断网刷新完整启动）；专项实测预置 `wb-v30-*` 与旧 v4 缓存桶后激活，缓存桶由 3 个清至仅剩当前 1 个，服务端 HTML 更新后导航请求直接返回最新内容。
+
 ---
 
 ## 2026-12-25：v4.0.0-rc.2 资源体系 V2、思维导图重构与题库保守查重
