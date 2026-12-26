@@ -1,5 +1,38 @@
 # 发展事件历史
 
+> **2026-12-27 · V4.2.0（网页版直接更新上线）**：按「HTML+CSS+JS 三件套 → 前端框架加速器（React 同生态 Preact）→ 后端 Django」的顺序做**微分重构**（小步抽离原生纯函数基础层 → 框架薄壳调用 → Python Django 接管登录与云端备份），不推倒重写，直接合并 `main` 上线。APK 仍为 v4.0.0（`versionCode=40002`、`schemaVersion=4` 不变，学习记录不受影响）。
+
+---
+
+## V4.2.0（微分重构：三件套 → 框架薄壳 → Django 后端，2026-12-27）
+
+### Phase 1 · HTML + CSS + JavaScript 三件套基础层
+- 新增 `src/core/vanilla/`（原生 `.mjs` 纯函数，无框架/DOM 依赖，浏览器 ES Module 与 Node 均可直接 import）：`viewer-math.mjs`（缩放/锚点补偿/双指捏合计算）、`hash-route.mjs`（hash 解析白名单与构造）、`safe-storage.mjs`（localStorage 容错读写）、`backup-envelope.mjs`（云备份信封格式与 12MB 体积校验）。配 `.d.mts` 类型声明。
+- 新增 Node 原生单测 `tests/vanilla-core.test.mjs`（10/10 通过，零编译直跑）。
+- CSS 基础层：`styles.css` 的 `:root` 与 `[data-theme="dark"]` 设计令牌**原样迁移**至 `src/styles/vanilla-tokens.css`（变量值零改动），新增 `src/styles/vanilla-base.css`（`:focus-visible` 焦点环、`.sr-only` 无障碍类、`prefers-reduced-motion` 动画降级），通过 `styles.css` 顶部 `@import` 引入。
+- HTML：更新 `index.html` meta description（V4.2）与 `<noscript>` 原生 HTML 兜底提示；新增免构建纯三件套实验页 `public/trio/`（`index.html`/`trio.css`/`trio.js`），线上路径 `/math-workbench/trio/`：原生 JS 长图缩放、CSS 变量一键换肤 + localStorage 记忆、原生 `hashchange` 路由实验。
+
+### Phase 2 · 前端框架加速器薄壳化（React 同生态 Preact）
+- 保留 Preact（React Hooks/API 同源的轻量加速器），不迁 Vue、不重写 14 个视图：`ImageViewer.tsx` 删除本地重复的缩放公式、`anchoredScroll` 与 `pinchMetrics` 计算，改为调用 `viewer-math.mjs`；`store.tsx` 的 hash 解析与构造改为调用 `hash-route.mjs`（`PURE_VIEWS` 白名单逻辑仍在 store 层不变）。
+- `version.json` → `versionName=4.2.0`（`versionCode=40002`、`schemaVersion=4` 不动）；`package.json` → `4.2.0`（`pnpm install --frozen-lockfile` 通过，`pnpm-lock.yaml` 零 diff）；界面 V4.1 文案升级 V4.2；`scripts/build-single.mjs` 单文件输出名改为读取 `version.json` 的 `versionName`（产物为 `高数工作台_v4.2.0_离线单文件.html`）。
+
+### Phase 3 · 后端 Django（登录 + 存数据）
+- 新增 `server-django/`（Django 5.1 项目 `mwserver`，app：`oidc_auth` 与 `sync`）：
+  - **登录**：Authorization Code + 一次性 `state` + `nonce` + PKCE(S256)；Token 交换严格使用 `application/x-www-form-urlencoded`（线上只认表单），兼容 `{code,data:{accessToken,idToken}}` 包裹与蛇形键；`cryptography` 实现 RS256 验签（拒绝 `none`/`HS256`）、JWKS TTL 缓存 + 未知 `kid` 强制重拉（支持密钥轮换）、校验 `iss/aud/exp/iat/nonce` 与 `UserInfo.sub == ID Token.sub`；Session Cookie `HttpOnly/SameSite=Lax`；`/auth/me` 契约与原前端完全一致（含 `user:{sub,name,email,picture}`）并附带 `csrfToken`。
+  - **存数据**：`/api/sync/{status,state,history}`，SQLite `StudySnapshot` 按 `owner_sub` 严格隔离，PUT 强制 CSRF `X-CSRFToken`（12MB 上限、信封校验、事务内 `revision` 自增、仅保留最近 10 版），`GET ?revision=N` 可取历史版；Django 后台 `django-admin/` 只读审计。
+  - 部署件：`requirements.txt`、`.env.example`、`deploy-django.sh`（venv + gunicorn 127.0.0.1:8000 + systemd）、`nginx-django.conf`（`/auth/`、`/api/sync/` 反代）、`README.md`。
+- 前端云同步：新增 `src/lib/cloudSync.ts`（`probeCloud` 识别 `backend==='django'` 才显示云端功能；Pages/旧 Node 后端自动静默隐藏）；设置页账号卡片在 Django 后端可用时提供「☁️ 云端备份」「⬇️ 从云端合并恢复」（复用 C++ `exportBackup`/`importBackup` 内核，不触发本地下载文件、不破坏合并逻辑）。
+- `scripts/build-sw.mjs`：Service Worker fetch 拦截显式跳过 `/auth/` 与 `/api/` 路径，避免登录态与云同步 GET 被 SW 缓存污染（已用 `node --check dist/sw.js` 验证模板生成脚本无转义语法错误）。
+
+### 验证记录
+- 原生单测 `tests/vanilla-core.test.mjs` 10/10；Django `manage.py test` **22/22**（离线 RSA 签名模拟 IdP，覆盖 PKCE/state 重放/alg=none/HS256/篡改/aud/nonce/exp/sub 不一致/JWKS 轮换/表单 Content-Type/CSRF 403/用户隔离/10 版上限/防开放重定向）。
+- 内容管线：`katexErrors=0`、`bareMathFallbackCount=0`、Ajv PASS、644 题/42 精卡/7 导图不变；公式严检 2132/2132、数值抽检 92/92。
+- 浏览器 E2E：`ui-smoke` 通过、`deep-e2e` **89/89**（含 PWA 离线刷新）、`v2-resources-e2e` **14/14**、`v41-buke-lightbox` **33/33**、新增 `v42-cloud-sync` **14/14**（静态降级/Django 已登录云备份恢复/Django 未登录提示/`/trio/` 四组实验全通过）。
+- 安全扫描：`dangerouslySetInnerHTML` 仅 `src/components/ui.tsx` 1 处（KaTeX 渲染），`eval` / `new Function` 均为 0；`android/`、`cpp/`、`downloads/`、`pnpm-lock.yaml` 零改动。
+
+---
+
+
 > **2026-12-27 · V4.1.0（网页版升级）**：本次仅更新网页版，Android APK 仍为 v4.0.0（`versionCode=40002`）未重新发布；`version.json` 的 `versionCode` 保持 `40002`、`schemaVersion` 保持 `4` 不变（不清空用户学习记录）。
 
 ---

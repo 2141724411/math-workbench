@@ -43,7 +43,7 @@ function drawPoster(st: StatsResult, state: AppState): string {
   ctx.font = 'bold 54px sans-serif'; ctx.fillStyle = '#102a43';
   ctx.fillText('因为热爱 · 所以数学', 200, 145);
   ctx.font = '28px sans-serif'; ctx.fillStyle = '#52667a';
-  ctx.fillText('高数工作台 V4.1 · 学习战绩卡', 202, 198);
+  ctx.fillText('高数工作台 V4.2 · 学习战绩卡', 202, 198);
 
   ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(2,136,209,0.12)'; ctx.shadowBlur = 30;
   ctx.beginPath(); ctx.roundRect(80, 270, 920, 430, 28); ctx.fill();
@@ -147,7 +147,7 @@ export function AboutView() {
         <BrandLogo size={64} />
         <div class="hero-info">
           <h2>因为热爱 · 所以数学</h2>
-          <p>考研高数工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V4.1（期末不挂科融合版）</b></p>
+          <p>考研高数工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V4.2（微分重构版）</b></p>
           <p class="muted">134 考点 / {kbCount} 节知识库 / 644 精选题库 / 14 套期末真题与原卷 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
         </div>
         <div class="hero-btns">
@@ -167,12 +167,12 @@ export function AboutView() {
           </div>
         </div>
         <div class="community-card">
-          <div class="cc-title">✨ V4.1 更新亮点</div>
+          <div class="cc-title">✨ V4.2 微分重构亮点</div>
           <ul class="compact-list">
-            <li><b>资料融合</b>：《高数不挂科（上）》教研室资料经授权融入知识手册与自学课堂</li>
-            <li><b>开悟笔记</b>：口诀 / 要领 / 破题直觉，原书自测题附 AI 补解与 B 站习题精讲直达链接</li>
-            <li><b>高清查看器</b>：适应宽度 / 整页 / 100% 原图、拖拽平移、双指捏合、键盘翻页，修复导图细条与原卷看不清</li>
-            <li><b>知识框架</b>：原书各章知识框架图可点开放大对照</li>
+            <li><b>三件套基础层</b>：缩放/路由/存储/备份信封抽成原生 JS 纯函数（<a href="./trio/" target="_blank" rel="noopener noreferrer">打开三件套实验页 →</a>）</li>
+            <li><b>框架薄壳化</b>：Preact（React 同生态）只负责视图绑定，核心算法与框架解耦</li>
+            <li><b>Django 后端</b>：Python Django 接管 E时代通行证 OIDC 登录与学习数据云端备份（同源部署自动开启）</li>
+            <li><b>V4.1 内容保留</b>：《高数不挂科（上）》融合与高清图片查看器完整保留</li>
           </ul>
         </div>
       </div>
@@ -321,7 +321,19 @@ export function SettingsView() {
             ) : (
               <button class="btn sm primary" onClick={() => store.startOidcLogin()}>使用 E时代通行证登录</button>
             )}
-            <button class="btn sm" onClick={() => { store.refreshOidc(); store.toast('已刷新登录状态', 'info'); }}>刷新状态</button>
+            <button class="btn sm" onClick={() => { store.refreshOidc(); store.toast('已刷新登录状态', 'info'); }}>刷新状态</button>            {store.cloudSupported && store.cloudLoggedIn && store.oidcStatus === 'authenticated' ? (
+              <>
+                <button class="btn sm primary" disabled={store.cloudBusy} onClick={() => { void store.cloudBackup(); }}>☁️ 云端备份</button>
+                <button class="btn sm" disabled={store.cloudBusy} onClick={() => { void store.cloudRestore(); }}>⬇️ 从云端合并恢复</button>
+              </>
+            ) : null}
+          {store.cloudSupported && (store.cloudLoggedIn || store.oidcStatus === 'authenticated') ? (
+              <div class="muted" style="width:100%;font-size:12.5px;margin-top:4px">
+                云端同步已连接{store.cloudLatestRev ? ` · 最新第 ${store.cloudLatestRev} 版` : '（还没有云端备份）'} · 自动保留最近 10 版
+              </div>
+            ) : store.cloudSupported ? (
+              <div class="muted" style="width:100%;font-size:12.5px;margin-top:4px">云端备份可用：登录 E时代通行证 后，可把学习数据备份到 Django 服务器</div>
+            ) : null}
           </div>
           <p class="muted" style="font-size:12.5px;line-height:1.7;margin-top:10px">
             登录由后端服务完成（Client Secret 不下发到浏览器）。未部署后端时，本功能自动隐藏为离线可用。

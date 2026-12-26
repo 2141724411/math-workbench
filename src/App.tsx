@@ -78,7 +78,7 @@ function IntroOverlay() {
           <div>
             <div class="intro-kicker">BECAUSE OF PASSION · MATHEMATICS</div>
             <h1>因为热爱 · 所以数学</h1>
-            <p class="muted">考研高数工作台 V4.1 · 期末不挂科融合 + 高清图片查看器</p>
+            <p class="muted">考研高数工作台 V4.2 · 三件套基础层 + Django 云端同步</p>
           </div>
         </div>
         <p class="intro-motto">「数学的本质在于它的自由。」 希望这个安静、全离线、没有广告的小工具，能陪你把一道道坎迈过去。</p>

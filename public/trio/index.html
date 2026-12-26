@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>网页三件套实验室 · HTML + CSS + JavaScript</title>
+  <link rel="stylesheet" href="./trio.css" />
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">纯 HTML + CSS + JavaScript · 零框架 · 无需构建直接运行</p>
+    <h1>网页三件套实验室</h1>
+    <p class="sub">任何网页最终都是这三样渲染出来的。高数工作台 V4.2 把缩放计算、路由、存储与备份信封抽成了原生 JS 基础层（<code>src/core/vanilla/</code>），这里用最朴素的三件套现场演示它们。</p>
+    <nav class="links">
+      <a href="../">← 返回高数工作台主应用</a>
+      <a href="#ch1">实验一：JS 缩放</a>
+      <a href="#ch2">实验二：CSS 变量</a>
+      <a href="#ch3">实验三：Hash 路由</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="ch1" class="card" aria-labelledby="t1">
+      <h2 id="t1">实验一 · 原生 JavaScript：长图缩放（不是细条！）</h2>
+      <p>下面这张 400×2400 的长图用原生 JS 实现「适应宽度 / 100% 原图 / 放大缩小」，思路与主站 <code>viewer-math.mjs</code> 完全一致：直接给 <code>&lt;img&gt;</code> 设置像素宽高，绕开 <code>max-height</code> 压扁。</p>
+      <div class="toolbar" role="group" aria-label="缩放控制">
+        <button type="button" data-zoom="fit">适应宽度</button>
+        <button type="button" data-zoom="full">100% 原图</button>
+        <button type="button" data-zoom="out">−</button>
+        <span id="zoomLabel" class="mono">100%</span>
+        <button type="button" data-zoom="in">＋</button>
+      </div>
+      <div id="stage" class="stage">
+        <img id="longImg" alt="原生JS长图缩放演示" />
+      </div>
+    </section>
+
+    <section id="ch2" class="card" aria-labelledby="t2">
+      <h2 id="t2">实验二 · CSS 自定义属性（变量）：一键换肤</h2>
+      <p>本页所有颜色都来自 CSS 变量（<code>--bg</code>、<code>--panel</code>、<code>--accent</code>）。点按钮只改 <code>&lt;html data-theme="..."&gt;</code> 一个属性，并用原生 <code>localStorage</code> 记住选择。</p>
+      <div class="toolbar">
+        <button type="button" id="themeBtn">切换浅色 / 深色</button>
+        <span id="themeLabel" class="mono"></span>
+      </div>
+      <p class="swatch-row"><span class="swatch s1"></span><span class="swatch s2"></span><span class="swatch s3"></span></p>
+    </section>
+
+    <section id="ch3" class="card" aria-labelledby="t3">
+      <h2 id="t3">实验三 · 原生 Hash 路由（监听 hashchange）</h2>
+      <p>点击切换地址栏 <code>#</code> 后面的片段，页面不刷新，原生 <code>hashchange</code> 事件驱动内容更新（主站路由同样原理，白名单校验后显示对应章节）。</p>
+      <div class="toolbar">
+        <a class="btn-link" href="#ch3-l1">讲 1：函数与极限</a>
+        <a class="btn-link" href="#ch3-l2">讲 2：导数与应用</a>
+        <a class="btn-link" href="#ch3-l3">讲 3：积分与方程</a>
+      </div>
+      <article id="routeBox" class="route-box" aria-live="polite">当前路由：默认（请点上方链接）</article>
+    </section>
+  </main>
+
+  <footer class="foot">因为热爱 · 所以数学 — V4.2 三件套基础层配套页</footer>
+  <script src="./trio.js"></script>
+</body>
+</html>

@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { store } from '../store';
 import { mediaUrl } from '../lib/utils';
+import { effectiveScale, anchoredScroll, pinchMetrics, clamp, clampScale, VIEWER_PAD, MIN_SCALE, MAX_SCALE } from '../core/vanilla/viewer-math.mjs';
 
 export interface ImageViewerItem { src: string; title: string }
 export interface ImageViewerProps {
@@ -15,11 +16,7 @@ export interface ImageViewerProps {
 }
 type Mode = 'fit-width' | 'fit-page' | 'custom';
 
-const PAD = 24;
-const MIN_SCALE = 0.05;
-const MAX_SCALE = 8;
 
-function clamp(v: number, lo: number, hi: number) { return Math.min(hi, Math.max(lo, v)); }
 
 export function ImageViewer(props: ImageViewerProps) {
   const items = props.items || [];
@@ -80,43 +77,24 @@ export function ImageViewer(props: ImageViewerProps) {
   }, []);
 
   // ---------------- 尺寸计算 ----------------
-  const effScale = (() => {
-    if (mode === 'fit-width') {
-      return natural && stageSize.w ? Math.max(0.02, (stageSize.w - PAD) / natural.w) : 1;
-    }
-    if (mode === 'fit-page') {
-      return natural && stageSize.w && stageSize.h
-        ? Math.max(0.02, Math.min((stageSize.w - PAD) / natural.w, (stageSize.h - PAD) / natural.h))
-        : 1;
-    }
-    return customScale;
-  })();
+  const effScale = effectiveScale(mode, natural, stageSize, customScale);
 
   // 缩放（可带锚点：视口内坐标 cx, cy），保持锚点不动
   function zoomBy(factor: number, anchor?: { cx: number; cy: number }) {
     const L = latest.current;
-    const before = (() => {
-      if (L.mode === 'fit-width') return L.natural && L.stageSize.w ? Math.max(0.02, (L.stageSize.w - PAD) / L.natural.w) : 1;
-      if (L.mode === 'fit-page') return L.natural && L.stageSize.w && L.stageSize.h ? Math.max(0.02, Math.min((L.stageSize.w - PAD) / L.natural.w, (L.stageSize.h - PAD) / L.natural.h)) : 1;
-      return L.customScale;
-    })();
-    const base = L.mode === 'custom' ? L.customScale : before;
-    const next = clamp(base * factor, MIN_SCALE, MAX_SCALE);
-    const out = imgRef.current ? imgRef.current.closest('.iv-root')?.querySelector('.iv-caption') : null;
-    const capEl = document.querySelector('.iv-caption');
+    const before = effectiveScale(L.mode, L.natural, L.stageSize, L.customScale);
+    const next = clampScale(before * factor);
     const cx = anchor ? anchor.cx : (stageRef.current ? stageRef.current.clientWidth / 2 : 0);
     const cy = anchor ? anchor.cy : (stageRef.current ? stageRef.current.clientHeight / 2 : 0);
-    void out;
     const apply = () => {
       const st = stageRef.current;
       if (!st) return;
-      const ratio = next / before;
-      st.scrollLeft = (st.scrollLeft + cx) * ratio - cx;
-      st.scrollTop = (st.scrollTop + cy) * ratio - cy;
+      const pos = anchoredScroll({ scrollLeft: st.scrollLeft, scrollTop: st.scrollTop, cx, cy, beforeScale: before, nextScale: next });
+      st.scrollLeft = pos.scrollLeft;
+      st.scrollTop = pos.scrollTop;
     };
     setCustomScale(next);
     setMode('custom');
-    void capEl;
     requestAnimationFrame(apply);
   }
 
@@ -213,8 +191,7 @@ export function ImageViewer(props: ImageViewerProps) {
     // 触屏：双指进入捏合
     if (pointers.current.size >= 2) {
       const pts = [...pointers.current.values()].slice(0, 2);
-      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      pinch.current = { dist: d || 1, mx: (pts[0].x + pts[1].x) / 2, my: (pts[0].y + pts[1].y) / 2 };
+      pinch.current = pinchMetrics(pts[0], pts[1]);
       drag.current = null;
     } else if (pointers.current.size === 1) {
       drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: st.scrollLeft, st: st.scrollTop };
@@ -239,8 +216,7 @@ export function ImageViewer(props: ImageViewerProps) {
     // 触屏
     if (pointers.current.size >= 2 && pinch.current) {
       const pts = [...pointers.current.values()].slice(0, 2);
-      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+      const { dist: d, mx, my } = pinchMetrics(pts[0], pts[1]);
       const prev = pinch.current;
       const rect = st.getBoundingClientRect();
       const ax = mx - rect.left, ay = my - rect.top;
@@ -250,7 +226,7 @@ export function ImageViewer(props: ImageViewerProps) {
       }
       st.scrollLeft -= mx - prev.mx;
       st.scrollTop -= my - prev.my;
-      pinch.current = { dist: d || 1, mx, my };
+      pinch.current = { dist: d, mx, my };
       e.preventDefault();
     } else if (drag.current && drag.current.id === e.pointerId) {
       const dx = e.clientX - drag.current.x, dy = e.clientY - drag.current.y;
@@ -285,7 +261,7 @@ export function ImageViewer(props: ImageViewerProps) {
   }
 
   // 当前图适宽比例（给 caption / toolbar 显示）
-  const fitWidthScale = natural && stageSize.w ? Math.max(0.02, (stageSize.w - PAD) / natural.w) : 1;
+  const fitWidthScale = effectiveScale('fit-width', natural, stageSize, customScale);
 
 
   return (
