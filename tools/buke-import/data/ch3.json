@@ -1,0 +1,539 @@
+{
+ "studyTarget": "ch3",
+ "kbTarget": 2,
+ "study": [
+  {
+   "id": "bk_ch3_s1",
+   "title": "原函数·基本积分表·凑微分（第一类换元）",
+   "scope": "both",
+   "why": "对应本课堂原 3.1 不定积分概念与 3.2 直接积分：考研重技巧体系，期末更爱考「认原函数、套积分表、凑微分」的固定套路。本专题按原书第三章「二、基本积分表」「3.第一类换元（凑微分）」整理，原书公式表与例子全部保留。",
+   "defs": [
+    {
+     "t": "原函数与不定积分",
+     "c": "若 $F'(x)=f(x)$（或 $dF(x)=f(x)dx$），则称 $F(x)$ 是 $f(x)$ 的一个原函数，$f(x)$ 是 $F(x)$ 的导函数；$f(x)$ 的全体原函数记为 $\\int f(x)dx=F(x)+C$。"
+    },
+    {
+     "t": "原函数的存在性",
+     "c": "连续函数一定有原函数；原函数不唯一，任意两个原函数只差常数 $C$；求导与积分互为逆运算：$\\left(\\int f(x)dx\\right)'=f(x)$，$\\int F'(x)dx=F(x)+C$。"
+    },
+    {
+     "t": "分项积分",
+     "c": "把被积函数拆成基本积分表中函数的线性组合，逐项积分再合并常数：$\\int(f\\pm g)dx=\\int fdx\\pm\\int gdx$，$\\int kfdx=k\\int fdx$。"
+    },
+    {
+     "t": "第一类换元（凑微分）",
+     "c": "$\\int f(\\varphi(x))\\varphi'(x)dx=\\int f(u)du$（$u=\\varphi(x)$）。做法：把 $\\varphi'(x)dx$ 凑成 $d\\varphi(x)$，换元后套基本积分表，最后把 $u$ 换回 $x$。"
+    },
+    {
+     "t": "凑微分常见类型",
+     "c": "$\\int f(ax+b)dx=\\frac1a\\int f(ax+b)d(ax+b)$；$\\frac1x dx=d\\ln|x|$；$e^xdx=de^x$；$\\cos xdx=d\\sin x$；$\\sin xdx=-d\\cos x$；$\\frac{dx}{\\cos^2x}=d\\tan x$；$\\frac{dx}{\\sin^2x}=-d\\cot x$；$\\frac{dx}{\\sqrt x}=2d\\sqrt x$；$x^{n-1}dx=\\frac1n d(x^n)$。"
+    },
+    {
+     "t": "三角函数的凑微分",
+     "c": "正余弦乘积：奇次拿一个进微分（如 $\\int\\sin^3xdx=-\\int(1-\\cos^2x)d\\cos x$），偶次用倍角降次（$\\cos^2x=\\frac{1+\\cos2x}2$）；$\\int\\sec^2x\\tan xdx=\\int\\tan x\\,d\\tan x$。"
+    },
+    {
+     "t": "有理分式的裂项",
+     "c": "$\\frac1{x^2-a^2}=\\frac1{2a}\\left(\\frac1{x-a}-\\frac1{x+a}\\right)$；$\\frac{1}{x(x+1)}=\\frac1x-\\frac1{x+1}$；分子次数≥分母次数先做多项式除法再分项。"
+    }
+   ],
+   "formulas": [
+    {
+     "tex": "\\int x^\\mu dx=\\frac{x^{\\mu+1}}{\\mu+1}+C\\ (\\mu\\ne-1),\\qquad \\int\\frac{dx}{x}=\\ln|x|+C",
+     "note": "幂函数积分：指数加一除以新指数；μ=−1 单独是对数。"
+    },
+    {
+     "tex": "\\int a^xdx=\\frac{a^x}{\\ln a}+C,\\quad \\int e^xdx=e^x+C,\\quad \\int\\frac{dx}{1+x^2}=\\arctan x+C,\\quad \\int\\frac{dx}{\\sqrt{1-x^2}}=\\arcsin x+C",
+     "note": "指数与反三角型基本积分。"
+    },
+    {
+     "tex": "\\int\\sin xdx=-\\cos x+C,\\ \\int\\cos xdx=\\sin x+C,\\ \\int\\frac{dx}{\\cos^2x}=\\tan x+C,\\ \\int\\frac{dx}{\\sin^2x}=-\\cot x+C",
+     "note": "四个三角基本积分，正负号别丢。"
+    },
+    {
+     "tex": "\\int\\frac{dx}{a^2+x^2}=\\frac1a\\arctan\\frac xa+C,\\quad \\int\\frac{dx}{\\sqrt{a^2-x^2}}=\\arcsin\\frac xa+C",
+     "note": "带 a 的推广公式（a>0）。"
+    },
+    {
+     "tex": "\\int\\frac{dx}{x^2-a^2}=\\frac1{2a}\\ln\\left|\\frac{x-a}{x+a}\\right|+C,\\quad \\int\\frac{dx}{\\sqrt{x^2\\pm a^2}}=\\ln\\left|x+\\sqrt{x^2\\pm a^2}\\right|+C",
+     "note": "裂项与根式积分公式。"
+    },
+    {
+     "tex": "\\int\\frac{\\varphi'(x)}{\\varphi(x)}dx=\\ln|\\varphi(x)|+C",
+     "note": "凑微分的核心应用：分母是分子积分的样子时，结果是对数。"
+    }
+   ],
+   "examples": [
+    {
+     "title": "原书例1 · 由原函数求表达式",
+     "steps": [
+      "已知 $F(x)$ 是 $f(x)$ 的一个原函数，求含 $F$ 的导数/积分关系",
+      "按定义 $F'(x)=f(x)$，$\\int f(x)dx=F(x)+C$",
+      "把题给的函数先求导或积分还原后代入"
+     ],
+     "ans": "利用 $F'(x)=f(x)$ 与 $\\int f(x)dx=F(x)+C$ 直接还原",
+     "tip": "原函数与导函数是互逆关系，题给「原函数」就求导，题给「导函数」就积分。"
+    },
+    {
+     "title": "原书例2 · 分项积分",
+     "steps": [
+      "先把被积函数拆成幂函数和或多项式除法化成整式",
+      "逐项用 $\\int x^\\mu dx$ 与 $\\int\\frac{dx}{x}=\\ln|x|+C$",
+      "结果统一加 $+C$ 并整理"
+     ],
+     "ans": "逐项积分后合并常数 $C$",
+     "tip": "分子次数不低于分母时，先多项式除法再逐项积分。"
+    },
+    {
+     "title": "原书例3 · 凑微分（底数带系数）",
+     "steps": [
+      "$\\int\\frac{dx}{x^2+2x+3}=\\int\\frac{dx}{(x+1)^2+2}$",
+      "配成 $a^2+u^2$：$u=x+1$，$a=\\sqrt2$",
+      "$=\\frac{1}{\\sqrt2}\\arctan\\frac{x+1}{\\sqrt2}+C$"
+     ],
+     "ans": "$\\frac{1}{\\sqrt2}\\arctan\\frac{x+1}{\\sqrt2}+C$",
+     "tip": "二次三项式先配方，再套 $\\int\\frac{du}{u^2+a^2}$。"
+    },
+    {
+     "title": "期末常考 · 凑微分综合",
+     "steps": [
+      "$\\int x e^{x^2}dx=\\frac12\\int e^{x^2}d(x^2)=\\frac12e^{x^2}+C$",
+      "$\\int\\frac{\\ln x}{x}dx=\\int\\ln x\\,d(\\ln x)=\\frac12(\\ln x)^2+C$",
+      "$\\int\\sin^3x\\,dx=-\\int(1-\\cos^2x)d(\\cos x)=-\\cos x+\\frac13\\cos^3x+C$",
+      "$\\int\\tan x\\,dx=\\ln|\\sec x|+C$（凑 $\\frac{\\sin x}{\\cos x}dx=-\\frac{d\\cos x}{\\cos x}$）"
+     ],
+     "ans": "$\\frac12e^{x^2}+C$；$\\frac12(\\ln x)^2+C$；$-\\cos x+\\frac13\\cos^3x+C$；$\\ln|\\sec x|+C$",
+     "tip": "看到「内层函数的导数乘在旁边」就凑微分；三角奇次方拿一个进微分。"
+    }
+   ],
+   "traps": [
+    "不定积分结果必须写 $+C$；定积分结果才是常数。",
+    "$\\int x^{-1}dx=\\ln|x|+C$，不是 $-x^{-2}$，也不是 $\\ln x+C$（要带绝对值）。",
+    "凑微分时系数要补齐：$\\int f(ax+b)dx=\\frac1a\\int f(u)du$，别忘了 $1/a$。",
+    "裂项时符号不能丢：$\\frac{1}{x^2-a^2}=\\frac1{2a}(\\frac1{x-a}-\\frac1{x+a})$。"
+   ],
+   "notes": [
+    "【口诀】求积分先认表：幂指对三角反三角，逐项拆开各自套；拆不动就凑微分。",
+    "【要领】凑微分三步：看内层 $\\varphi(x)$ → 找 $\\varphi'(x)dx$ 是否在旁 → 缺系数补系数（$\\frac1a$、$\\frac12$）；换元积分后一定要换回 $x$。",
+    "【破题】看到 $x e^{x^2}$、$\\frac{\\ln x}{x}$、$\\frac1{x\\ln x}$ 这类「内层导数乘在外面」的式子，第一反应就是凑微分。",
+    "【口诀】三角奇次方拆一个进微分，偶次方降次用倍角。"
+   ],
+   "links": [
+    {
+     "label": "B站看老师讲解：第一类换元积分（习题精讲搜索页）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E7%AC%AC%E4%B8%80%E7%B1%BB%E6%8D%A2%E5%85%83%E7%A7%AF%E5%88%86"
+    },
+    {
+     "label": "B站期末专题复习入口（CDTU高数不挂科）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0"
+    }
+   ],
+   "selfTest": "integral"
+  },
+  {
+   "id": "bk_ch3_s2",
+   "title": "第二类换元与分部积分（根式代换·三角代换·循环法）",
+   "scope": "both",
+   "why": "对应本课堂原 3.3 换元积分法与 3.4 分部积分法：期末卷里不定积分大题几乎都在这里出。本专题按原书「4.第二类换元积分」与「5.分部积分」的情形 1～4 整理，涵盖根式代换、三角代换、1 的妙用、循环法。",
+   "defs": [
+    {
+     "t": "第二类换元",
+     "c": "$\\int f(x)dx=\\int f(\\varphi(t))\\varphi'(t)dt$，最后回代 $t=\\varphi^{-1}(x)$；常用于含根号的不定积分。"
+    },
+    {
+     "t": "根式代换",
+     "c": "含 $\\sqrt[n]{ax+b}$ 时令 $t=\\sqrt[n]{ax+b}$；有多个根式时取根指数的最小公倍数（如 $\\sqrt x$ 与 $\\sqrt[3]x$ 取 $t=\\sqrt[6]x$）。"
+    },
+    {
+     "t": "三角代换",
+     "c": "$\\sqrt{a^2-x^2}$ 令 $x=a\\sin t$；$\\sqrt{x^2+a^2}$ 令 $x=a\\tan t$；$\\sqrt{x^2-a^2}$ 令 $x=a\\sec t$。原书标注三角代换「期末不作为考点」，但会用作根式代换的后备方法。"
+    },
+    {
+     "t": "分部积分公式",
+     "c": "$\\int u\\,dv=uv-\\int v\\,du$。选 $u$ 的优先级（口诀）：反三角、对数、幂函数、指数、三角——「反对幂指三，谁在前谁当 $u$（谁进微分的是后者）」。"
+    },
+    {
+     "t": "分部积分四种情形",
+     "c": "①「1 的妙用」：被积函数只有一项（如 $\\int\\ln x dx=\\int\\ln x\\,d x$）；②含根号的式子先换元再分部；③多次使用分部积分（如 $\\int x^2e^xdx$）；④循环法：分部后出现与原积分相同的项，移项解出（如 $\\int e^x\\sin xdx$，原书标不要求但期末常考）。"
+    },
+    {
+     "t": "定积分换元与分部",
+     "c": "定积分换元必须「换元同时换限」；分部积分 $\\int_a^bu\\,dv=[uv]_a^b-\\int_a^bv\\,du$。"
+    }
+   ],
+   "formulas": [
+    {
+     "tex": "\\int f(\\sqrt[n]{ax+b})dx\\xlongequal{t=\\sqrt[n]{ax+b}}\\int f(t)\\cdot\\frac{n t^{n-1}}{a}dt",
+     "note": "根式代换通用套路：x=(t^n−b)/a，dx=(n t^{n-1}/a)dt。"
+    },
+    {
+     "tex": "\\sqrt{a^2-x^2}:\\ x=a\\sin t;\\quad \\sqrt{x^2+a^2}:\\ x=a\\tan t;\\quad \\sqrt{x^2-a^2}:\\ x=a\\sec t",
+     "note": "三种三角代换（期末非重点，备用）。"
+    },
+    {
+     "tex": "\\int u\\,dv=uv-\\int v\\,du,\\qquad \\int_a^b u\\,dv=[uv]_a^b-\\int_a^b v\\,du",
+     "note": "不定积分与定积分的分部积分公式。"
+    },
+    {
+     "tex": "\\int x^ne^xdx=e^x(x^n-nx^{n-1}+n(n-1)x^{n-2}-\\cdots)+C",
+     "note": "多次分部积分的典型结果（n 次后循环结束）。"
+    },
+    {
+     "tex": "\\int e^x\\sin xdx=\\frac{e^x(\\sin x-\\cos x)}2+C",
+     "note": "循环法经典结论，可由两次分部后移项得到。"
+    }
+   ],
+   "examples": [
+    {
+     "title": "原书例3 · 根式代换",
+     "steps": [
+      "$\\int\\frac{dx}{1+\\sqrt x}$：令 $t=\\sqrt x$，$x=t^2$，$dx=2t\\,dt$",
+      "原式 $=\\int\\frac{2t}{1+t}dt=2\\int\\left(1-\\frac1{1+t}\\right)dt=2(t-\\ln|1+t|)+C$",
+      "回代 $t=\\sqrt x$：$2\\sqrt x-2\\ln(1+\\sqrt x)+C$"
+     ],
+     "ans": "$2\\sqrt x-2\\ln(1+\\sqrt x)+C$",
+     "tip": "含 $\\sqrt{ax+b}$ 一律令 $t=\\sqrt{ax+b}$；分子有 $t$ 的多项式通常可分离。"
+    },
+    {
+     "title": "原书例4 · 多个根式取最小公倍数",
+     "steps": [
+      "$\\int\\frac{dx}{\\sqrt x(1+\\sqrt[3]x)}$：根指数 2 与 3 的最小公倍数是 6，令 $t=\\sqrt[6]x$",
+      "$x=t^6$，$dx=6t^5dt$，$\\sqrt x=t^3$，$\\sqrt[3]x=t^2$",
+      "原式 $=\\int\\frac{6t^5dt}{t^3(1+t^2)}=\\int\\frac{6t^2}{1+t^2}dt=6\\int\\left(1-\\frac1{1+t^2}\\right)dt$",
+      "$=6(t-\\arctan t)+C=6(\\sqrt[6]x-\\arctan\\sqrt[6]x)+C$"
+     ],
+     "ans": "$6\\sqrt[6]x-6\\arctan\\sqrt[6]x+C$",
+     "tip": "多个根式取最小公倍数换元；换元后通常化成有理函数积分。"
+    },
+    {
+     "title": "原书例5 · 根式代换后分项",
+     "steps": [
+      "$\\int\\frac{\\sqrt x}{1+\\sqrt x}dx$：令 $t=\\sqrt x$，$dx=2t\\,dt$",
+      "$=\\int\\frac{2t^2}{1+t}dt=2\\int\\left(t-1+\\frac1{1+t}\\right)dt=t^2-2t+2\\ln|1+t|+C$",
+      "回代：$x-2\\sqrt x+2\\ln(1+\\sqrt x)+C$"
+     ],
+     "ans": "$x-2\\sqrt x+2\\ln(1+\\sqrt x)+C$",
+     "tip": "假分式先除再分项：$\\frac{t^2}{1+t}=t-1+\\frac1{1+t}$。"
+    },
+    {
+     "title": "原书例9/10/11 · 分部积分与 1 的妙用",
+     "steps": [
+      "$\\int x e^x dx=x e^x-\\int e^x dx=e^x(x-1)+C$",
+      "$\\int \\ln x\\,dx=x\\ln x-\\int x\\cdot\\frac1x dx=x\\ln x-x+C$（把 $\\ln x$ 看成 $\\ln x\\cdot1$）",
+      "$\\int x\\cos x\\,dx=x\\sin x+\\cos x+C$"
+     ],
+     "ans": "$e^x(x-1)+C$；$x\\ln x-x+C$；$x\\sin x+\\cos x+C$",
+     "tip": "选 $u$ 的顺序「反对幂指三」：反三角、对数放前面当 $u$，指数三角放后面进微分。"
+    },
+    {
+     "title": "原书例13 · 多次使用分部积分",
+     "steps": [
+      "$\\int x^2e^xdx=x^2e^x-2\\int xe^xdx$",
+      "对 $\\int xe^xdx$ 再分部 $=xe^x-e^x$",
+      "故 $=x^2e^x-2xe^x+2e^x+C=e^x(x^2-2x+2)+C$"
+     ],
+     "ans": "$e^x(x^2-2x+2)+C$",
+     "tip": "幂函数次数高就连续分部，次数每次降 1；前面系数别漏。"
+    },
+    {
+     "title": "原书例14 · 循环法（原书标不要求）",
+     "steps": [
+      "$I=\\int e^x\\sin xdx=e^x\\sin x-\\int e^x\\cos xdx$",
+      "再分部：$\\int e^x\\cos xdx=e^x\\cos x+\\int e^x\\sin xdx=e^x\\cos x+I$",
+      "故 $I=e^x\\sin x-e^x\\cos x-I$，$2I=e^x(\\sin x-\\cos x)$"
+     ],
+     "ans": "$I=\\frac{e^x(\\sin x-\\cos x)}2+C$",
+     "tip": "两次分部后出现原积分，移项除以 2 即得；两次选同类（都让三角或指数当 u）。"
+    }
+   ],
+   "traps": [
+    "分部积分选 $u$ 按「反对幂指三」顺序，选反了会越积越复杂。",
+    "第二类换元回代不能漏 $t$ 换回 $x$，且换元前要写 $dx$ 的表达式与系数。",
+    "多次分部时符号交替（＋－＋－）与系数（1、2、2···）容易漏。",
+    "定积分换元要同时换上下限（见下节）。"
+   ],
+   "notes": [
+    "【口诀】根式代换设 $t=\\sqrt[n]{ax+b}$，多个根式取最小公倍数；换元回代别忘 $t\\to x$。",
+    "【口诀】「反对幂指三，谁在前谁当 $u$」——反三角、对数、幂、指数、三角依次在前者优先作 $u$。",
+    "【破题】被积函数只剩一个「不是基本积分表」的函数（$\\ln x,\\arctan x,\\arcsin x$）→ 补个 1，写成 $\\int u\\,dx$ 分部。",
+    "【要领】循环法：两次分部出现相同积分 → 移项 → 系数除过去；$\\int e^{ax}\\sin bxdx$ 是固定套路。"
+   ],
+   "links": [
+    {
+     "label": "B站看老师讲解：第二类换元积分（搜索页）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E7%AC%AC%E4%BA%8C%E7%B1%BB%E6%8D%A2%E5%85%83%E7%A7%AF%E5%88%86%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2"
+    },
+    {
+     "label": "B站看老师讲解：分部积分法（习题精讲搜索页）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E5%88%86%E9%83%A8%E7%A7%AF%E5%88%86%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2"
+    },
+    {
+     "label": "B站期末专题复习入口（CDTU高数不挂科）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0"
+    }
+   ],
+   "selfTest": "integral"
+  },
+  {
+   "id": "bk_ch3_s3",
+   "title": "定积分：性质·牛顿-莱布尼茨·变限积分·换元与分部·反常积分",
+   "scope": "both",
+   "why": "对应本课堂原 3.5 定积分概念与性质、3.6 定积分计算：期末常考「变限积分求导、定积分换元换限、奇偶对称化简、反常积分收敛性」。本专题按原书「6.定积分」、牛顿-莱布尼茨公式与反常积分整理。",
+   "defs": [
+    {
+     "t": "定积分定义与几何意义",
+     "c": "$\\int_a^bf(x)dx=\\lim_{\\lambda\\to0}\\sum f(\\xi_i)\\Delta x_i$；$f(x)\\ge0$ 时表示由曲线 $y=f(x)$、$x=a$、$x=b$ 与 $x$ 轴围成的曲边梯形面积（带符号面积）。"
+    },
+    {
+     "t": "定积分的性质",
+     "c": "$\\int_a^bkfdx=k\\int_a^bfdx$；$\\int_a^b(f\\pm g)dx=\\int f\\pm\\int g$；$\\int_a^bfdx=-\\int_b^afdx$；$\\int_a^bfdx=\\int_a^cfdx+\\int_c^bfdx$；$\\int_a^b1dx=b-a$；若在 $[a,b]$ 上 $f\\le g$ 则 $\\int_a^bf\\le\\int_a^bg$；估值定理 $m(b-a)\\le\\int_a^bf\\le M(b-a)$；积分中值定理 $\\int_a^bf=f(\\xi)(b-a)$。"
+    },
+    {
+     "t": "变上限积分求导",
+     "c": "$\\Phi(x)=\\int_a^xf(t)dt\\Rightarrow\\Phi'(x)=f(x)$；一般式 $\\frac{d}{dx}\\int_{\\varphi(x)}^{\\psi(x)}f(t)dt=f(\\psi(x))\\psi'(x)-f(\\varphi(x))\\varphi'(x)$。"
+    },
+    {
+     "t": "牛顿-莱布尼茨公式",
+     "c": "$\\int_a^bf(x)dx=F(b)-F(a)$，其中 $F$ 是 $f$ 在 $[a,b]$ 上的一个原函数（连续函数适用）。"
+    },
+    {
+     "t": "定积分换元与对称性",
+     "c": "换元必须「换元换限」：$x=\\varphi(t)$ 时上限变 $\\varphi^{-1}(b)$，下限变 $\\varphi^{-1}(a)$。对称区间：$\\int_{-a}^a fdx=0$（$f$ 奇）/ $2\\int_0^a fdx$（$f$ 偶）。"
+    },
+    {
+     "t": "反常积分（广义积分）",
+     "c": "无穷限：$\\int_a^{+\\infty}f(x)dx=\\lim_{b\\to+\\infty}\\int_a^bfdx$；瑕积分（无界函数）：$\\int_a^bfdx=\\lim_{\\varepsilon\\to0^+}\\int_{a+\\varepsilon}^bfdx$（瑕点 $a$）。收敛性判断：先找瑕点/无穷限 → 化成极限 → 求原函数取极限。"
+    }
+   ],
+   "formulas": [
+    {
+     "tex": "\\frac{d}{dx}\\int_{\\varphi(x)}^{\\psi(x)}f(t)dt=f(\\psi(x))\\psi'(x)-f(\\varphi(x))\\varphi'(x)",
+     "note": "变限积分求导一般式：上限导乘上限、减下限导乘下限。"
+    },
+    {
+     "tex": "\\int_a^bf(x)dx=F(b)-F(a)",
+     "note": "牛顿-莱布尼茨公式：定积分＝原函数增量。"
+    },
+    {
+     "tex": "\\int_{-a}^a f(x)dx=\\begin{cases}0,&f\\text{ 为奇函数}\\\\ 2\\int_0^a f(x)dx,&f\\text{ 为偶函数}\\end{cases}",
+     "note": "对称区间先看奇偶，可省一半计算。"
+    },
+    {
+     "tex": "\\int_0^{\\pi/2}\\sin^nx\\,dx=\\int_0^{\\pi/2}\\cos^nx\\,dx=\\begin{cases}\\frac{n-1}{n}\\cdot\\frac{n-3}{n-2}\\cdots\\frac12\\cdot\\frac\\pi2,&n\\text{ 偶}\\\\ \\frac{n-1}{n}\\cdot\\frac{n-3}{n-2}\\cdots\\frac23,&n\\text{ 奇}\\end{cases}",
+     "note": "华里士（点火）公式：先看条件 $[0,\\pi/2]$ 再套。"
+    },
+    {
+     "tex": "\\int_a^{+\\infty}\\frac{dx}{x^p}\\ \\text{收敛}\\iff p>1\\ (a>0);\\qquad \\int_0^a\\frac{dx}{x^p}\\ \\text{收敛}\\iff p<1",
+     "note": "p-积分判敛基准：无穷限要 p>1，瑕点在 0 要 p<1。"
+    }
+   ],
+   "examples": [
+    {
+     "title": "原书例18/19 · 变限积分求导与极限",
+     "steps": [
+      "$F(x)=\\int_0^{x^2}\\sin t\\,dt\\Rightarrow F'(x)=\\sin(x^2)\\cdot2x$",
+      "$\\lim_{x\\to0}\\frac{\\int_0^{x^2}\\sin tdt}{x^4}=\\lim\\frac{\\sin x^2\\cdot2x}{4x^3}=\\lim\\frac{2x^3}{4x^3}=\\frac12$"
+     ],
+     "ans": "$F'(x)=2x\\sin x^2$；极限 $\\frac12$",
+     "tip": "变上限积分求导用链式法则再乘上限导数；求极限时用洛必达或等价替换。"
+    },
+    {
+     "title": "原书例20 · 定积分换元换限",
+     "steps": [
+      "$\\int_0^4\\frac{dx}{1+\\sqrt x}$：令 $t=\\sqrt x$，$x=t^2$，$dx=2t\\,dt$",
+      "换限：$x=0\\to t=0$，$x=4\\to t=2$",
+      "$=\\int_0^2\\frac{2t}{1+t}dt=2[t-\\ln(1+t)]_0^2=4-2\\ln3$"
+     ],
+     "ans": "$4-2\\ln3$",
+     "tip": "定积分换元第一件事写「换元换限」，不换限直接错。"
+    },
+    {
+     "title": "原书例22 · 对称区间奇偶性",
+     "steps": [
+      "$\\int_{-a}^a(x^3+\\sin x+2)dx$：前两项是奇函数积分为 0",
+      "只算偶函数部分：$\\int_{-a}^a2dx=4a$"
+     ],
+     "ans": "$4a$",
+     "tip": "对称区间先拆奇偶，奇函数直接为 0。"
+    },
+    {
+     "title": "原书例23 · 分部积分求定积分",
+     "steps": [
+      "$\\int_0^1 xe^xdx=[xe^x]_0^1-\\int_0^1e^xdx$",
+      "$=e-e^1+e^0=1$"
+     ],
+     "ans": "$1$",
+     "tip": "定积分分部同样 $[uv]_a^b-\\int_a^bvdu$，上下限跟着走。"
+    },
+    {
+     "title": "原书例27 · 反常积分收敛性",
+     "steps": [
+      "$\\int_1^{+\\infty}\\frac{dx}{x^2}$：$=\\lim_{b\\to+\\infty}\\left[-\\frac1x\\right]_1^b=\\lim(1-\\frac1b)=1$，收敛",
+      "$\\int_1^{+\\infty}\\frac{dx}{x}=\\lim[\\ln x]_1^b=+\\infty$，发散"
+     ],
+     "ans": "$p=2$ 收敛于 $1$；$p=1$ 发散",
+     "tip": "比较审敛：$\\int_1^\\infty\\frac{dx}{x^p}$ 收敛当且仅当 $p>1$。"
+    },
+    {
+     "title": "原书例28 · 瑕点与敛散",
+     "steps": [
+      "$\\int_0^1\\frac{dx}{\\sqrt{x}}$：瑕点 $x=0$，$=\\lim_{\\varepsilon\\to0^+}[2\\sqrt x]_{\\varepsilon}^1=2$，收敛",
+      "$\\int_0^1\\frac{dx}{x}=\\lim_{\\varepsilon\\to0^+}(-\\ln\\varepsilon)=+\\infty$，发散"
+     ],
+     "ans": "$p=\\frac12$ 收敛于 2；$p=1$ 发散",
+     "tip": "瑕积分先定瑕点，化成极限；$\\int_0^a\\frac{dx}{x^p}$ 收敛当且仅当 $p<1$。"
+    }
+   ],
+   "traps": [
+    "定积分换元必须换限，不换限有时结果碰巧对、多数情况错。",
+    "变限积分求导别漏乘上限导数；下限是函数时前面带负号。",
+    "反常积分先找瑕点（分母零点）或无穷限，再写极限；千万不要直接用牛顿-莱布尼茨忽略瑕点。",
+    "$\\int_a^b f(x)dx$ 可以负；面积 $\\int_a^b|f(x)|dx$ 要加绝对值/分段。"
+   ],
+   "notes": [
+    "【口诀】定积分三件事：换元换限、分部带限、变限求导乘上限导数。",
+    "【破题】上限是函数 $x^2$ 的变限积分求导：先写 $f(\\text{上限})\\cdot(\\text{上限})'$，别忘链式。",
+    "【口诀】对称区间先看奇偶：奇函数积分为 0，偶函数翻倍。",
+    "【要领】反常积分先判「无穷限还是瑕点」→ 化成极限 → 求原函数 → 算极限；$p$-积分当基准（$\\infty$ 端 p>1 收敛，0 端 p<1 收敛）。"
+   ],
+   "links": [
+    {
+     "label": "B站看老师讲解：定积分计算与变限积分（搜索页）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E5%AE%9A%E7%A7%AF%E5%88%86%20%E5%8F%98%E9%99%90%E7%A7%AF%E5%88%86%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2"
+    },
+    {
+     "label": "B站看老师讲解：反常积分（搜索页）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E5%8F%8D%E5%B8%B8%E7%A7%AF%E5%88%86%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2"
+    },
+    {
+     "label": "B站期末专题复习入口（CDTU高数不挂科）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0"
+    }
+   ],
+   "selfTest": "integral"
+  },
+  {
+   "id": "bk_ch3_s4",
+   "title": "定积分几何应用（面积·旋转体体积·弧长）与原书练习 AI 补解",
+   "scope": "both",
+   "why": "对应本课堂原 3.7 定积分几何应用：期末必有一道「求面积 / 旋转体体积」大题，步骤固定，背清公式就能拿分。本专题按原书「7.定积分几何应用」的面积、体积、弧长公式与原书第三章练习整理。",
+   "defs": [
+    {
+     "t": "平面图形面积（对 x）",
+     "c": "由曲线 $y=f(x)$（上）与 $y=g(x)$（下），$x=a$ 到 $x=b$ 围成：$A=\\int_a^b[f(x)-g(x)]dx$。上减下、右减左。"
+    },
+    {
+     "t": "平面图形面积（对 y）",
+     "c": "由 $x=\\varphi(y)$（右）与 $x=\\psi(y)$（左），$y=c$ 到 $y=d$：$A=\\int_c^d[\\varphi(y)-\\psi(y)]dy$。"
+    },
+    {
+     "t": "旋转体体积",
+     "c": "绕 $x$ 轴：$V_x=\\pi\\int_a^b f^2(x)dx$；绕 $y$ 轴（柱壳法）：$V_y=2\\pi\\int_a^b x f(x)dx$（$0\\le a<b$）。"
+    },
+    {
+     "t": "平面曲线弧长",
+     "c": "$s=\\int_a^b\\sqrt{1+[f'(x)]^2}dx$；参数方程 $x=\\varphi(t),y=\\psi(t)$：$s=\\int_{\\alpha}^{\\beta}\\sqrt{[\\varphi'(t)]^2+[\\psi'(t)]^2}dt$。"
+    },
+    {
+     "t": "解题五步",
+     "c": "① 画草图找交点定积分上下限；② 判断用 $x$ 积分还是 $y$ 积分（看哪边少分段）；③ 定「上−下」或「右−左」；④ 套面积/体积公式；⑤ 计算并写单位。"
+    }
+   ],
+   "formulas": [
+    {
+     "tex": "A=\\int_a^b\\bigl[f(x)-g(x)\\bigr]dx,\\qquad A=\\int_c^d\\bigl[\\varphi(y)-\\psi(y)\\bigr]dy",
+     "note": "面积：上减下（对 x）或右减左（对 y）。"
+    },
+    {
+     "tex": "V_x=\\pi\\int_a^b f^2(x)\\,dx,\\qquad V_y=2\\pi\\int_a^b x\\,f(x)\\,dx",
+     "note": "绕 x 轴用圆盘法；绕 y 轴用柱壳法（$f(x)\\ge0$）。"
+    },
+    {
+     "tex": "s=\\int_a^b\\sqrt{1+[f'(x)]^2}\\,dx",
+     "note": "直角坐标弧长公式；参数式换成 $\\sqrt{(x'_t)^2+(y'_t)^2}$。"
+    },
+    {
+     "tex": "V=\\pi\\int_c^d\\bigl[\\varphi(y)\\bigr]^2dy\\ \\ (\\text{绕 }y\\text{ 轴，对 }y\\text{ 圆盘})",
+     "note": "绕 y 轴的另一种算法：把 x 写成 y 的函数用圆盘法。"
+    }
+   ],
+   "examples": [
+    {
+     "title": "原书例 · 两曲线围成面积",
+     "steps": [
+      "求 $y=x^2$ 与 $y=x$ 围成的面积：交点 $x=0,1$",
+      "$A=\\int_0^1(x-x^2)dx=\\left[\\frac{x^2}2-\\frac{x^3}3\\right]_0^1=\\frac16$"
+     ],
+     "ans": "$\\frac16$",
+     "tip": "先解交点定上下限，再判上减下：在 (0,1) 上 $x>x^2$。"
+    },
+    {
+     "title": "原书例 · 绕 x 轴旋转体体积",
+     "steps": [
+      "$y=\\sqrt x$ 与 $x=1$、$x$ 轴围成图形绕 $x$ 轴：$V=\\pi\\int_0^1(\\sqrt x)^2dx$",
+      "$=\\pi\\int_0^1x\\,dx=\\frac\\pi2$"
+     ],
+     "ans": "$\\frac\\pi2$",
+     "tip": "圆盘法 $V=\\pi\\int f^2dx$：先平方再积分。"
+    },
+    {
+     "title": "原书例 · 绕 y 轴柱壳法",
+     "steps": [
+      "同上图形绕 $y$ 轴：$V=2\\pi\\int_0^1x\\sqrt x\\,dx=2\\pi\\int_0^1x^{3/2}dx$",
+      "$=2\\pi\\cdot\\frac25=\\frac{4\\pi}5$"
+     ],
+     "ans": "$\\frac{4\\pi}5$",
+     "tip": "绕 y 轴优先柱壳法 $2\\pi\\int x f(x)dx$，不必反解 $x=\\varphi(y)$。"
+    },
+    {
+     "title": "原书例 · 弧长",
+     "steps": [
+      "$y=\\frac23x^{3/2}$ 在 $[0,3]$ 上的弧长：$y'=\\sqrt x$",
+      "$s=\\int_0^3\\sqrt{1+x}\\,dx=\\left[\\frac23(1+x)^{3/2}\\right]_0^3=\\frac23(8-1)=\\frac{14}3$"
+     ],
+     "ans": "$\\frac{14}3$",
+     "tip": "$\\sqrt{1+(\\sqrt x)^2}=\\sqrt{1+x}$ 正好可凑微分。"
+    }
+   ],
+   "traps": [
+    "面积必须「上减下 / 右减左」，顺序反了得负数；有交叉要分段。",
+    "绕 y 轴柱壳法公式是 $2\\pi\\int x f(x)dx$，多乘了 $x$ 不是 $x^2$。",
+    "弧长公式里是 $\\sqrt{1+(y')^2}$，不是 $\\sqrt{1+y^2}$。"
+   ],
+   "notes": [
+    "【口诀】面积上减下、右减左；交点定限，草图先画。",
+    "【要领】旋转体：绕 x 轴圆盘 $\\pi\\int y^2dx$；绕 y 轴柱壳 $2\\pi\\int xydx$（对 x 积分时）。",
+    "【破题】见「绕 y 轴」但 $y=f(x)$ 难反解 → 直接柱壳法，不要硬求反函数。"
+   ],
+   "links": [
+    {
+     "label": "B站看老师讲解：定积分几何应用（面积体积弧长）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E5%AE%9A%E7%A7%AF%E5%88%86%E5%87%A0%E4%BD%95%E5%BA%94%E7%94%A8%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2"
+    },
+    {
+     "label": "B站期末专题复习入口（CDTU高数不挂科）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0"
+    }
+   ],
+   "selfTest": "integral"
+  }
+ ],
+ "kb": [
+  {
+   "t": "知识框架总图（原图可点开放大）",
+   "h": "<p>第三章《一元函数积分学》知识框架原图（原书第三章「一、知识框架」，经授权收录），点击图片可高清放大对照。</p>\n<p><img src=\"media/buke/ch3-framework.webp\" alt=\"高数不挂科第三章 一元函数积分学 知识框架原图\"></p>\n<p>主线：<b>不定积分（原函数、基本积分表、凑微分、第二类换元、分部积分）→ 定积分（定义、性质、牛顿-莱布尼茨、变限积分、换元分部）→ 应用（面积、旋转体体积、弧长）→ 反常积分</b>。</p>\n<div class=\"insight\"><b>【框架怎么用】</b><br>拿到一道积分题先问三句：被积函数属于哪一类（幂指对三角反三角/根式/有理分式）？能不能凑微分？实在不行第二类换元还是分部？</div><p class=\"muted\" style=\"font-size:12px\">资料来源：成都工业学院宜宾校区数学教研室《高数不挂科（上）》（主编张乾荣等，2024年12月第二版），经授权整理上线。</p>"
+  },
+  {
+   "t": "基本积分表与凑微分套路（原书二、基本积分表 与 3.第一类换元）",
+   "h": "<h3>二、基本积分表</h3>\n<table>\n<tr><td>类型</td><td>公式</td></tr>\n<tr><td>幂函数</td><td>$\\int x^\\mu dx=\\frac{x^{\\mu+1}}{\\mu+1}+C\\ (\\mu\\ne-1)$；$\\int\\frac{dx}{x}=\\ln|x|+C$；$\\int k\\,dx=kx+C$；$\\int0\\,dx=C$</td></tr>\n<tr><td>指数</td><td>$\\int e^xdx=e^x+C$；$\\int a^xdx=\\frac{a^x}{\\ln a}+C$</td></tr>\n<tr><td>三角</td><td>$\\int\\sin xdx=-\\cos x+C$；$\\int\\cos xdx=\\sin x+C$；$\\int\\frac{dx}{\\cos^2x}=\\tan x+C$；$\\int\\frac{dx}{\\sin^2x}=-\\cot x+C$；$\\int\\sec x\\tan xdx=\\sec x+C$；$\\int\\csc x\\cot xdx=-\\csc x+C$</td></tr>\n<tr><td>反三角型</td><td>$\\int\\frac{dx}{1+x^2}=\\arctan x+C$；$\\int\\frac{dx}{\\sqrt{1-x^2}}=\\arcsin x+C$</td></tr>\n<tr><td>含 a 推广</td><td>$\\int\\frac{dx}{a^2+x^2}=\\frac1a\\arctan\\frac xa+C$；$\\int\\frac{dx}{\\sqrt{a^2-x^2}}=\\arcsin\\frac xa+C$；$\\int\\frac{dx}{x^2-a^2}=\\frac1{2a}\\ln\\left|\\frac{x-a}{x+a}\\right|+C$；$\\int\\frac{dx}{\\sqrt{x^2\\pm a^2}}=\\ln\\left|x+\\sqrt{x^2\\pm a^2}\\right|+C$</td></tr>\n<tr><td>其它常用</td><td>$\\int\\tan xdx=-\\ln|\\cos x|+C$；$\\int\\cot xdx=\\ln|\\sin x|+C$；$\\int\\sec xdx=\\ln|\\sec x+\\tan x|+C$；$\\int\\csc xdx=\\ln|\\csc x-\\cot x|+C$</td></tr>\n</table>\n<h3>3. 第一类换元（凑微分）</h3>\n<p>核心：<b>$\\int f(\\varphi(x))\\varphi'(x)dx=\\int f(u)du$</b>（$u=\\varphi(x)$）。常见凑微分：</p>\n<div class=\"fml\">$\\frac{dx}{x}=d\\ln|x|$；$e^xdx=de^x$；$\\cos xdx=d\\sin x$；$\\sin xdx=-d\\cos x$；$\\frac{dx}{\\cos^2x}=d\\tan x$；$\\frac{dx}{\\sin^2x}=-d\\cot x$<br>$x^{n-1}dx=\\frac1n d(x^n)$；$\\frac{dx}{\\sqrt x}=2d\\sqrt x$；$\\frac{dx}{1+x^2}=d\\arctan x$；$\\frac{dx}{\\sqrt{1-x^2}}=d\\arcsin x$<br>$\\int f(ax+b)dx=\\frac1a\\int f(ax+b)d(ax+b)$（系数要补）；$\\int f(x+c)dx=\\int f(x+c)d(x+c)$</div>\n<p>三角乘积两类：奇次幂拿一个进微分（$\\int\\sin^3xdx=-\\int(1-\\cos^2x)d\\cos x=-\\cos x+\\frac13\\cos^3x+C$）；偶次幂用倍角降次（$\\cos^2x=\\frac{1+\\cos2x}2$）。有理分式裂项：$\\frac1{x^2-a^2}=\\frac1{2a}(\\frac1{x-a}-\\frac1{x+a})$，$\\frac1{x(x+1)}=\\frac1x-\\frac1{x+1}$。</p>\n<p><b>原书例3：</b>$\\int\\frac{dx}{x^2+2x+3}=\\int\\frac{d(x+1)}{(x+1)^2+2}=\\frac1{\\sqrt2}\\arctan\\frac{x+1}{\\sqrt2}+C$。</p>\n<p>📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E7%AC%AC%E4%B8%80%E7%B1%BB%E6%8D%A2%E5%85%83%E7%A7%AF%E5%88%86\">B站看老师讲解：第一类换元积分（搜索页）</a>　📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0\">B站期末专题复习入口</a></p>\n<div class=\"insight\"><b>【要领】</b>凑微分三步：认内层 → 找内层导数是否在旁 → 缺系数补系数（$1/a$、$1/2$）。<br><b>【口诀】</b>三角奇次拆一个进微分，偶次降次；分母是分子积分的样子就是 $\\ln|\\varphi(x)|$。</div><p class=\"muted\" style=\"font-size:12px\">资料来源：成都工业学院宜宾校区数学教研室《高数不挂科（上）》（主编张乾荣等，2024年12月第二版），经授权整理上线。</p>"
+  },
+  {
+   "t": "第二类换元与分部积分（原书 4、5 节）",
+   "h": "<h3>4. 第二类换元积分</h3>\n<div class=\"fml\">$\\int f(x)dx=\\int f(\\varphi(t))\\varphi'(t)dt$，最后回代 $t=\\varphi^{-1}(x)$<br>根式代换：$t=\\sqrt[n]{ax+b}$（多个根式取根指数最小公倍数）<br>三角代换（期末不作为考点）：$\\sqrt{a^2-x^2}\\to x=a\\sin t$；$\\sqrt{x^2+a^2}\\to x=a\\tan t$；$\\sqrt{x^2-a^2}\\to x=a\\sec t$</div>\n<p><b>原书例3：</b>$\\int\\frac{dx}{1+\\sqrt x}$，令 $t=\\sqrt x$ 得 $2\\sqrt x-2\\ln(1+\\sqrt x)+C$。</p>\n<p><b>原书例4：</b>$\\int\\frac{dx}{\\sqrt x(1+\\sqrt[3]x)}$，令 $t=\\sqrt[6]x$ 得 $6\\sqrt[6]x-6\\arctan\\sqrt[6]x+C$。</p>\n<h3>5. 分部积分 <span style=\"color:#dc2626\">（反对幂指三；谁在前谁当 u）</span></h3>\n<div class=\"fml\">$\\int u\\,dv=uv-\\int v\\,du$；定积分：$\\int_a^bu\\,dv=[uv]_a^b-\\int_a^bv\\,du$<br>情形1「1的妙用」：$\\int\\ln xdx=x\\ln x-x+C$；$\\int\\arctan xdx=x\\arctan x-\\frac12\\ln(1+x^2)+C$<br>情形2 含根号：先换元再分部；情形3 多次分部：$\\int x^ne^xdx$ 逐次降幂<br>情形4 循环法（不要求但常考）：$\\int e^x\\sin xdx=\\frac{e^x(\\sin x-\\cos x)}2+C$</div>\n<p><b>原书例9：</b>$\\int x\\ln xdx=\\frac{x^2}2\\ln x-\\frac{x^2}4+C$。<b>例10：</b>$\\int\\frac{\\ln x}{x^2}dx=-\\frac{\\ln x+1}{x}+C$。<b>例11：</b>$\\int\\ln xdx=x\\ln x-x+C$。</p>\n<p>📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E5%88%86%E9%83%A8%E7%A7%AF%E5%88%86%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2\">B站看老师讲解：分部积分法（习题精讲搜索页）</a>　📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2\">B站习题精讲总入口</a></p>\n<div class=\"insight\"><b>【口诀】</b>「反对幂指三」：反三角、对数、幂、指数、三角，排前面的当 $u$（不进微分）。<br><b>【破题】</b>被积函数只有 $\\ln x$、$\\arctan x$ 一项 → 把它看成 $\\ln x\\cdot1$，凑 $dx$ 分部。</div><p class=\"muted\" style=\"font-size:12px\">资料来源：成都工业学院宜宾校区数学教研室《高数不挂科（上）》（主编张乾荣等，2024年12月第二版），经授权整理上线。</p>"
+  },
+  {
+   "t": "定积分、变限积分、反常积分与几何应用（原书 6、7 节）",
+   "h": "<h3>6. 定积分</h3>\n<div class=\"fml\">牛顿-莱布尼茨：$\\int_a^bf(x)dx=F(b)-F(a)$<br>变限积分：$\\Phi(x)=\\int_a^xf(t)dt\\Rightarrow\\Phi'(x)=f(x)$；$\\frac{d}{dx}\\int_{\\varphi(x)}^{\\psi(x)}f(t)dt=f(\\psi(x))\\psi'(x)-f(\\varphi(x))\\varphi'(x)$<br>换元换限；对称区间：奇函数积分为 0、偶函数为 $2\\int_0^a$<br>华里士公式：$\\int_0^{\\pi/2}\\sin^nx\\,dx=\\int_0^{\\pi/2}\\cos^nx\\,dx$（偶：乘 $\\frac\\pi2$ 结尾；奇：乘 $\\frac23$ 结尾）</div>\n<p>定积分性质：线性、可加、比较、估值 $m(b-a)\\le\\int_a^bf\\le M(b-a)$、积分中值定理 $\\int_a^bf=f(\\xi)(b-a)$。</p>\n<p><b>典型例题：</b>$\\int_0^4\\frac{dx}{1+\\sqrt x}=4-2\\ln3$（令 $t=\\sqrt x$，换元换限）；$\\int_0^1xe^xdx=1$（分部带限）；$\\int_{-a}^a(x^3+\\sin x+2)dx=4a$（奇偶）。</p>\n<h3>7. 反常积分与几何应用</h3>\n<div class=\"fml\">无穷限：$\\int_a^{+\\infty}f\\,dx=\\lim_{b\\to+\\infty}\\int_a^bf\\,dx$；瑕积分：$\\int_a^bf\\,dx=\\lim_{\\varepsilon\\to0^+}\\int_{a+\\varepsilon}^bf\\,dx$<br>$\\int_1^{+\\infty}\\frac{dx}{x^p}$ 收敛 $\\iff p>1$；$\\int_0^1\\frac{dx}{x^p}$ 收敛 $\\iff p<1$<br>面积：$A=\\int_a^b[f(x)-g(x)]dx$（上减下）或 $\\int_c^d[\\varphi(y)-\\psi(y)]dy$（右减左）<br>体积：绕 $x$ 轴 $V_x=\\pi\\int_a^bf^2dx$；绕 $y$ 轴 $V_y=2\\pi\\int_a^b xf(x)dx$<br>弧长：$s=\\int_a^b\\sqrt{1+[f'(x)]^2}\\,dx$</div>\n<p><img src=\"media/buke/area-example.webp\" alt=\"定积分求面积示意图：两条曲线与直线 x=1 围成的阴影区域\"></p>\n<p><b>原书例27/28：</b>$\\int_1^{+\\infty}\\frac{dx}{x^2}=1$（收敛）；$\\int_0^1\\frac{dx}{\\sqrt x}=2$（收敛）；$\\int_1^{+\\infty}\\frac{dx}{x}$、$\\int_0^1\\frac{dx}{x}$ 均发散。</p>\n<p>📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E5%AE%9A%E7%A7%AF%E5%88%86%20%E5%8F%98%E9%99%90%E7%A7%AF%E5%88%86%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2\">B站看老师讲解：定积分与变限积分（搜索页）</a>　📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E5%AE%9A%E7%A7%AF%E5%88%86%E5%87%A0%E4%BD%95%E5%BA%94%E7%94%A8%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2\">B站看老师讲解：几何应用（搜索页）</a></p>\n<div class=\"insight\"><b>【口诀】</b>定积分三件事：换元换限、分部带限、变限求导乘上限导数。<br><b>【破题】</b>绕 y 轴体积用柱壳法 $2\\pi\\int xf(x)dx$，别硬反解 $x=\\varphi(y)$。<br><b>【口诀】</b>面积上减下、右减左；交点定限。</div><p class=\"muted\" style=\"font-size:12px\">资料来源：成都工业学院宜宾校区数学教研室《高数不挂科（上）》（主编张乾荣等，2024年12月第二版），经授权整理上线。</p>"
+  }
+ ]
+}

@@ -1,0 +1,652 @@
+{
+ "studyTarget": "ch1",
+ "kbTarget": 0,
+ "study": [
+  {
+   "id": "bk_ch1_s1",
+   "title": "函数性质·反三角与复合分解（期末强化）",
+   "scope": "both",
+   "why": "对应本课堂原 1.1 函数性质与 1.2 的极限准备：考研更侧重概念辨析与综合变形，本专题按《高数不挂科（上）》第一章知识精讲的顺序，把邻域、四条基本性质、反三角函数与复合函数分解整理成期末固定题型。原书例题均标注出处，自测练习带 AI 补解与 B 站视频直达链接。",
+   "defs": [
+    {
+     "t": "邻域与去心邻域",
+     "c": "邻域 $U(a,\\delta)=\\{x\\mid |x-a|<\\delta\\}$，其中 $a$ 是邻域中心，$\\delta$ 是邻域半径；去心邻域 $\\mathring{U}(a,\\delta)=\\{x\\mid 0<|x-a|<\\delta\\}$。求极限只看去心邻域，函数在 $x_0$ 处有没有定义不影响极限。"
+    },
+    {
+     "t": "有界性",
+     "c": "设函数 $f(x)$ 的定义域为 $D$，若存在 $M>0$，对任意 $x\\in D$ 恒有 $|f(x)|\\le M$，则称 $f(x)$ 为有界函数。注意有界是对整个定义域说的；后面「局部有界」只对某个邻域。"
+    },
+    {
+     "t": "单调性",
+     "c": "在区间 $I$ 内任取 $x_1<x_2$，若恒有 $f(x_1)<f(x_2)$，则 $f(x)$ 单调增加；恒有 $f(x_1)>f(x_2)$，则单调减少。"
+    },
+    {
+     "t": "奇偶性",
+     "c": "定义域 $D$ 关于原点对称。若 $f(-x)=f(x)$，则 $f(x)$ 为偶函数，图形关于 $y$ 轴对称；若 $f(-x)=-f(x)$，则为奇函数，图形关于原点对称。"
+    },
+    {
+     "t": "周期性",
+     "c": "若存在 $T>0$，对定义域内任意 $x$ 有 $f(x+T)=f(x)$，则称 $f(x)$ 为周期函数，$T$ 为周期。"
+    },
+    {
+     "t": "反三角函数的定义域与值域",
+     "c": "$\\arcsin x$：定义域 $[-1,1]$，值域 $[-\\frac{\\pi}{2},\\frac{\\pi}{2}]$；$\\arccos x$：定义域 $[-1,1]$，值域 $[0,\\pi]$；$\\arctan x$：定义域 $\\mathbb{R}$，值域 $(-\\frac{\\pi}{2},\\frac{\\pi}{2})$；$\\operatorname{arccot}x$：定义域 $\\mathbb{R}$，值域 $(0,\\pi)$。"
+    },
+    {
+     "t": "复合函数分解",
+     "c": "从外层到内层依次分解，使每一层都是基本初等函数或其四则运算。"
+    }
+   ],
+   "formulas": [
+    {
+     "tex": "\\arcsin x+\\arccos x=\\frac{\\pi}{2},\\quad \\arctan x+\\operatorname{arccot}x=\\frac{\\pi}{2}",
+     "note": "反三角互补关系：求值、化简时把陌生角换成熟悉的锐角。"
+    },
+    {
+     "tex": "\\arcsin(-x)=-\\arcsin x,\\quad \\arccos(-x)=\\pi-\\arccos x",
+     "note": "负号处理：arcsin 是奇函数直接提负号，arccos 用互补变成 π 减。"
+    },
+    {
+     "tex": "\\sin(\\arcsin x)=x\\ (|x|\\le 1),\\quad \\arcsin(\\sin x)=x\\ (|x|\\le \\tfrac{\\pi}{2})",
+     "note": "先反函数再原函数要满足值域限制，不能随便写 arcsin(sin x)=x。"
+    },
+    {
+     "tex": "\\tan(\\arctan x)=x\\ (x\\in\\mathbb{R}),\\quad \\arctan(\\tan x)=x\\ (|x|<\\tfrac{\\pi}{2})",
+     "note": "反三角与三角函数互相抵消的合法区间。"
+    }
+   ],
+   "examples": [
+    {
+     "title": "原书例1 · 完善反三角函数特殊值表",
+     "steps": [
+      "$\\arcsin$：$\\arcsin(-1)=-\\frac{\\pi}{2}$，$\\arcsin(-\\frac{\\sqrt2}{2})=-\\frac{\\pi}{4}$，$\\arcsin(-\\frac12)=-\\frac{\\pi}{6}$，$\\arcsin 0=0$，$\\arcsin\\frac12=\\frac{\\pi}{6}$，$\\arcsin\\frac{\\sqrt2}{2}=\\frac{\\pi}{4}$，$\\arcsin\\frac{\\sqrt3}{2}=\\frac{\\pi}{3}$，$\\arcsin 1=\\frac{\\pi}{2}$",
+      "$\\arccos$：$\\arccos(-1)=\\pi$，$\\arccos(-\\frac{\\sqrt2}{2})=\\frac{3\\pi}{4}$，$\\arccos(-\\frac12)=\\frac{2\\pi}{3}$，$\\arccos 0=\\frac{\\pi}{2}$，$\\arccos\\frac12=\\frac{\\pi}{3}$，$\\arccos\\frac{\\sqrt2}{2}=\\frac{\\pi}{4}$，$\\arccos\\frac{\\sqrt3}{2}=\\frac{\\pi}{6}$，$\\arccos 1=0$",
+      "$\\arctan$：$\\arctan 0=0$，$\\arctan\\frac{\\sqrt3}{3}=\\frac{\\pi}{6}$，$\\arctan 1=\\frac{\\pi}{4}$，$\\arctan\\sqrt3=\\frac{\\pi}{3}$，$\\arctan(+\\infty)=\\frac{\\pi}{2}$，$\\arctan(-\\infty)=-\\frac{\\pi}{2}$"
+     ],
+     "ans": "按值域区间把 sin/cos/tan 的特殊值表反着读一遍即可；原书表还列出 $\\operatorname{arccot}$ 对应值：$\\frac{\\pi}{2},\\frac{\\pi}{3},\\frac{\\pi}{4},\\frac{\\pi}{6},0$。",
+     "tip": "反三角求值先看值域：$\\arcsin$ 落在 $[-\\frac{\\pi}{2},\\frac{\\pi}{2}]$、$\\arccos$ 落在 $[0,\\pi]$，不要把 $\\arcsin\\frac{\\sqrt3}{2}$ 写成 $\\frac{2\\pi}{3}$。"
+    },
+    {
+     "title": "原书例1（复合函数分解）",
+     "steps": [
+      "记 $y=\\sin^2(2x+1)$，最外层是平方，即 $y=u^2$",
+      "第二层：$u=\\sin v$",
+      "最内层：$v=2x+1$（一次函数）",
+      "所以 $y=u^2,\\ u=\\sin v,\\ v=2x+1$，每层都是基本初等函数或其四则运算"
+     ],
+     "ans": "$y=u^2,\\ u=\\sin v,\\ v=2x+1$",
+     "tip": "分解由外向内剥洋葱；写成「外层 = 内层」链式，为后面的链式法则求导做准备。"
+    }
+   ],
+   "traps": [
+    "有界性是相对定义域整体的概念，别把「局部有界」当有界；无穷小一定局部有界。",
+    "奇偶性先检查定义域是否关于原点对称：不对称就直接是非奇非偶，如 $f(x)=x+x^2$。",
+    "反三角求值一律受值域约束：$\\arcsin(\\sin x)=x$ 只在 $|x|\\le\\frac{\\pi}{2}$ 成立。"
+   ],
+   "notes": [
+    "【口诀】定义域先看对称再谈奇偶，不对称直接判「非奇非偶」。",
+    "【要领】反三角求值三步走：先判角落在哪个值域区间 → 再写成同角三角函数值 → 最后按值域取唯一角。",
+    "【破题】复合函数分解由外向内剥洋葱：每剥一层写一个中间变量，最外层一定是基本初等函数或四则运算。",
+    "【口诀】有界看整体，极限看邻域；$x_0$ 处有没有定义与 $\\lim_{x\\to x_0} f(x)$ 无关。"
+   ],
+   "links": [
+    {
+     "label": "B站期末专题复习入口（CDTU高数不挂科）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0"
+    },
+    {
+     "label": "B站习题精讲入口（CDTU高数不挂科）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2"
+    }
+   ],
+   "selfTest": "limit"
+  },
+  {
+   "id": "bk_ch1_s2",
+   "title": "极限计算专题：常见极限·左右极限·有理式与根式",
+   "scope": "both",
+   "why": "对应本课堂原 1.3 函数极限存在性：考研强调定义与左右极限，期末题更爱直接考「按情形套方法」。本专题按原书「5.极限计算」的情形 1～6 整理固定套路，原书例 2～11 均标注出处，练习带 AI 补解与 B 站视频链接。",
+   "defs": [
+    {
+     "t": "常见极限结果（情形1）",
+     "c": "设 $k$ 为常数：$\\lim\\frac{k}{\\infty}=0$；$\\lim\\frac{k}{0}=\\infty$（$k\\ne0$）；$\\lim_{n\\to\\infty}a^n=\\begin{cases}0,&|a|<1\\\\\\infty,&|a|>1\\end{cases}$；$\\lim_{x\\to+\\infty}\\arctan x=\\frac{\\pi}{2}$，$\\lim_{x\\to-\\infty}\\arctan x=-\\frac{\\pi}{2}$；$\\lim_{x\\to+\\infty}\\operatorname{arccot}x=0$，$\\lim_{x\\to-\\infty}\\operatorname{arccot}x=\\pi$。"
+    },
+    {
+     "t": "左右极限判据（情形2）",
+     "c": "$\\lim_{x\\to\\infty}f(x)=A\\iff\\lim_{x\\to+\\infty}f(x)=\\lim_{x\\to-\\infty}f(x)=A$；$\\lim_{x\\to x_0}f(x)=A\\iff f(x_0^-)=f(x_0^+)=A$。分段函数分界点、含绝对值、含 $e^{1/x}$ 或 $\\arctan\\frac1x$ 的题必分左右。"
+    },
+    {
+     "t": "有理函数极限（情形3）",
+     "c": "$x\\to x_0$ 时：分母非零直接代入；分母为零分子非零得 $\\infty$；分母分子都为零先因式分解约分。$x\\to\\infty$ 时「抓大头」：最高次项之比——次数相等取系数比，分子次数低得 0，分子次数高得 $\\infty$。"
+    },
+    {
+     "t": "根式极限（情形4）",
+     "c": "含根号时分子有理化、分母有理化，或分子分母同时除以最高次幂；遇到 $x\\to-\\infty$ 且提 $\\sqrt{x^2}$ 时，注意 $\\sqrt{x^2}=|x|=-x$。"
+    },
+    {
+     "t": "两个重要极限（情形5）",
+     "c": "$\\lim_{x\\to0}\\frac{\\sin x}{x}=1$（推广 $\\lim_{\\Delta\\to0}\\frac{\\sin\\Delta}{\\Delta}=1$）；$\\lim_{x\\to\\infty}(1+\\frac1x)^x=e$，即 $\\lim_{\\Delta\\to0}(1+\\Delta)^{\\frac1\\Delta}=e$。$1^\\infty$ 型幂指函数一般方法四步：底数构造成 $1+\\Delta$（$\\Delta\\to0$）→ 指数凑出 $\\frac1\\Delta$ 的倒数 → 抵消构造保持原式不变 → 用 $\\lim(1+\\Delta)^{v}=e^{\\lim \\Delta v}$。"
+    },
+    {
+     "t": "无穷小乘有界（情形6）",
+     "c": "无穷小量 $\\times$ 有界函数 $=$ 无穷小量；特别地 $\\sin x,\\cos x$ 有界，$\\sin\\frac1x$ 在 $x\\to0$ 时有界但极限不存在。"
+    }
+   ],
+   "formulas": [
+    {
+     "tex": "\\lim_{x\\to\\infty}\\frac{a_0x^m+a_1x^{m-1}+\\cdots+a_m}{b_0x^n+b_1x^{n-1}+\\cdots+b_n}=\\begin{cases}\\dfrac{a_0}{b_0},&m=n\\\\0,&m<n\\\\\\infty,&m>n\\end{cases}",
+     "note": "有理函数抓大头：只看分子分母最高次项，系数比/零/无穷三选一。"
+    },
+    {
+     "tex": "\\lim_{x\\to x_0}\\frac{P(x)}{Q(x)}=\\begin{cases}\\dfrac{P(x_0)}{Q(x_0)},&Q(x_0)\\ne0\\\\\\infty,&Q(x_0)=0,\\ P(x_0)\\ne0\\\\\\text{因式分解约分},&Q(x_0)=P(x_0)=0\\end{cases}",
+     "note": "x→x0 有理函数极限的三种情况。"
+    },
+    {
+     "tex": "\\lim_{\\Delta\\to0}\\frac{\\sin\\Delta}{\\Delta}=1,\\qquad \\lim_{\\Delta\\to0}(1+\\Delta)^{\\frac1\\Delta}=e",
+     "note": "两个重要极限的统一写法，换元后 Δ 可以是任意趋于 0 的表达式。"
+    },
+    {
+     "tex": "\\lim_{u(x)\\to0}(1+u)^{v(x)}=e^{\\lim u\\,v}\\quad (v\\to\\infty)",
+     "note": "1^∞ 型三步化简的结果公式，做题时写成「1^∞ = e^{lim u·v}」。"
+    }
+   ],
+   "examples": [
+    {
+     "title": "原书例2 · 数列极限",
+     "steps": [
+      "原式 $=\\lim_{n\\to\\infty}\\frac{2^n+3^n}{2^n-3^n}$，分子分母同除最高底 $3^n$",
+      "$=\\lim_{n\\to\\infty}\\frac{(2/3)^n+1}{(2/3)^n-1}$",
+      "$(2/3)^n\\to0$，故 $=\\frac{0+1}{0-1}=-1$"
+     ],
+     "ans": "$-1$",
+     "tip": "几个指数相加取底数最大者除；$0<q<1$ 时 $q^n\\to0$。"
+    },
+    {
+     "title": "原书例3 · 含绝对值要分左右",
+     "steps": [
+      "$x\\to+\\infty$：$|x|=x$，$\\lim\\frac{1+2x}{1+x}\\arctan x=2\\cdot\\frac{\\pi}{2}=\\pi$",
+      "$x\\to-\\infty$：$|x|=-x$，$\\lim\\frac{1-2x}{1+x}\\arctan x=-2\\cdot(-\\frac{\\pi}{2})=\\pi$",
+      "左右极限都为 $\\pi$，故原极限 $=\\pi$"
+     ],
+     "ans": "$\\pi$",
+     "tip": "见 $|x|$ 就要分 $x\\to+\\infty$ 与 $x\\to-\\infty$；$\\arctan$ 两端极限别写反。"
+    },
+    {
+     "title": "原书例4 · 已知极限存在求参数（左右极限）",
+     "steps": [
+      "左极限：$x\\to0^-$ 用 $x<0$ 的表达式 $x^2+a$，得 $\\lim_{x\\to0^-}f(x)=a$",
+      "右极限：$x\\to0^+$ 用 $x>0$ 的表达式 $e^x$，得 $\\lim_{x\\to0^+}f(x)=e^0=1$",
+      "极限存在 $\\iff$ 左右极限相等：$a=1$"
+     ],
+     "ans": "$a=1$",
+     "tip": "分段点处极限存在的充要条件就是左右极限相等，与函数在该点取什么值无关。"
+    },
+    {
+     "title": "原书例5 · 有理函数 $x\\to x_0$ 三种情形",
+     "steps": [
+      "(1) $\\lim_{x\\to-1}\\frac{x^2+2x+2}{x^2+1}=\\frac{1-2+2}{1+1}=\\frac12$（分母非零，直接代入）",
+      "(2) $\\lim_{x\\to-1}\\frac{x^2+2x+2}{x^2-1}$：分母 $\\to0$、分子 $\\to1\\ne0$，故 $=\\infty$",
+      "(3) $\\lim_{x\\to1}\\frac{x^2-2x+1}{x^2-1}=\\lim_{x\\to1}\\frac{(x-1)^2}{(x-1)(x+1)}=\\lim_{x\\to1}\\frac{x-1}{x+1}=0$"
+     ],
+     "ans": "(1) $\\frac12$；(2) $\\infty$；(3) $0$",
+     "tip": "先代入判型：分母非零直接算；0/0 先因式分解约分再代。"
+    },
+    {
+     "title": "原书例6 · 已知极限求参数（0/0 约分）",
+     "steps": [
+      "$\\lim_{x\\to2}\\frac{x^2+ax+b}{x^2-x-2}=2$，分母 $=(x-2)(x+1)\\to0$，故分子也须含因子 $(x-2)$",
+      "设 $x^2+ax+b=(x-2)(x+c)=x^2+(c-2)x-2c$，比较得 $a=c-2,\\ b=-2c$",
+      "原式 $=\\lim_{x\\to2}\\frac{x+c}{x+1}=\\frac{2+c}{3}=2\\Rightarrow c=4$",
+      "所以 $a=2,\\ b=-8$"
+     ],
+     "ans": "$a=2,\\ b=-8$",
+     "tip": "极限存在且分母趋于 0，则分子必趋于 0（分子必含该因式）。"
+    },
+    {
+     "title": "原书例7 · 抓大头",
+     "steps": [
+      "$\\lim_{x\\to\\infty}\\frac{(2x+1)^{10}(3x-4)^5}{(2x-7)^{15}}$",
+      "分子最高次项：$(2x)^{10}(3x)^5=2^{10}3^5x^{15}$；分母最高次项：$(2x)^{15}=2^{15}x^{15}$",
+      "系数比 $=\\frac{2^{10}3^5}{2^{15}}=\\left(\\frac32\\right)^5$"
+     ],
+     "ans": "$\\left(\\frac32\\right)^5$",
+     "tip": "乘积开大次方，只看每个因子的最高次项。"
+    },
+    {
+     "title": "原书例8 · 根式差极限要分正负",
+     "steps": [
+      "$x\\to+\\infty$：分子有理化 $\\lim x(\\sqrt{x^2+1}-x)=\\lim\\frac{x}{\\sqrt{x^2+1}+x}=\\lim\\frac{1}{\\sqrt{1+\\frac1{x^2}}+1}=\\frac12$",
+      "$x\\to-\\infty$：$\\sqrt{x^2}=|x|=-x$，$\\lim\\frac{x}{\\sqrt{x^2+1}+x}=\\lim\\frac{1}{-\\sqrt{1+\\frac1{x^2}}+1}=\\infty$",
+      "两端不相等，故 $x\\to\\infty$ 时极限不存在"
+     ],
+     "ans": "不存在",
+     "tip": "含 $\\sqrt{x^2}$ 先写 $|x|$，再按 $x$ 的正负去掉绝对值。"
+    },
+    {
+     "title": "原书例9 · 1^∞ 型四步法",
+     "steps": [
+      "原式 $=\\lim_{x\\to0}(1+3x)^{\\frac{2}{\\sin x}}$，底数 $1+3x=1+\\Delta$（$\\Delta=3x\\to0$）",
+      "指数凑倒数：$\\frac{2}{\\sin x}=\\frac{1}{3x}\\cdot\\frac{6x}{\\sin x}$",
+      "原式 $=\\left[\\lim(1+3x)^{\\frac1{3x}}\\right]^{\\lim\\frac{6x}{\\sin x}}=e^{6}$"
+     ],
+     "ans": "$e^6$",
+     "tip": "$1^\\infty$ 型答案必为 $e^{\\lim \\Delta v}$，这里 $\\Delta v=3x\\cdot\\frac{2}{\\sin x}\\to6$。"
+    },
+    {
+     "title": "原书例10 · 已知 1^∞ 型极限求参数",
+     "steps": [
+      "$\\lim_{x\\to\\infty}\\left(\\frac{x+2a}{x-a}\\right)^x=\\lim(1+\\frac{3a}{x-a})^x=e^{3a}$",
+      "由 $e^{3a}=8$ 得 $3a=\\ln8$，$a=\\ln2$"
+     ],
+     "ans": "$a=\\ln2$",
+     "tip": "先把底数写成 $1+\\frac{\\text{常数}}{x}$，再用 $e^{\\lim \\Delta v}$。"
+    },
+    {
+     "title": "原书例11 · 无穷小乘有界",
+     "steps": [
+      "$\\lim_{x\\to\\infty}\\left(\\frac{\\sin x}{x}+2x\\sin\\frac1x\\right)=\\lim\\frac{\\sin x}{x}+2\\lim\\frac{\\sin\\frac1x}{\\frac1x}$",
+      "第一项 $\\sin x$ 有界、$\\frac1x\\to0$，故 $\\frac{\\sin x}{x}\\to0$",
+      "第二项 $\\frac1x\\to0$，用重要极限得 $1$，故整体 $=0+2=2$"
+     ],
+     "ans": "$2$",
+     "tip": "「无穷小 $\\times$ 有界 = 无穷小」只在乘积时直接用；$x\\sin\\frac1x$ 是 $0\\times$ 有界。"
+    }
+   ],
+   "traps": [
+    "含 $|x|$、$\\arctan\\frac1x$、$e^{1/x}$、分段函数分界点的极限必须分左右极限。",
+    "$x\\to-\\infty$ 时 $\\sqrt{x^2}=-x$，别直接写成 $x$；这是根式题最常见的错。",
+    "1^∞ 型只能对「底数→1、指数→∞」的幂指式用；$0^0$、$\\infty^0$ 不是 1^∞ 型。"
+   ],
+   "notes": [
+    "【口诀】极限先代型：分母非零直接算，0/0 约分，非零/0 得无穷；$\\infty/\\infty$ 抓大头。",
+    "【要领】分段点求极限三步：分别写左右表达式 → 分别算左右极限 → 相等则存在、不等则不存在。",
+    "【破题】根号差极限别纠结洛必达：分子有理化把根号搬到分母，次数一比就出答案；提 $\\sqrt{x^2}$ 前先问 $x$ 的正负。",
+    "【要领】1^∞ 四步：底数写成 $1+\\Delta$ → 指数凑 $\\frac1\\Delta$ → 抵消构造 → 写 $e^{\\lim \\Delta v}$。前提是底数能拆出 $1+\\Delta$ 且 $\\Delta\\to0$。"
+   ],
+   "links": [
+    {
+     "label": "B站看老师讲解：1^∞ 型与重要极限（期末专题搜索页）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0"
+    },
+    {
+     "label": "B站习题精讲入口（CDTU高数不挂科）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2"
+    }
+   ],
+   "selfTest": "limit"
+  },
+  {
+   "id": "bk_ch1_s3",
+   "title": "等价无穷小·洛必达·泰勒与连续、间断点、零点定理、渐近线",
+   "scope": "both",
+   "why": "对应本课堂原 1.4 极限计算、1.5 洛必达、1.6 连续与间断：考研侧重概念辨析，期末更爱考等价替换禁区、间断点分类与零点定理证明。本专题按原书情形 7～10、6 无穷小比较、7 连续性、8 间断点、9 零点定理与渐近线逐块整理。",
+   "defs": [
+    {
+     "t": "等价无穷小替换（情形7）",
+     "c": "注意：乘除可部分替换，加减不可部分替换。$x\\to0$ 时常用：$\\sin x\\sim x$，$\\tan x\\sim x$，$\\arcsin x\\sim x$，$\\arctan x\\sim x$，$1-\\cos x\\sim\\frac12x^2$，$e^x-1\\sim x$，$\\ln(1+x)\\sim x$，$(1+x)^\\alpha-1\\sim\\alpha x$，$a^x-1\\sim x\\ln a$，$\\sqrt[n]{1+x}-1\\sim\\frac1n x$。"
+    },
+    {
+     "t": "洛必达法则（情形8）",
+     "c": "只对 $\\frac00$、$\\frac\\infty\\infty$ 型；用前先判断型、先化简，能用等价无穷小优先用等价替换。其余五种未定式 $0\\cdot\\infty$、$\\infty-\\infty$、$1^\\infty$、$0^0$、$\\infty^0$ 先转化：$\\infty-\\infty$ 通分或有理化、$0\\cdot\\infty$ 取倒数、幂指型取对数或取指数。"
+    },
+    {
+     "t": "泰勒公式（情形10，原书不要求）",
+     "c": "$f(x)=f(x_0)+f'(x_0)(x-x_0)+\\frac{f''(x_0)}{2!}(x-x_0)^2+\\cdots+\\frac{f^{(n)}(x_0)}{n!}(x-x_0)^n+o((x-x_0)^n)$；$x_0=0$ 时为麦克劳林公式。"
+    },
+    {
+     "t": "无穷小的比较（6.）",
+     "c": "设 $\\alpha,\\beta\\to0$：若 $\\lim\\frac{\\alpha}{\\beta}=0$，则 $\\alpha$ 是 $\\beta$ 的高阶无穷小，记 $\\alpha=o(\\beta)$；若 $\\lim\\frac{\\alpha}{\\beta}=\\infty$，则 $\\alpha$ 是 $\\beta$ 的低阶无穷小；若 $\\lim\\frac{\\alpha}{\\beta}=C\\ne0$，则同阶；若 $C=1$，则等价 $\\alpha\\sim\\beta$。比较阶数先找各自等价无穷小再比次数。"
+    },
+    {
+     "t": "函数连续（7.）",
+     "c": "$\\lim_{x\\to x_0}f(x)=f(x_0)$ 则 $f$ 在 $x_0$ 连续。连续 $\\Rightarrow$ 极限存在；极限存在 $\\nRightarrow$ 连续（极限存在是连续的必要不充分条件）。分段函数分界点连续：左右极限都等于该点函数值。"
+    },
+    {
+     "t": "间断点分类（8.）",
+     "c": "第一类：左右极限都存在。若 $f(x_0^-)=f(x_0^+)$ 但 $\\ne f(x_0)$ 或未定义 → 可去间断点；若 $f(x_0^-)\\ne f(x_0^+)$ → 跳跃间断点。第二类：左右极限至少有一个不存在（无穷间断点、振荡间断点）。"
+    },
+    {
+     "t": "零点定理（9.）",
+     "c": "设 $f(x)$ 在闭区间 $[a,b]$ 上连续，且 $f(a)\\cdot f(b)<0$，则至少存在 $\\xi\\in(a,b)$，使 $f(\\xi)=0$。用于证明方程至少有一个根。"
+    },
+    {
+     "t": "渐近线（9.）",
+     "c": "铅直渐近线：$\\lim_{x\\to x_0}f(x)=\\infty$（或单侧为 $\\infty$），则 $x=x_0$ 是铅直渐近线；水平渐近线：$\\lim_{x\\to\\infty}f(x)=c$（或一侧），则 $y=c$ 是水平渐近线。"
+    }
+   ],
+   "formulas": [
+    {
+     "tex": "\\sin x\\sim x\\sim\\tan x\\sim\\arcsin x\\sim\\arctan x\\sim e^x-1\\sim\\ln(1+x)\\quad(x\\to0)",
+     "note": "六个一阶等价无穷小：乘除因子直接换。"
+    },
+    {
+     "tex": "1-\\cos x\\sim\\tfrac12x^2,\\quad (1+x)^\\alpha-1\\sim\\alpha x,\\quad a^x-1\\sim x\\ln a,\\quad \\sqrt[n]{1+x}-1\\sim\\tfrac1n x",
+     "note": "二阶与含参等价无穷小。"
+    },
+    {
+     "tex": "\\ln(1+x)-x\\sim-\\tfrac12x^2,\\quad e^x-1-x\\sim\\tfrac12x^2,\\quad \\tan x-x\\sim\\tfrac13x^3,\\quad x-\\sin x\\sim\\tfrac16x^3",
+     "note": "进阶公式（原书不要求）：加减定位时泰勒到首个非零项。"
+    },
+    {
+     "tex": "\\lim_{x\\to0}\\frac{\\sin x-x}{x^3}=-\\tfrac16,\\quad \\lim_{x\\to0}\\frac{\\tan x-x}{x^3}=\\tfrac13,\\quad \\lim_{x\\to0}\\frac{1-\\cos x}{x^2}=\\tfrac12",
+     "note": "检验加减能否直接替换的经典基准。"
+    }
+   ],
+   "examples": [
+    {
+     "title": "原书例12 · 通分后等价替换",
+     "steps": [
+      "原式 $=\\lim_{x\\to0}\\cot x\\left(\\frac1{\\sin x}-\\frac1{\\tan x}\\right)$",
+      "通分：$\\frac1{\\sin x}-\\frac1{\\tan x}=\\frac{1-\\cos x}{\\sin x}$，乘 $\\cot x=\\frac{\\cos x}{\\sin x}$ 得 $\\lim\\frac{\\cos x(1-\\cos x)}{\\sin^2x}$",
+      "$1-\\cos x\\sim\\frac12x^2$，$\\sin^2x\\sim x^2$，$\\cos x\\to1$，故 $=\\frac12$"
+     ],
+     "ans": "$\\frac12$",
+     "tip": "先通分化成乘除结构，再用等价无穷小替换；加减项不换。"
+    },
+    {
+     "title": "原书例13 · 等价替换求极限",
+     "steps": [
+      "$\\lim_{x\\to0}\\frac{\\tan x-\\sin x}{\\sin^3x}$，分子提 $\\tan x$ 得 $\\tan x(1-\\cos x)$",
+      "$\\tan x\\sim x$，$1-\\cos x\\sim\\frac12x^2$，分母 $\\sin^3x\\sim x^3$",
+      "原式 $=\\lim\\frac{x\\cdot\\frac12x^2}{x^3}=\\frac12$"
+     ],
+     "ans": "$\\frac12$",
+     "tip": "和差化积/提公因式制造乘除因子后再替换：$\\tan x-\\sin x=\\tan x(1-\\cos x)\\sim\\frac12x^3$。"
+    },
+    {
+     "title": "原书例14 · 洛必达（先判型）",
+     "steps": [
+      "$\\lim_{x\\to0}\\frac{e^x-\\sin x-1}{\\sin^2x}$ 为 $\\frac00$ 型",
+      "分母等价 $\\sin^2x\\sim x^2$，原式 $=\\lim_{x\\to0}\\frac{e^x-\\sin x-1}{x^2}$",
+      "洛必达：$=\\lim\\frac{e^x-\\cos x}{2x}=\\lim\\frac{e^x+\\sin x}{2}=\\frac12$"
+     ],
+     "ans": "$\\frac12$",
+     "tip": "能用等价无穷小先等价（分母 $\\sin^2x\\sim x^2$）再洛必达，计算量减半。"
+    },
+    {
+     "title": "原书例15 · 0·∞ 型先取倒数",
+     "steps": [
+      "$\\lim_{x\\to+\\infty}x(\\frac{\\pi}{2}-\\arctan x)$ 为 $0\\cdot\\infty$ 型",
+      "取倒数变形：$\\lim_{x\\to+\\infty}\\frac{\\frac{\\pi}{2}-\\arctan x}{\\frac1x}$，化为 $\\frac00$ 型",
+      "洛必达：$=\\lim\\frac{-\\frac{1}{1+x^2}}{-\\frac1{x^2}}=\\lim\\frac{x^2}{1+x^2}=1$"
+     ],
+     "ans": "$1$",
+     "tip": "0·∞ 型把「容易求导的因子」留在分母，通常让 $x$ 作分母变成 $1/x$。"
+    },
+    {
+     "title": "原书例16 · ∞-∞ 型通分 + 洛必达",
+     "steps": [
+      "原式 $=\\lim_{x\\to0}\\left(\\frac{e^x+xe^x}{e^x-1}-\\frac1x\\right)$，通分得 $\\lim\\frac{xe^x+x^2e^x-e^x+1}{x(e^x-1)}$",
+      "分母等价替换 $x(e^x-1)\\sim x^2$，原式 $=\\lim\\frac{xe^x+x^2e^x-e^x+1}{x^2}$（$\\frac00$）",
+      "第一次洛必达：$=\\lim\\frac{e^x+xe^x+2xe^x+x^2e^x-e^x}{2x}=\\lim\\frac{3xe^x+x^2e^x}{2x}=\\lim\\frac{3e^x+xe^x}{2}$",
+      "再洛必达（或直接代入）：$=\\frac32$"
+     ],
+     "ans": "$\\frac32$",
+     "tip": "∞-∞ 先通分成一个分式；分母能等价就先用等价替换再洛必达，少求一次导。"
+    },
+    {
+     "title": "原书例17 · 幂指型 1^∞ 取对数",
+     "steps": [
+      "$\\lim_{x\\to0}(\\cos x)^{\\frac1{x^2}}$ 为 $1^\\infty$ 型",
+      "取对数：$\\lim_{x\\to0}\\frac{\\ln\\cos x}{x^2}=\\lim\\frac{-\\tan x}{2x}=-\\frac12$",
+      "故原式 $=e^{-\\frac12}$"
+     ],
+     "ans": "$e^{-\\frac12}$",
+     "tip": "幂指型统一取对数变 $\\frac00$，算完再取指数还原。"
+    },
+    {
+     "title": "原书例18 · 用连续性定义 + 等价替换",
+     "steps": [
+      "$f(x)$ 连续，$\\lim_{x\\to0}\\frac{1-\\cos(xf(x))}{(e^{x^2}-1)f(x)}=1$，求 $f(0)$",
+      "由连续性 $\\lim_{x\\to0}f(x)=f(0)$ 为常数；$\\Delta=f(x)\\cdot x\\to0$，$1-\\cos\\Delta\\sim\\frac12\\Delta^2$",
+      "原式 $=\\lim\\frac{\\frac12x^2f^2(x)}{x^2f(x)}=\\frac12\\lim f(x)=\\frac12f(0)=1$，故 $f(0)=2$"
+     ],
+     "ans": "$f(0)=2$",
+     "tip": "含抽象函数 $f(x)$ 的极限题，先靠连续性把 $f(x)$ 换成常数 $f(0)$ 再替换。"
+    },
+    {
+     "title": "原书例19 · 泰勒公式求极限",
+     "steps": [
+      "$\\lim_{x\\to0}\\frac{\\sin x-x\\cos x}{\\sin^3x}$，分母 $\\sim x^3$",
+      "$\\sin x=x-\\frac{x^3}{6}+o(x^3)$，$\\cos x=1-\\frac{x^2}{2}+o(x^2)$，故 $x\\cos x=x-\\frac{x^3}{2}+o(x^3)$",
+      "分子 $=\\frac{x^3}{3}+o(x^3)$，原式 $=\\frac13$"
+     ],
+     "ans": "$\\frac13$",
+     "tip": "分子加减抵消到同阶时，等价无穷小不够用，要展开到第一个非零项。"
+    },
+    {
+     "title": "原书例21 · 等价无穷小的判定",
+     "steps": [
+      "当 $x\\to0$ 时与 $x$ 等价的无穷小量：逐项看 $\\lim\\frac{\\text{选项}}{x}$ 是否为 1",
+      "$1-\\cos x\\sim\\frac12x^2$ 不是；$\\sqrt{1+x^2}-1\\sim\\frac12x^2$ 不是；$\\tan x\\sim x$ 是；$e^x-1\\sim x$ 是",
+      "原书答案选 (B)"
+     ],
+     "ans": "选与 $x$ 等价者（如 $\\tan x$、$e^x-1$）",
+     "tip": "同阶看比值非零常数，等价看比值恰为 1。"
+    },
+    {
+     "title": "原书例22 · 分段函数连续求参数",
+     "steps": [
+      "$f(x)$ 在 $x=0$ 连续 $\\iff \\lim_{x\\to0^-}f(x)=\\lim_{x\\to0^+}f(x)=f(0)$",
+      "分别代入分段表达式求左右极限（如 $a,b$ 待定）",
+      "令三者相等解出参数",
+      "结论：连续条件给出关于参数的方程组"
+     ],
+     "ans": "由左右极限相等且等于 $f(0)$ 解参数",
+     "tip": "分段函数连续/可导问题模板：先写「左极限=右极限=函数值」。"
+    },
+    {
+     "title": "原书例27 · 零点定理证方程有根",
+     "steps": [
+      "设 $f(x)=x^3+3x-5$（对应原书方程），$f$ 在 $[1,2]$ 连续",
+      "$f(1)=1+3-5=-1<0$，$f(2)=8+6-5=9>0$，异号",
+      "由零点定理，至少存在 $\\xi\\in(1,2)$ 使 $f(\\xi)=0$，即方程在 $(1,2)$ 内至少有一个根"
+     ],
+     "ans": "存在 $\\xi\\in(1,2)$ 使 $f(\\xi)=0$",
+     "tip": "证明题四步：构造函数 → 写闭区间连续 → 端点异号 → 下结论。"
+    },
+    {
+     "title": "原书例28 · 铅直渐近线",
+     "steps": [
+      "找使分母为 0 且分子非零的 $x_0$：如 $f(x)=\\frac{x}{x^2-1}$，$x=\\pm1$ 时分母为 0",
+      "$\\lim_{x\\to1}f(x)=\\infty$，$\\lim_{x\\to-1}f(x)=\\infty$",
+      "故铅直渐近线为 $x=1$ 与 $x=-1$"
+     ],
+     "ans": "$x=\\pm1$",
+     "tip": "先找函数的无定义点（分母零点），再验证极限是否为 $\\infty$。"
+    },
+    {
+     "title": "原书例29 · 水平渐近线",
+     "steps": [
+      "$f(x)=\\frac{1}{x^2-1}$ 求 $x\\to\\infty$ 的极限：$\\lim_{x\\to\\infty}\\frac{1}{x^2-1}=0$",
+      "故 $y=0$ 是水平渐近线"
+     ],
+     "ans": "$y=0$",
+     "tip": "水平渐近线看 $x\\to\\pm\\infty$ 的极限；左右可以不同（如 $\\arctan x$）。"
+    }
+   ],
+   "traps": [
+    "等价无穷小只能替换乘除因子，加减项不能直接换；加减抵消时改用泰勒展开到首个非零项。",
+    "洛必达前必须判型：不是 0/0 或 ∞/∞ 不能用；0·∞、∞−∞、1^∞、0^0、∞^0 要先转化。",
+    "极限存在 ⇏ 函数连续（必要条件不充分）；连续 ⇏ 可导。",
+    "间断点分类先算左右极限：都存在→第一类（相等可去、不等跳跃），至少一个不存在→第二类。"
+   ],
+   "notes": [
+    "【口诀】乘除因子大胆换，加减项里不乱换。适用：$\\alpha\\sim\\alpha'$ 且换的是整个乘除因子；加减若把主部抵消成 0（如 $\\tan x-\\sin x$ 都换成 $x$），马上改用泰勒展开到首个非零项。",
+    "【要领】洛必达三步：先判型（只认 $\\frac00$ 或 $\\frac\\infty\\infty$）→ 先化简（能等价替换先替换、能约分先约分）→ 再求导；导完还定型就继续洛必达或改写。",
+    "【破题】看到 $\\infty-\\infty$ 别急着求导：通分成一个分式（或根式有理化）立刻变 $\\frac00$；看到 $0\\cdot\\infty$ 取倒数把乘积变商。",
+    "【口诀】幂指型先取对数：$1^\\infty,0^0,\\infty^0$ 一律写成 $e^{\\lim v\\ln u}$，先化成 $0\\cdot\\infty$ 再化 $\\frac00$。",
+    "【要领】间断点分类：先算左右极限 → 都存在看相等否（相等且不等于函数值是可去，不等是跳跃）→ 有一个不存在是第二类。",
+    "【破题】零点定理证题：把方程移项构造 $f(x)$ → 找两端异号的区间 → 强调闭区间连续 → 得 $\\xi$。"
+   ],
+   "links": [
+    {
+     "label": "B站看老师讲解：洛必达法则（习题精讲搜索页）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%B4%9B%E5%BF%85%E8%BE%BE%E6%B3%95%E5%88%99%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2"
+    },
+    {
+     "label": "B站看老师讲解：等价无穷小（搜索页）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E7%AD%89%E4%BB%B7%E6%97%A0%E7%A9%B7%E5%B0%8F"
+    },
+    {
+     "label": "B站期末专题复习入口（CDTU高数不挂科）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0"
+    }
+   ],
+   "selfTest": "limit"
+  },
+  {
+   "id": "bk_ch1_s4",
+   "title": "第一章易错点十条与期末自测（AI 补解）",
+   "scope": "both",
+   "why": "对应本课堂原 1.2～1.6 的选择/判断题高频陷阱：原书「四、易错点」逐条整理了数列极限与函数极限 10 个易错命题，考试的选择题几乎就考这些。先看每条的反例，再做原书练习（原书无文字详解的题已给 AI 补解，并附 B 站习题精讲链接）。",
+   "defs": [
+    {
+     "t": "易错点 1（收敛必有界，反之不成立）",
+     "c": "数列 $\\{x_n\\}$ 收敛则一定有界；无界则一定发散；但有界不一定收敛，如摆动数列 $-1,1,-1,1,\\cdots$。"
+    },
+    {
+     "t": "易错点 2（子列与原数列）",
+     "c": "$\\{x_n\\}$ 收敛于 $a$，则任一子列也收敛于 $a$；但某个子列收敛推不出原数列收敛（摆动数列）。$\\{x_n\\}$ 收敛 $\\iff$ 奇偶子列都收敛且极限相同（第二版补充）。"
+    },
+    {
+     "t": "易错点 3/4（子列关系）",
+     "c": "$\\{x_n\\}$ 发散，$\\{x_{2n+1}\\}$ 不一定发散：如 $x_n=(-1)^n$ 发散，但 $x_{2n+1}=-1$ 收敛。若 $\\lim_{n\\to\\infty}x_n=a$，则 $\\{x_{n+10}\\}$ 也收敛于 $a$。"
+    },
+    {
+     "t": "易错点 5/6（和数列的敛散性）",
+     "c": "若 $\\{x_n\\}$ 收敛、$\\{y_n\\}$ 发散，则 $\\{x_n+y_n\\}$ 发散；若 $\\{x_n\\},\\{y_n\\}$ 都发散，$\\{x_n+y_n\\}$ 不一定发散：如 $x_n=(-1)^{n+1}$、$y_n=(-1)^n$ 都发散，但 $x_n+y_n=0$ 收敛。"
+    },
+    {
+     "t": "易错点 7（极限与函数值无关）",
+     "c": "$\\lim_{x\\to a}f(x)$ 与 $f(x)$ 在 $x=a$ 处的取值及是否有定义都没有任何关系。"
+    },
+    {
+     "t": "易错点 8（无穷大与无界）",
+     "c": "无穷大量必为无界函数，但无界函数不一定是无穷大量：如 $y=x\\cos x$ 无界，但当 $x\\to0$ 时 $x\\cos x$ 是无穷小量；$x\\to\\infty$ 时也不是无穷大量。"
+    },
+    {
+     "t": "易错点 9（有限个无穷大量之和）",
+     "c": "有限个无穷大量之和不一定是无穷大量：$x\\to0$ 时 $\\frac1x$ 与 $-\\frac1x$ 都是无穷大量，但 $\\frac1x+(-\\frac1x)=0$ 是无穷小量。"
+    },
+    {
+     "t": "易错点 10（连续与极限）",
+     "c": "连续 $\\Rightarrow$ 极限存在；极限存在 $\\nRightarrow$ 连续。函数在该点极限存在是函数连续的必要不充分条件。"
+    }
+   ],
+   "formulas": [
+    {
+     "tex": "x_n=(-1)^n\\ \\text{发散},\\quad x_{2n+1}=-1\\ \\text{收敛}",
+     "note": "偶数/奇数子列收敛推不出原数列收敛。"
+    },
+    {
+     "tex": "\\lim_{x\\to a}f(x)\\ \\text{与}\\ f(a)\\ \\text{无关}",
+     "note": "极限只看去心邻域，与函数值、有无定义无关。"
+    },
+    {
+     "tex": "\\lim_{x\\to0}\\left(\\frac1x+\\left(-\\frac1x\\right)\\right)=0",
+     "note": "有限个无穷大量之和不一定是无穷大量。"
+    }
+   ],
+   "examples": [
+    {
+     "title": "原书练习1（AI 补解）",
+     "steps": [
+      "原题：已知 $\\lim_{x\\to0}\\left[\\alpha\\arctan\\frac1x+(1+|x|)^{\\frac1x}\\right]$ 存在，求 $\\alpha$。",
+      "右极限 $x\\to0^+$：$\\arctan\\frac1x\\to\\frac{\\pi}{2}$，$(1+x)^{1/x}\\to e$，右 $=\\frac{\\pi}{2}\\alpha+e$",
+      "左极限 $x\\to0^-$：$\\arctan\\frac1x\\to-\\frac{\\pi}{2}$，$(1+|x|)^{1/x}=(1-x)^{1/x}\\to e^{-1}$，左 $=-\\frac{\\pi}{2}\\alpha+e^{-1}$",
+      "极限存在要求左右相等：$\\frac{\\pi}{2}\\alpha+e=-\\frac{\\pi}{2}\\alpha+e^{-1}$，得 $\\pi\\alpha=e^{-1}-e$"
+     ],
+     "ans": "$\\alpha=\\frac{e^{-1}-e}{\\pi}$",
+     "tip": "说明：原书未附文字详解，以上步骤为 AI 补解（已验算），供学习参考，建议结合老师视频核对。"
+    },
+    {
+     "title": "原书练习2（AI 补解）",
+     "steps": [
+      "原题：$\\lim_{x\\to1}\\frac{x^2+ax+b}{1-x}=5$，求 $a,b$。",
+      "分母 $1-x\\to0$ 而极限存在，故分子在 $x=1$ 处必须为 0：$1+a+b=0$",
+      "设 $x^2+ax+b=(x-1)(x+c)$，则 $a=c-1$，$b=-c$，原式 $=\\lim_{x\\to1}\\frac{(x-1)(x+c)}{-(x-1)}=-(1+c)=5$",
+      "得 $c=-6$，故 $a=-7,\\ b=6$"
+     ],
+     "ans": "$a=-7,\\ b=6$",
+     "tip": "说明：原书未附文字详解，以上步骤为 AI 补解（已验算），供学习参考，建议结合老师视频核对。"
+    },
+    {
+     "title": "原书练习3（AI 补解）",
+     "steps": [
+      "(1) $\\lim_{x\\to0}\\left(\\frac1{\\sin^2x}-\\frac{\\cos^2x}{x^2}\\right)=\\lim\\frac{x^2-\\sin^2x\\cos^2x}{x^2\\sin^2x}=\\lim\\frac{x^2-\\frac14\\sin^22x}{x^4}$",
+      "用 $\\sin2x=2x-\\frac{(2x)^3}{6}+o(x^3)$ 得 $\\sin^22x=4x^2-\\frac{16}{3}x^4+o(x^4)$，故分子 $=x^2-\\frac14(4x^2-\\frac{16}{3}x^4)+o(x^4)=\\frac43x^4+o(x^4)$，极限 $=\\frac43$",
+      "(2) $\\lim_{x\\to0}\\left(\\frac1{\\ln(1+x)}-\\frac1x\\right)=\\lim\\frac{x-\\ln(1+x)}{x\\ln(1+x)}$，由 $x-\\ln(1+x)\\sim\\frac12x^2$、$x\\ln(1+x)\\sim x^2$，得 $\\frac12$",
+      "(3) $\\lim_{x\\to0}\\left(\\frac1x\\right)^{\\tan x}=e^{\\lim\\tan x\\ln(1/x)}$，而 $0\\le|\\tan x\\ln x|\\sim|x\\ln x|\\to0$，故原式 $=e^0=1$"
+     ],
+     "ans": "(1) $\\frac43$；(2) $\\frac12$；(3) $1$",
+     "tip": "说明：原书未附文字详解，以上步骤为 AI 补解（已验算），供学习参考，建议结合老师视频核对。"
+    },
+    {
+     "title": "原书练习4（AI 补解）",
+     "steps": [
+      "原题：利用泰勒公式求 $\\lim_{x\\to\\infty}\\left[x-x^2\\ln\\left(1+\\frac1x\\right)\\right]$",
+      "令 $t=\\frac1x\\to0$，原式 $=\\lim_{t\\to0}\\frac{t-\\ln(1+t)}{t^2}$",
+      "由 $\\ln(1+t)=t-\\frac{t^2}{2}+o(t^2)$，分子 $=\\frac{t^2}{2}+o(t^2)$，故极限 $=\\frac12$"
+     ],
+     "ans": "$\\frac12$",
+     "tip": "说明：原书未附文字详解，以上步骤为 AI 补解（已验算），供学习参考，建议结合老师视频核对。"
+    },
+    {
+     "title": "原书练习5（AI 补解）",
+     "steps": [
+      "原题：判断 $y=\\arctan\\frac{1-x}{2-x}$ 的间断点类型（原书例25 处练习5）",
+      "无定义点 $x=2$：$x\\to2^-$ 时 $\\frac{1-x}{2-x}\\to-\\infty$，$\\arctan\\to-\\frac{\\pi}{2}$；$x\\to2^+$ 时 $\\to+\\infty$，$\\arctan\\to\\frac{\\pi}{2}$，左右极限都存在但不相等 → 跳跃间断点",
+      "另 $x=2$ 处函数无定义，是跳跃间断点（第一类）"
+     ],
+     "ans": "$x=2$ 为跳跃间断点",
+     "tip": "说明：原书未附文字详解，以上步骤为 AI 补解（已验算），供学习参考，建议结合老师视频核对。"
+    }
+   ],
+   "traps": [
+    "有界 ⇏ 收敛；子列收敛 ⇏ 原数列收敛；两发散数列之和不一定发散。",
+    "无穷大量 ⇒ 无界，但无界 ⇏ 无穷大量（如 $x\\cos x$）。",
+    "极限存在 ⇏ 连续；连续 ⇒ 极限存在。"
+   ],
+   "notes": [
+    "【口诀】「收敛必有界，有界不一定收敛；无界必发散」——选择题三连，反例是摆动数列 $-1,1,-1,1,\\cdots$。",
+    "【要领】判断命题真假先找反例：子列用 $(-1)^n$，无界用 $x\\cos x$，无穷大和用 $\\frac1x+(-\\frac1x)$。",
+    "【破题】「极限存在求参数」必用左右极限相等：分界点两边分别算，列方程解参数。",
+    "【口诀】证明题看到「至少有一个根」→ 零点定理；看到「至少存在一点使 $f'(\\xi)=0$」才是罗尔定理。"
+   ],
+   "links": [
+    {
+     "label": "B站看老师讲解：极限存在准则与例题（习题精讲搜索页）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9E%81%E9%99%90%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2"
+    },
+    {
+     "label": "B站期末专题复习入口（CDTU高数不挂科）",
+     "url": "https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0"
+    }
+   ],
+   "selfTest": "limit"
+  }
+ ],
+ "kb": [
+  {
+   "t": "知识框架总图（原图可点开放大）",
+   "h": "<p>第一章《函数与极限》的知识框架原图（原书第一章「一、知识框架」，经授权收录）。点击图片可打开高清查看器，支持适应宽度 / 适应整页 / 100% 原图缩放、拖拽平移与键盘翻页。</p>\n<p><img src=\"media/buke/ch1-framework.webp\" alt=\"高数不挂科第一章 函数与极限 知识框架原图\"></p>\n<p>框架主线：<b>函数（研究对象）→ 极限（工具）→ 连续（性质）</b>。先掌握邻域、函数四性质、反三角与复合分解，再用极限计算方法处理各类未定式，最后用连续性把极限、间断点、零点定理与渐近线串起来。</p>\n<div class=\"insight\"><b>【框架怎么用】</b><br>拿框架图当\"目录\"：每一支对应本手册 1.16～1.19 某一节，哪一支讲不清就回去补那一节。<br><b>【口诀】</b>函数打底、极限开路、连续收尾。</div><p class=\"muted\" style=\"font-size:12px\">资料来源：成都工业学院宜宾校区数学教研室《高数不挂科（上）》（主编张乾荣等，2024年12月第二版），经授权整理上线。</p>"
+  },
+  {
+   "t": "函数概念与性质·反三角·复合分解（原书知识精讲 1～4）",
+   "h": "<h3>1. 邻域</h3>\n<p>邻域 $U(a,\\delta)=\\{x\\mid |x-a|&lt;\\delta\\}$，其中 $a$ 是邻域中心，$\\delta$ 是邻域半径；去心邻域 $\\mathring{U}(a,\\delta)=\\{x\\mid 0&lt;|x-a|&lt;\\delta\\}$。</p>\n<p>极限只看 $x_0$ 的<b>去心邻域</b>：函数在 $x_0$ 处有没有定义、取什么值，都不影响 $\\lim_{x\\to x_0}f(x)$。</p>\n<h3>2. 函数的性质</h3>\n<p><b>①【有界性】</b>设函数 $f(x)$ 的定义域为 $D$，若存在 $M&gt;0$，对任意 $x\\in D$ 恒有 $|f(x)|\\le M$，则称 $f(x)$ 为有界函数。例如 $\\sin x$、$\\cos x$、$\\arctan x$ 都是有界函数；$y=x$ 在 $\\mathbb{R}$ 上无界，但在任意有限区间上有界（局部有界）。</p>\n<p><b>②【单调性】</b>设 $f$ 定义域含区间 $I$，对 $I$ 内任意两点 $x_1&lt;x_2$：若恒有 $f(x_1)&lt;f(x_2)$，则 $f$ 单调增加；若恒有 $f(x_1)&gt;f(x_2)$，则单调减少。</p>\n<p><b>③【奇偶性】</b>定义域 $D$ 关于原点对称。若 $f(-x)=f(x)$，则 $f$ 为偶函数，图形关于 $y$ 轴对称；若 $f(-x)=-f(x)$，则为奇函数，图形关于原点对称。奇函数若在 $x=0$ 有定义，必有 $f(0)=0$。</p>\n<p><b>④【周期性】</b>若存在 $T&gt;0$，对定义域内任意 $x$ 有 $f(x+T)=f(x)$，则 $f$ 为周期函数，$T$ 为周期。$\\sin x,\\cos x$ 周期 $2\\pi$，$\\tan x$ 周期 $\\pi$，$\\sin\\omega x$ 周期 $\\frac{2\\pi}{|\\omega|}$。</p>\n<h3>3. 反三角函数</h3>\n<table>\n<tr><td>函数</td><td>定义域</td><td>值域</td><td>单调性</td></tr>\n<tr><td>$\\arcsin x$</td><td>$[-1,1]$</td><td>$[-\\frac{\\pi}{2},\\frac{\\pi}{2}]$</td><td>增</td></tr>\n<tr><td>$\\arccos x$</td><td>$[-1,1]$</td><td>$[0,\\pi]$</td><td>减</td></tr>\n<tr><td>$\\arctan x$</td><td>$(-\\infty,+\\infty)$</td><td>$(-\\frac{\\pi}{2},\\frac{\\pi}{2})$</td><td>增</td></tr>\n<tr><td>$\\operatorname{arccot}x$</td><td>$(-\\infty,+\\infty)$</td><td>$(0,\\pi)$</td><td>减</td></tr>\n</table>\n<p>恒等式：$\\arcsin x+\\arccos x=\\frac\\pi2$，$\\arctan x+\\operatorname{arccot}x=\\frac\\pi2$；$\\arcsin(-x)=-\\arcsin x$，$\\arccos(-x)=\\pi-\\arccos x$。</p>\n<p><b>原书例1 · 完善反三角函数特殊值表</b>（已按原表补全）：</p>\n<table>\n<tr><td>$x$</td><td>$-1$</td><td>$-\\frac{\\sqrt3}{2}$</td><td>$-\\frac{\\sqrt2}{2}$</td><td>$-\\frac12$</td><td>$0$</td><td>$\\frac12$</td><td>$\\frac{\\sqrt2}{2}$</td><td>$\\frac{\\sqrt3}{2}$</td><td>$1$</td></tr>\n<tr><td>$\\arcsin x$</td><td>$-\\frac\\pi2$</td><td>$-\\frac\\pi3$</td><td>$-\\frac\\pi4$</td><td>$-\\frac\\pi6$</td><td>$0$</td><td>$\\frac\\pi6$</td><td>$\\frac\\pi4$</td><td>$\\frac\\pi3$</td><td>$\\frac\\pi2$</td></tr>\n<tr><td>$\\arccos x$</td><td>$\\pi$</td><td>$\\frac{5\\pi}{6}$</td><td>$\\frac{3\\pi}{4}$</td><td>$\\frac{2\\pi}{3}$</td><td>$\\frac\\pi2$</td><td>$\\frac\\pi3$</td><td>$\\frac\\pi4$</td><td>$\\frac\\pi6$</td><td>$0$</td></tr>\n<tr><td>$\\arctan x$</td><td>$-\\frac\\pi4$</td><td>$-\\frac\\pi3$</td><td>$-\\frac\\pi4$</td><td>—</td><td>$0$</td><td>—</td><td>$\\frac\\pi4$</td><td>$\\frac\\pi3$</td><td>$\\frac\\pi4$</td></tr>\n</table>\n<h3>4. 复合函数分解</h3>\n<p>从外层到内层依次分解，使每层都是基本初等函数及其四则运算。</p>\n<p><b>原书例1：</b>$y=\\sin^2(2x+1)$，解：$y=u^2$，$u=\\sin v$，$v=2x+1$。</p>\n<div class=\"insight\"><b>【要领】</b>反三角求值三步：判值域区间 → 写成同角三角值 → 按值域取唯一角。<br><b>【口诀】</b>定义域先看对称再谈奇偶；有界看整体、极限看邻域。<br><b>【破题】</b>复合分解由外向内剥洋葱，为链式法则做准备。</div><p class=\"muted\" style=\"font-size:12px\">资料来源：成都工业学院宜宾校区数学教研室《高数不挂科（上）》（主编张乾荣等，2024年12月第二版），经授权整理上线。</p>"
+  },
+  {
+   "t": "极限计算十二情形精讲（原书情形1～8 与例2～17）",
+   "h": "<p>原书「5. 极限计算」把常考极限按情形分类。下面是情形 1～8 的完整公式与例题（L 表示原书例题，AI 补解见 1.19）。</p>\n<h3>【情形1】常见极限结果（k 为常数）</h3>\n<div class=\"fml\">$\\lim\\frac{k}{\\infty}=0$；$\\lim\\frac{k}{0}=\\infty\\ (k\\ne0)$<br>$\\lim_{n\\to\\infty}a^n=\\begin{cases}0,&|a|&lt;1\\\\ \\infty,&|a|&gt;1\\end{cases}$<br>$\\lim_{x\\to+\\infty}\\arctan x=\\frac\\pi2,\\ \\lim_{x\\to-\\infty}\\arctan x=-\\frac\\pi2$<br>$\\lim_{x\\to+\\infty}\\operatorname{arccot}x=0,\\ \\lim_{x\\to-\\infty}\\operatorname{arccot}x=\\pi$</div>\n<p><b>原书例2：</b>$\\lim_{n\\to\\infty}\\frac{2^n+3^n}{2^n-3^n}$。解：分子分母同除 $3^n$，得 $\\lim\\frac{(2/3)^n+1}{(2/3)^n-1}=-1$。</p>\n<h3>【情形2】函数极限（左右极限）</h3>\n<p>$\\lim_{x\\to\\infty}f(x)=A\\iff\\lim_{x\\to+\\infty}f(x)=\\lim_{x\\to-\\infty}f(x)=A$；$\\lim_{x\\to x_0}f(x)=A\\iff f(x_0^-)=f(x_0^+)=A$。</p>\n<p><b>原书例3：</b>$\\lim_{x\\to\\infty}\\frac{1+2|x|}{1+x}\\arctan x$。解：$x\\to+\\infty$ 时 $|x|=x$，极限 $2\\cdot\\frac\\pi2=\\pi$；$x\\to-\\infty$ 时 $|x|=-x$，极限 $-2\\cdot(-\\frac\\pi2)=\\pi$。故原极限 $=\\pi$。</p>\n<h3>【情形3】已知极限存在求参数（用左右极限）</h3>\n<p><b>原书例4：</b>$f(x)=\\begin{cases}x^2+a,&x&lt;0\\\\ e^x,&x&gt;0\\end{cases}$，若 $x\\to0$ 时极限存在，求 $a$。解：$f(0^-)=a$，$f(0^+)=1$，极限存在需 $a=1$。</p>\n<h3>【情形3】有理函数求极限</h3>\n<div class=\"fml\">$\\lim_{x\\to x_0}\\frac{P(x)}{Q(x)}=\\begin{cases}\\frac{P(x_0)}{Q(x_0)},&Q(x_0)\\ne0\\\\ \\infty,&Q(x_0)=0,\\ P(x_0)\\ne0\\\\ \\text{因式分解约分},&Q(x_0)=P(x_0)=0\\end{cases}$<br>$\\lim_{x\\to\\infty}\\frac{a_0x^m+\\cdots+a_m}{b_0x^n+\\cdots+b_n}=\\begin{cases}\\frac{a_0}{b_0},&m=n\\\\ 0,&m&lt;n\\\\ \\infty,&m&gt;n\\end{cases}$</div>\n<p><b>原书例5：</b>(1) $\\lim_{x\\to-1}\\frac{x^2+2x+2}{x^2+1}=\\frac12$；(2) $\\lim_{x\\to-1}\\frac{x^2+2x+2}{x^2-1}=\\infty$；(3) $\\lim_{x\\to1}\\frac{x^2-2x+1}{x^2-1}=\\lim\\frac{x-1}{x+1}=0$。</p>\n<p><b>原书例6：</b>$\\lim_{x\\to2}\\frac{x^2+ax+b}{x^2-x-2}=2$，求 $a,b$。解：分母 $\\to0$ 故分子含 $(x-2)$：$x^2+ax+b=(x-2)(x+c)$，比较得 $a=c-2,\\ b=-2c$；原式 $=\\lim_{x\\to2}\\frac{x+c}{x+1}=\\frac{2+c}{3}=2\\Rightarrow c=4$，故 $a=2,\\ b=-8$。</p>\n<p><b>原书例7：</b>$\\lim_{x\\to\\infty}\\frac{(2x+1)^{10}(3x-4)^5}{(2x-7)^{15}}=\\frac{2^{10}3^5}{2^{15}}=\\left(\\frac32\\right)^5$（抓大头）。</p>\n<h3>【情形4】无穷小分出法（含根号）</h3>\n<p>分子有理化、分母有理化，或分子分母同除最高次幂；<b>遇到 $x\\to-\\infty$ 且提 $\\sqrt{x^2}$ 时，$\\sqrt{x^2}=|x|=-x$</b>。</p>\n<p><b>原书例8：</b>$\\lim_{x\\to\\infty}(\\sqrt{x^2+x}-x)$。解：$x\\to+\\infty$ 时分子有理化得 $\\lim\\frac{x}{\\sqrt{x^2+x}+x}=\\frac12$；$x\\to-\\infty$ 时 $\\sqrt{x^2}=-x$，原式 $\\to+\\infty$；两端不等，极限不存在。</p>\n<h3>【情形5】两个重要极限与 1^∞ 型</h3>\n<div class=\"fml\">$\\lim_{\\Delta\\to0}\\frac{\\sin\\Delta}{\\Delta}=1$；$\\lim_{\\Delta\\to0}(1+\\Delta)^{\\frac1\\Delta}=e$<br>幂指极限：$\\lim(1+\\Delta)^{v}=e^{\\lim\\Delta\\cdot v}$（$\\Delta\\to0,\\ v\\to\\infty$）</div>\n<p>1^∞ 型四步：① 底数写成 $1+\\Delta$（$\\Delta\\to0$）→ ② 指数凑出 $\\frac1\\Delta$ 的倒数 → ③ 抵消构造保持原式 → ④ 用公式写 $e^{\\lim\\Delta v}$。</p>\n<p><b>原书例9：</b>$\\lim_{x\\to0}(1+3x)^{\\frac2{\\sin x}}=e^{\\lim 3x\\cdot\\frac2{\\sin x}}=e^6$。</p>\n<p><b>原书例10：</b>$\\lim_{x\\to\\infty}\\left(\\frac{x+2a}{x-a}\\right)^x=8$。解：底数 $=1+\\frac{3a}{x-a}$，原式 $=e^{3a}=8$，故 $a=\\ln2$。</p>\n<h3>【情形6】无穷小乘有界函数</h3>\n<p>无穷小量 × 有界函数 = 无穷小量。</p>\n<p><b>原书例11：</b>$\\lim_{x\\to\\infty}\\left(\\frac{\\sin x}{x}+2x\\sin\\frac1x\\right)=\\lim\\frac{\\sin x}{x}+2\\lim\\frac{\\sin(1/x)}{1/x}=0+2=2$。</p>\n<h3>【情形7】等价无穷小替换</h3>\n<div class=\"fml\">$\\sin\\Delta\\sim\\Delta$；$\\tan\\Delta\\sim\\Delta$；$\\arcsin\\Delta\\sim\\Delta$；$\\arctan\\Delta\\sim\\Delta$<br>$e^\\Delta-1\\sim\\Delta$；$a^\\Delta-1\\sim\\Delta\\ln a$；$(1+\\Delta)^\\alpha-1\\sim\\alpha\\Delta$；$\\ln(1+\\Delta)\\sim\\Delta$<br>$\\log_a(1+\\Delta)\\sim\\frac{\\Delta}{\\ln a}$；$1-\\cos\\Delta\\sim\\frac12\\Delta^2$；$\\tan\\Delta-\\sin\\Delta\\sim\\frac12\\Delta^3$<br>进阶（不要求）：$x-\\sin x\\sim\\frac16x^3$；$\\tan x-x\\sim\\frac13x^3$；$\\arcsin x-x\\sim\\frac16x^3$；$x-\\arctan x\\sim\\frac13x^3$；$x-\\ln(1+x)\\sim\\frac12x^2$；$e^x-1-x\\sim\\frac12x^2$</div>\n<p><b>注意：乘除可部分替换，加减不可部分替换。</b></p>\n<p><b>原书例12：</b>$\\lim_{x\\to0}\\cot x\\left(\\frac1{\\sin x}-\\frac1{\\tan x}\\right)=\\lim\\frac{\\cos x(1-\\cos x)}{\\sin^2x}=\\frac12$。</p>\n<p><b>原书例13：</b>$\\lim_{x\\to0}\\frac{\\tan x-\\sin x}{\\sin^3x}=\\lim\\frac{\\tan x(1-\\cos x)}{x^3}=\\frac12$。</p>\n<h3>【情形8】洛必达法则</h3>\n<p>只针对 $\\frac00$、$\\frac\\infty\\infty$ 型；其余五种未定式 $0\\cdot\\infty$、$\\infty-\\infty$、$1^\\infty$、$0^0$、$\\infty^0$ 先转化（通分、有理化、取倒数、取对数）。能用等价无穷小优先用等价无穷小。</p>\n<img src=\"media/buke/indeterminate-transform.webp\" alt=\"未定式转化关系图：∞-∞ 通分或有理化，0·∞ 取倒数，1^∞/0^0/∞^0 取对数或取指数\">\n<p><b>原书例14：</b>$\\lim_{x\\to0}\\frac{e^x-\\sin x-1}{\\sin^2x}=\\lim\\frac{e^x-\\sin x-1}{x^2}=\\lim\\frac{e^x-\\cos x}{2x}=\\lim\\frac{e^x+\\sin x}{2}=\\frac12$。</p>\n<p><b>原书例15：</b>$\\lim_{x\\to+\\infty}x\\left(\\frac\\pi2-\\arctan x\\right)=\\lim\\frac{\\frac\\pi2-\\arctan x}{\\frac1x}=\\lim\\frac{x^2}{1+x^2}=1$。</p>\n<p><b>原书例16：</b>$\\lim_{x\\to0}\\left(\\frac{e^x+xe^x}{e^x-1}-\\frac1x\\right)=\\lim\\frac{xe^x+x^2e^x-e^x+1}{x^2}=\\lim\\frac{3e^x+xe^x}{2}=\\frac32$。</p>\n<p><b>原书例17：</b>$\\lim_{x\\to0}(\\cos x)^{\\frac1{x^2}}=\\exp\\left(\\lim\\frac{\\ln\\cos x}{x^2}\\right)=e^{-\\frac12}$。</p>\n<p>📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%B4%9B%E5%BF%85%E8%BE%BE%E6%B3%95%E5%88%99%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2\">B站看老师讲解：洛必达法则（习题精讲搜索页）</a>　📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%9C%9F%E6%9C%AB%E4%B8%93%E9%A2%98%E5%A4%8D%E4%B9%A0\">B站期末专题复习入口（CDTU高数不挂科）</a></p>\n<div class=\"insight\"><b>【口诀】</b>乘除因子大胆换，加减项里不乱换。<br><b>【要领】</b>洛必达三步：先判型 → 先化简（等价替换/约分）→ 再求导；导完还定型就再来一次。<br><b>【破题】</b>∞−∞ 通分成一个分式，0·∞ 取倒数把乘积变商，幂指型取对数。</div><p class=\"muted\" style=\"font-size:12px\">资料来源：成都工业学院宜宾校区数学教研室《高数不挂科（上）》（主编张乾荣等，2024年12月第二版），经授权整理上线。</p>"
+  },
+  {
+   "t": "无穷小比较·连续间断点·零点定理·渐近线（原书 6～9 与例18～29）",
+   "h": "<h3>6. 无穷小的比较</h3>\n<p>设 $\\alpha,\\beta\\to0$ 且 $\\beta\\ne0$：</p>\n<ul>\n<li>$\\lim\\frac{\\alpha}{\\beta}=0$：$\\alpha$ 是 $\\beta$ 的高阶无穷小，记 $\\alpha=o(\\beta)$；</li>\n<li>$\\lim\\frac{\\alpha}{\\beta}=\\infty$：$\\alpha$ 是 $\\beta$ 的低阶无穷小；</li>\n<li>$\\lim\\frac{\\alpha}{\\beta}=C\\ne0$：同阶无穷小；</li>\n<li>$\\lim\\frac{\\alpha}{\\beta}=1$：等价无穷小，记 $\\alpha\\sim\\beta$。</li>\n</ul>\n<p>比较阶数：先找各自等价无穷小，再比次数。例：$x\\to0$ 时 $1-\\cos x$ 是 $x$ 的二阶无穷小，$\\sqrt{1+x^2}-1$ 也是二阶，$x-\\sin x$ 是三阶。</p>\n<p><b>原书例20：</b>当 $x\\to0$ 时把无穷小从高阶到低阶排列——统一先化成 $x^k$ 的倍数（$x^3$、$x^2$、$x$），阶数大的在前。</p>\n<p><b>原书例21：</b>与 $x$ 等价的无穷小量选 $\\tan x$（因 $\\tan x\\sim x$）；$1-\\cos x\\sim\\frac12x^2$ 不同阶。</p>\n<h3>7. 函数连续性</h3>\n<p>定义：$\\lim_{x\\to x_0}f(x)=f(x_0)$ 则 $f$ 在 $x_0$ 连续。等价写法：左右极限存在、相等且等于函数值。</p>\n<p><b>原书例22：</b>分段函数在分界点连续求参数 → 列 $f(x_0^-)=f(x_0^+)=f(x_0)$ 解参数。</p>\n<p><b>原书例23/24：</b>含绝对值或 $|x|$ 的函数在 0 点：先化成分段形式再判连续性（$|x|$ 在 0 点连续但不可导）。</p>\n<h3>8. 判断函数间断点类型</h3>\n<p>前提：函数在 $x_0$ 无定义，或极限不存在，或极限存在但不等于函数值。</p>\n<ul>\n<li><b>第一类</b>（左右极限都存在）：$f(x_0^-)=f(x_0^+)$ 但 $f(x_0)$ 不存在/不等 → <b>可去间断点</b>；$f(x_0^-)\\ne f(x_0^+)$ → <b>跳跃间断点</b>。</li>\n<li><b>第二类</b>（至少一侧极限不存在）：$\\lim f=\\infty$ → 无穷间断点；反复振荡无极限 → 振荡间断点。</li>\n</ul>\n<p><b>原书例25：</b>$y=\\arctan\\frac{1-x}{2-x}$，$x=2$ 处：$x\\to2^-$ 时 $\\frac{1-x}{2-x}\\to-\\infty$，$y\\to-\\frac\\pi2$；$x\\to2^+$ 时为 $+\\frac\\pi2$，左右都存在但不相等 → <b>跳跃间断点</b>。</p>\n<p><b>原书例26：</b>分段/指数型（如 $y=\\frac{1}{1-e^{1/(x-1)}}$ 一类）→ $x=1$ 处左右极限不等或无穷 → 按上面规则分类。</p>\n<h3>9. 零点定理</h3>\n<p>设 $f(x)$ 在闭区间 $[a,b]$ 上连续，且 $f(a)\\cdot f(b)&lt;0$，则至少存在 $\\xi\\in(a,b)$，使 $f(\\xi)=0$。</p>\n<p><b>原书例27：</b>证明方程 $x^3+3x-5=0$ 在区间 $(1,2)$ 内至少有一个根。解：设 $f(x)=x^3+3x-5$，在 $[1,2]$ 连续；$f(1)=-1&lt;0$，$f(2)=9&gt;0$；由零点定理，存在 $\\xi\\in(1,2)$ 使 $f(\\xi)=0$，即方程在 $(1,2)$ 内至少有一个根。</p>\n<h3>9. 渐近线</h3>\n<div class=\"fml\">铅直渐近线：$\\lim_{x\\to x_0^+}f(x)=\\infty$ 或 $\\lim_{x\\to x_0^-}f(x)=\\infty$，则 $x=x_0$ 是铅直渐近线。<br>水平渐近线：$\\lim_{x\\to+\\infty}f(x)=c$ 或 $\\lim_{x\\to-\\infty}f(x)=c$，则 $y=c$ 是水平渐近线。</div>\n<p><b>原书例28：</b>求 $y=\\frac{x}{x^2-1}$ 的铅直渐近线 → 分母为 0 的点 $x=\\pm1$ 使 $y\\to\\infty$，故 $x=1$、$x=-1$。</p>\n<p><b>原书例29：</b>求 $y=\\frac{1}{x^2-1}$ 的水平渐近线 → $\\lim_{x\\to\\infty}\\frac{1}{x^2-1}=0$，故 $y=0$。</p>\n<p>📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E8%BF%9E%E7%BB%AD%E4%B8%8E%E9%97%B4%E6%96%AD%E7%82%B9\">B站看老师讲解：连续与间断点（搜索页）</a>　📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E9%9B%B6%E7%82%B9%E5%AE%9A%E7%90%86\">B站看老师讲解：零点定理（搜索页）</a></p>\n<div class=\"insight\"><b>【要领】</b>间断点分类：先算左右极限 → 都存在看相等否（相等但≠函数值是可去；不等是跳跃）→ 有一个不存在是第二类。<br><b>【破题】</b>证「至少有一个根」＝ 移项构造 $f(x)$ + 找端点异号 + 强调连续 + 零点定理。<br><b>【口诀】</b>铅直看无定义点（分母零点），水平看 $x\\to\\pm\\infty$ 的极限。</div><p class=\"muted\" style=\"font-size:12px\">资料来源：成都工业学院宜宾校区数学教研室《高数不挂科（上）》（主编张乾荣等，2024年12月第二版），经授权整理上线。</p>"
+  },
+  {
+   "t": "第一章易错点十条与期末自测（原书四、易错点 + 练习4～5）",
+   "h": "<h3>原书「四、易错点」十条（逐条带反例）</h3>\n<ol>\n<li>数列 $\\{x_n\\}$ 收敛 → 一定有界；无界 → 一定发散。但<b>有界不一定收敛</b>，如摆动数列 $1,-1,1,-1,\\cdots$。</li>\n<li>数列 $\\{x_n\\}$ 收敛于 $a$ → 任一子数列也收敛且极限为 $a$；但<b>子数列收敛推不出原数列收敛</b>（摆动数列的偶数项恒为 1 收敛）。</li>\n<li>数列 $\\{x_n\\}$ 发散，其子数列 $\\{x_{2n+1}\\}$ 不一定发散：$x_n=(-1)^n$ 发散，但 $x_{2n+1}=-1$ 收敛。</li>\n<li>若数列 $\\{x_n\\}$ 收敛，则 $\\{x_{n+10}\\}$ 也收敛于同一极限。</li>\n<li>若 $\\{x_n\\}$ 收敛、$\\{y_n\\}$ 发散，则 $\\{x_n+y_n\\}$ 一定发散。</li>\n<li>若 $\\{x_n\\},\\{y_n\\}$ 都发散，则 $\\{x_n+y_n\\}$ <b>不一定发散</b>：$x_n=(-1)^{n+1}$、$y_n=(-1)^n$，和恒为 0 收敛。</li>\n<li>极限 $\\lim_{x\\to a}f(x)$ 与 $f(x)$ 在 $x=a$ 处的取值及是否有定义<b>没有任何关系</b>。</li>\n<li>无穷大量必定是无界函数，但<b>无界函数不一定是无穷大量</b>：如 $y=x\\cos x$ 无界，但 $x\\to0$ 时 $x\\cos x\\to0$ 是无穷小，$x\\to\\infty$ 时也不是无穷大量。</li>\n<li>有限个无穷大量之和<b>不一定是无穷大量</b>：$x\\to0$ 时 $\\frac1x$ 与 $-\\frac1x$ 都是无穷大量，其和为 0 是无穷小量。</li>\n<li>连续 ⇒ 极限存在；极限存在 ⇏ 连续。极限存在是连续的必要不充分条件。</li>\n</ol>\n<h3>原书练习4（AI 补解）</h3>\n<div class=\"ex\"><b>【练习4】（原书练习）</b> 求 $\\lim_{x\\to\\infty}\\left[x-x^2\\ln\\left(1+\\frac1x\\right)\\right]$。<br>\n<b>AI 补解（非原书答案，已验算，建议核对）：</b><br>\n令 $t=\\frac1x\\to0$，原式 $=\\lim_{t\\to0}\\frac{t-\\ln(1+t)}{t^2}$。<br>\n由 $\\ln(1+t)=t-\\frac12t^2+o(t^2)$，分子 $=t-t+\\frac12t^2+o(t^2)=\\frac12t^2+o(t^2)$，故极限 $=\\frac12$。</div>\n<p>📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E6%B3%B0%E5%8B%92%E5%85%AC%E5%BC%8F%20%E6%B1%82%E6%9E%81%E9%99%90%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2\">B站看老师讲解：泰勒公式求极限（习题精讲搜索页）</a></p>\n<h3>原书练习5（AI 补解）</h3>\n<div class=\"ex\"><b>【练习5】（原书练习）</b> 讨论 $y=\\arctan\\frac{1-x}{2-x}$ 的间断点并判断类型。<br>\n<b>AI 补解（非原书答案，已验算，建议核对）：</b><br>\n函数在 $x=2$ 处无定义。$x\\to2^-$ 时 $\\frac{1-x}{2-x}\\to-\\infty$，$y\\to-\\frac\\pi2$；$x\\to2^+$ 时 $y\\to\\frac\\pi2$。左右极限存在但不相等，故 $x=2$ 是<b>跳跃间断点</b>（第一类）。</div>\n<p>📺 <a href=\"https://search.bilibili.com/all?keyword=CDTU%E9%AB%98%E6%95%B0%E4%B8%8D%E6%8C%82%E7%A7%91%20%E8%BF%9E%E7%BB%AD%E4%B8%8E%E9%97%B4%E6%96%AD%E7%82%B9%20%E4%B9%A0%E9%A2%98%E7%B2%BE%E8%AE%B2\">B站看老师讲解：连续与间断点（习题精讲搜索页）</a></p>\n<table>\n<tr><td>易错命题</td><td>正确结论</td><td>反例</td></tr>\n<tr><td>收敛 ⇔ 有界</td><td>收敛 ⇒ 有界</td><td>$(-1)^n$ 有界但发散</td></tr>\n<tr><td>子列收敛 ⇒ 原数列收敛</td><td>不一定</td><td>奇数子列 $=-1$ 收敛</td></tr>\n<tr><td>无穷大 ⇔ 无界</td><td>无穷大 ⇒ 无界</td><td>$x\\cos x$</td></tr>\n<tr><td>极限存在 ⇔ 连续</td><td>连续 ⇒ 极限存在</td><td>可去间断点</td></tr>\n</table>\n<div class=\"insight\"><b>【口诀】</b>「收敛必有界，有界未必收敛；无界必发散」——选择题三连。<br><b>【破题】</b>判断命题真假先找反例：子列用 $(-1)^n$，无界用 $x\\cos x$，发散和用 $\\frac1x+(-\\frac1x)$。<br><b>【要领】</b>「极限存在求参数」＝ 左右极限相等列方程。</div><p class=\"muted\" style=\"font-size:12px\">资料来源：成都工业学院宜宾校区数学教研室《高数不挂科（上）》（主编张乾荣等，2024年12月第二版），经授权整理上线。</p>"
+  }
+ ]
+}

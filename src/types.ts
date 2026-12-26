@@ -1,6 +1,7 @@
 export type Inline =
   | { t: 'text'; v: string; b?: boolean; i?: boolean }
   | { t: 'math'; tex: string; display?: boolean }
+  | { t: 'link'; href: string; text: string }
   | { t: 'br' };
 
 export type Block =
@@ -8,7 +9,8 @@ export type Block =
   | { t: 'h'; level: number; c: Inline[] }
   | { t: 'ul' | 'ol'; items: Inline[][] }
   | { t: 'table'; rows: Inline[][][] }
-  | { t: 'fml' | 'ex' | 'warn'; c: Inline[] };
+  | { t: 'fml' | 'ex' | 'warn' | 'insight'; c: Inline[] }
+  | { t: 'img'; src: string; alt?: string };
 
 export interface StudySection {
   id: string; num: string; title: string; scope: string;
@@ -18,6 +20,8 @@ export interface StudySection {
   examples: { title: string; titleAst?: Inline[]; steps: Inline[][]; ans: Inline[]; tip: Inline[] }[];
   traps: Inline[][];
   selfTest: string | null;
+  notes?: Inline[][];
+  links?: { label: string; url: string }[];
 }
 export interface StudyChapter { id: string; chapter: string; scope: string; intro: Inline[]; sections: StudySection[] }
 export interface OutlineChapter { ch: string; brief: string; items: { kp: string; req: string; how: string; lv: number; kpAst?: Inline[]; howAst?: Inline[] }[] }

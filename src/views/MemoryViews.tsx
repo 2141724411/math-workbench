@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { store, useStore } from '../store';
 import { Blocks, Icon, MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { QuestionCard } from '../components/QuestionCard';
+import { ImageViewer } from '../components/ImageViewer';
 import { LEVEL_NAMES, REASON_NAMES, mediaUrl } from '../lib/utils';
 import type { FlashCard, Inline, LectureCard, MindNode, QuestionItem } from '../types';
 
@@ -256,6 +257,7 @@ function RichHl({ nodes, kw }: { nodes: Inline[]; kw?: string }) {
       {nodes.map((n, i) => {
         if (n.t === 'math') return <MathTex key={i} tex={n.tex} display={n.display} />;
         if (n.t === 'br') return <br key={i} />;
+        if (n.t === 'link') return <a key={i} class="kb-link" href={n.href} target="_blank" rel="noopener noreferrer">{n.text}</a>;
         const text = n.v;
         if (!q || !text.toLowerCase().includes(q)) {
           return <span key={i} style={{ fontWeight: n.b ? 600 : undefined, fontStyle: n.i ? 'italic' : undefined }}>{text}</span>;
@@ -394,28 +396,22 @@ export function MapsView() {
   }
 
   function openSingleImageModal(title: string, src: string, list?: { title: string; src: string }[], idx = 0) {
-    const render = (i: number) => (
-      <div class="lightbox-body lcard-lightbox">
-        <div class="lcard-lightbox-cap">{list ? list[i].title : title}</div>
-        <div class="mm-ref-scroll"><img src={mediaUrl(list ? list[i].src : src)} alt={list ? list[i].title : title} /></div>
-        {list && list.length > 1 && (
-          <div class="lightbox-bar">
-            <button class="btn sm" disabled={i <= 0} onClick={() => store.openModal({ title: `教材原图对照（${i}/${list.length - 1}）`, wide: true, render: () => render(i - 1) })}>上一张</button>
-            <span>{i + 1} / {list.length}</span>
-            <button class="btn sm" disabled={i >= list.length - 1} onClick={() => store.openModal({ title: `教材原图对照（${i + 2}/${list.length}）`, wide: true, render: () => render(i + 1) })}>下一张</button>
-          </div>
-        )}
-      </div>
-    );
-    store.openModal({ title: list ? `教材原图对照（1/${list.length}）` : title, wide: true, render: () => render(idx) });
+    const items = list ? list.map(x => ({ src: x.src, title: x.title })) : [{ src, title }];
+    store.openModal({
+      title: list ? `${title} · 精卡原图对照` : `${title} · 原图`,
+      xl: true,
+      bodyClass: 'iv-modal-body',
+      render: () => <ImageViewer items={items} initialIndex={list ? idx : 0} defaultFit="width" />
+    });
   }
 
   function openFullMapModal() {
     if (!lm?.mapImage) return;
     store.openModal({
-      title: `${lm.title} · 思维导图原图全图参考`,
-      wide: true,
-      render: () => <FullMapBody src={lm.mapImage!} title={lm.title} />
+      title: `${lm.title} · 思维导图原图参考`,
+      xl: true,
+      bodyClass: 'iv-modal-body',
+      render: () => <ImageViewer items={[{ src: lm.mapImage!, title: lm.title + ' · 思维导图原图全图' }]} initialIndex={0} defaultFit="width" />
     });
   }
 
@@ -737,21 +733,6 @@ export function MapsView() {
   );
 }
 
-// 全图原图预览（支持原始宽度放大阅读，避免长导图缩成细条）
-function FullMapBody({ src, title }: { src: string; title: string }) {
-  const [rawSize, setRawSize] = useState(false);
-  return (
-    <div class="lightbox-body mm-fullmap-body">
-      <div class="mm-fullmap-bar">
-        <span class="muted">{rawSize ? '原始像素宽度（上下左右滚动阅读）' : '适应弹窗宽度（长图可向下滚动）'}</span>
-        <button type="button" class="btn sm" onClick={() => setRawSize(v => !v)}>{rawSize ? '适应宽度' : '原始像素放大'}</button>
-      </div>
-      <div class={`mm-ref-scroll tall ${rawSize ? 'raw-size' : ''}`}>
-        <img src={mediaUrl(src)} alt={title} />
-      </div>
-    </div>
-  );
-}
 export function TreeView() {
   useStore();
   const trees = store.bundles.core.trees;

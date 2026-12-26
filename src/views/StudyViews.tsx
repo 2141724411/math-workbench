@@ -148,6 +148,16 @@ export function StudyView() {
             </>
           )}
 
+          {(sec as any).notes && (sec as any).notes.length > 0 && (
+            <div class="card insight-card">
+              <div class="insight-head">
+                <div class="card-label insight-label">💡 开悟笔记 · 口诀与答题要领</div>
+                <span class="insight-src-tag">整理者补充</span>
+              </div>
+              <ul class="insight-list">{(sec as any).notes.map((n: any, i: number) => <li key={i}><Rich nodes={n} /></li>)}</ul>
+            </div>
+          )}
+
           {sec.traps.length > 0 && (
             <div class="card trap-card">
               <div class="card-label warn">易错警示</div>
@@ -162,6 +172,9 @@ export function StudyView() {
                 {store.state.studyDone.includes(sec.id) ? '✓ 已学完（点击取消）' : '标记本节已学完'}
               </button>
               {sec.selfTest && <button class="btn" onClick={() => store.navigate('bank', { topic: sec.selfTest })}>练这一模块的题 →</button>}
+              {((sec as any).links || []).map((l: { label: string; url: string }, i: number) => (
+                <a key={i} class="btn" href={l.url} target="_blank" rel="noopener noreferrer">🔗 {l.label}</a>
+              ))}
             </div>
             <button class="btn" disabled={secIdx >= ch.sections.length - 1} onClick={() => setSecIdx(Math.min(ch.sections.length - 1, secIdx + 1))}>下一节 →</button>
           </div>
@@ -270,7 +283,7 @@ export function KbView() {
   return (
     <div data-view-id="kb" class="view-section">
       <div class="page-head">
-        <div><h1>知识库</h1><div class="sub">94 节完整讲义正文 · 前置要求 / 核心结论 / 易错陷阱随节对照</div></div>
+        <div><h1>知识库</h1><div class="sub">{kb.reduce((sum, c) => sum + c.secs.length, 0)} 节完整讲义正文 · 前置要求 / 核心结论 / 易错陷阱随节对照</div></div>
       </div>
       <div class="seg chapter-pills">
         {kb.map((c, i) => <button key={i} class={i === chIdx ? 'active' : ''} onClick={() => { setChIdx(i); setSecIdx(0); }}>{c.ch.split('、')[1] || c.ch}</button>)}

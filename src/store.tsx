@@ -36,6 +36,8 @@ export interface ModalSpec {
   title: string;
   render: (close: () => void) => ComponentChildren;
   wide?: boolean;
+  xl?: boolean;
+  bodyClass?: string;
   onClose?: () => void;
 }
 

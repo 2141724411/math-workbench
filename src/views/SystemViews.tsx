@@ -43,7 +43,7 @@ function drawPoster(st: StatsResult, state: AppState): string {
   ctx.font = 'bold 54px sans-serif'; ctx.fillStyle = '#102a43';
   ctx.fillText('因为热爱 · 所以数学', 200, 145);
   ctx.font = '28px sans-serif'; ctx.fillStyle = '#52667a';
-  ctx.fillText('高数工作台 V4.0 · 学习战绩卡', 202, 198);
+  ctx.fillText('高数工作台 V4.1 · 学习战绩卡', 202, 198);
 
   ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(2,136,209,0.12)'; ctx.shadowBlur = 30;
   ctx.beginPath(); ctx.roundRect(80, 270, 920, 430, 28); ctx.fill();
@@ -82,6 +82,7 @@ export function AboutView() {
   const achievements = calcAchievements(st, state);
   const gotCount = achievements.filter(a => a.got).length;
   const visual = media.visualAssets;
+  const kbCount = store.bundles.core.kb.reduce((sum, c) => sum + c.secs.length, 0);
 
   function openSupport() {
     store.openModal({
@@ -89,7 +90,7 @@ export function AboutView() {
       wide: true,
       render: (close) => (
         <div class="support-modal-body">
-          <p style="line-height:1.8;color:var(--tx-2)">134 考点、94 节知识库、644 道精选题、14 套期末真题与公式速查，全部整理自公开资料并离线内置，无广告、无付费墙。如果这套工作台帮你少走了一点弯路，欢迎加入交流群一起打磨！</p>
+          <p style="line-height:1.8;color:var(--tx-2)">134 考点、{kbCount} 节知识库、644 道精选题、14 套期末真题与公式速查，全部整理自公开资料并离线内置，无广告、无付费墙。如果这套工作台帮你少走了一点弯路，欢迎加入交流群一起打磨！</p>
           <div class="community-grid" style="margin-top:14px">
             <div class="community-card">
               <b>考研高数交流 QQ 群</b>
@@ -146,8 +147,8 @@ export function AboutView() {
         <BrandLogo size={64} />
         <div class="hero-info">
           <h2>因为热爱 · 所以数学</h2>
-          <p>考研高数工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V4.0（C++20 内核重构版）</b></p>
-          <p class="muted">134 考点 / 94 节知识库 / 644 精选题库 / 14 套期末真题与原卷 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
+          <p>考研高数工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V4.1（期末不挂科融合版）</b></p>
+          <p class="muted">134 考点 / {kbCount} 节知识库 / 644 精选题库 / 14 套期末真题与原卷 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
         </div>
         <div class="hero-btns">
           <button class="btn primary" onClick={async () => { const text = `因为热爱·所以数学——高数工作台（QQ群 ${QQ_GROUP}）`; if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '高数工作台', text, url: location.href }); return; } catch {} } const ok = await copyText(text + ' ' + SITE_URL); store.toast(ok ? '分享文案已复制' : '请复制链接分享'); }}>分享本站</button>
@@ -166,12 +167,12 @@ export function AboutView() {
           </div>
         </div>
         <div class="community-card">
-          <div class="cc-title">⚙️ V4.0 架构重构亮点</div>
+          <div class="cc-title">✨ V4.1 更新亮点</div>
           <ul class="compact-list">
-            <li><b>C++20 核心</b>：WASM 与 Android JNI 同源业务逻辑</li>
-            <li><b>KaTeX 0.19.1</b>：1131 个数学节点离线严检，显式 AST 渲染</li>
-            <li><b>新内容</b>：自学课堂新增 1.5 洛必达专节、1.4 细讲适用性与多变性</li>
-            <li><b>旧 bug 修复</b>：10 条公式备注裸 LaTeX、33 道字母答案判错、热力图分母</li>
+            <li><b>资料融合</b>：《高数不挂科（上）》教研室资料经授权融入知识手册与自学课堂</li>
+            <li><b>开悟笔记</b>：口诀 / 要领 / 破题直觉，原书自测题附 AI 补解与 B 站习题精讲直达链接</li>
+            <li><b>高清查看器</b>：适应宽度 / 整页 / 100% 原图、拖拽平移、双指捏合、键盘翻页，修复导图细条与原卷看不清</li>
+            <li><b>知识框架</b>：原书各章知识框架图可点开放大对照</li>
           </ul>
         </div>
       </div>
