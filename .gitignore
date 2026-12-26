@@ -24,3 +24,9 @@ __pycache__/
 **/build/
 *.iml
 .idea/
+# Django 后端
+server-django/.env
+server-django/db.sqlite3*
+server-django/venv/
+server-django/staticfiles/
+*.pyc

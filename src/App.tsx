@@ -78,7 +78,7 @@ function IntroOverlay() {
           <div>
             <div class="intro-kicker">BECAUSE OF PASSION · MATHEMATICS</div>
             <h1>因为热爱 · 所以数学</h1>
-            <p class="muted">考研高数工作台 V4.0 · C++20 内核全新重构 · KaTeX 0.19.1 数学渲染</p>
+            <p class="muted">考研高数工作台 V4.2 · 三件套基础层 + Django 云端同步</p>
           </div>
         </div>
         <p class="intro-motto">「数学的本质在于它的自由。」 希望这个安静、全离线、没有广告的小工具，能陪你把一道道坎迈过去。</p>
@@ -135,6 +135,7 @@ export function App() {
   const routeKey = `${s.view}:${JSON.stringify(s.viewParams)}`;
   const dark = document.documentElement.dataset.theme === 'dark';
   const wrongCount = s.state.wrong.length;
+  const kbCount = s.bundles.core.kb.reduce((sum: number, c: any) => sum + c.secs.length, 0);
 
   let groupCounter = -1;
   return (
@@ -158,7 +159,7 @@ export function App() {
             <div key={g.name} class="nav-group">
               <div class="nav-group-title">{g.name}</div>
               {g.items.map(v => {
-                const badge = v.id === 'collection' ? (wrongCount ? String(wrongCount) : '') : (pure ? '' : v.badge || '');
+                const badge = v.id === 'collection' ? (wrongCount ? String(wrongCount) : '') : v.id === 'kb' ? (pure ? '' : String(kbCount)) : (pure ? '' : v.badge || '');
                 return (
                   <button key={v.id} class={`nav-item ${s.view === v.id ? 'active' : ''}`} data-nav={v.id} onClick={() => s.navigate(v.id)} title={v.label}>
                     <Icon name={v.icon} size={18} />

@@ -58,7 +58,8 @@ if (!entryCount) throw new Error('单文件构建未找到入口 JS');
 
 const html = $.html();
 const outDir = path.join(ROOT, 'dist-single');
-const outName = '高数工作台_v4.0.0_离线单文件.html';
+const pkgVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).versionName || '4.2.0';
+const outName = `高数工作台_v${pkgVer}_离线单文件.html`;
 fs.writeFileSync(path.join(outDir, outName), html);
 // 顺便输出便于验证的固定名副本
 fs.writeFileSync(path.join(outDir, 'index.html'), html);

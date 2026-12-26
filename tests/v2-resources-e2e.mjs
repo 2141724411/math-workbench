@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(4182, '127.0.0.1', r));
 
 const browser = await chromium.launch({
-  executablePath: '/usr/bin/chromium', headless: true,
+  executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage']
 });
 
@@ -138,7 +138,8 @@ try {
     // 整图参考 modal
     await page.getByRole('button', { name: /教材导图原图全图/ }).click();
     await page.waitForTimeout(350);
-    const modalImg = await page.locator('.mm-fullmap-body img').evaluate(img => ({ complete: img.complete, w: img.naturalWidth }));
+    await page.waitForFunction(() => { const im = document.querySelector('.iv-stage img'); return im && im.naturalWidth > 0; }, { timeout: 10000 });
+    const modalImg = await page.locator('.iv-stage img').evaluate(img => ({ complete: img.complete, w: img.naturalWidth }));
     check('第5讲教材导图原图全图弹窗图片可正常加载', modalImg.complete && modalImg.w > 400, modalImg);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);

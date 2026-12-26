@@ -3,6 +3,7 @@ import { store, useStore } from '../store';
 import type { MockQuestion, MockReview, MockSession, QuestionItem } from '../types';
 import { MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { QuestionCard } from '../components/QuestionCard';
+import { ImageViewer } from '../components/ImageViewer';
 import { copyText, DIFF_NAMES, fmtDuration, mediaUrl, openExternal } from '../lib/utils';
 
 const PAGE_SIZE = 24;
@@ -662,21 +663,14 @@ export function PapersView() {
   function viewPage(idx: number) {
     const pages = p?.pageCount ? Array.from({ length: p.pageCount }, (_, i) => `media/papers/${p.key}-${i + 1}.webp`) : [];
     // 兼容文件名扩展名来自 manifest：直接从 media.json 的 paperPages 拿精确路径
-    const exact = (store.bundles.media as any).paperPages?.[p.key]?.map((x: any) => x.src) || pages;
-    const renderLightbox = (i: number) => (
-      <div class="lightbox-body">
-        <img src={mediaUrl(exact[i])} alt={`${p.name} 第${i + 1}页`} />
-        <div class="lightbox-bar">
-          <button class="btn" disabled={i <= 0} onClick={() => renderInModal(i - 1)}>上一页</button>
-          <span>第 {i + 1} / {exact.length} 页</span>
-          <button class="btn" disabled={i >= exact.length - 1} onClick={() => renderInModal(i + 1)}>下一页</button>
-        </div>
-      </div>
-    );
-    const renderInModal = (i: number) => {
-      store.openModal({ title: `${p.name} · 原图`, wide: true, render: () => renderLightbox(i) });
-    };
-    renderInModal(idx);
+    const exact: string[] = (store.bundles.media as any).paperPages?.[p.key]?.map((x: any) => x.src) || pages;
+    const items = exact.map((s, k) => ({ src: s, title: `${p.name} 第${k + 1}页` }));
+    store.openModal({
+      title: `${p.name} · 原卷阅读`,
+      xl: true,
+      bodyClass: 'iv-modal-body',
+      render: () => <ImageViewer items={items} initialIndex={idx} defaultFit="width" />
+    });
   }
 
   const exactImgs = p ? ((store.bundles.media as any).paperPages?.[p.key]?.map((x: any) => x.src) || p.images) : [];
@@ -684,7 +678,7 @@ export function PapersView() {
   return (
     <div data-view-id="papers" class="view-section">
       <div class="page-head">
-        <div><h1>真题原卷</h1><div class="sub">14 份真题/模拟卷 · 原卷 WebP 已从 base64 还原为独立文件 · 支持放大翻阅与文本检索</div></div>
+        <div><h1>真题原卷</h1><div class="sub">14 份真题/模拟卷 · 原卷高清 WebP · 支持适应宽度/整页/100% 原图缩放与拖拽平移</div></div>
         <div class="page-head-actions">
           <Seg options={[{ value: 'img', label: '原卷图片' }, { value: 'text', label: '提取文本' }]} value={mode} onChange={v => setMode(v as any)} />
         </div>

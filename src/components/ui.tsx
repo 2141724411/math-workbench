@@ -3,6 +3,8 @@ import type { ComponentChildren } from 'preact';
 import katex from 'katex';
 import type { Block, Inline } from '../types';
 import { store, useStore } from '../store';
+import { mediaUrl } from '../lib/utils';
+import { ImageViewer } from './ImageViewer';
 
 export function BrandLogo({ size = 36 }: { size?: number }) {
   return (
@@ -101,6 +103,7 @@ export function Rich({ nodes, className = '' }: { nodes: Inline[] | undefined; c
           return <span key={i} style={{ fontWeight: n.b ? 600 : undefined, fontStyle: n.i ? 'italic' : undefined }}>{n.v}</span>;
         }
         if (n.t === 'math') return <MathTex key={i} tex={n.tex} display={n.display} />;
+        if (n.t === 'link') return <a key={i} class="kb-link" href={n.href} target="_blank" rel="noopener noreferrer">{n.text}</a>;
         return <br key={i} />;
       })}
     </span>
@@ -127,6 +130,19 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
         }
         if (b.t === 'ex') return <div key={i} class="kb-ex"><Rich nodes={b.c} /></div>;
         if (b.t === 'warn') return <div key={i} class="kb-warn"><Rich nodes={b.c} /></div>;
+        if (b.t === 'insight') return <div key={i} class="kb-insight"><Rich nodes={b.c} /></div>;
+        if (b.t === 'img') {
+          const blk = b;
+          return (
+            <figure key={i} class="kb-figure">
+              <button type="button" class="kb-figure-btn" onClick={() => store.openModal({
+                title: blk.alt || '原书插图', xl: true, bodyClass: 'iv-modal-body',
+                render: () => <ImageViewer items={[{ src: blk.src, title: blk.alt || '原书插图' }]} initialIndex={0} defaultFit="width" />
+              })}><img src={mediaUrl(blk.src)} alt={blk.alt || ''} loading="lazy" /></button>
+              {blk.alt ? <figcaption>{blk.alt}</figcaption> : null}
+            </figure>
+          );
+        }
         if (b.t === 'table') {
           return (
             <div key={i} class="table-wrap">
@@ -177,12 +193,12 @@ export function ModalHost() {
   if (!s.modal) return null;
   return (
     <div class="modal-backdrop" onClick={e => { if (e.target === e.currentTarget) s.closeModal(); }}>
-      <div class={`modal-card ${s.modal.wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={s.modal.title}>
+      <div class={`modal-card ${s.modal.wide ? 'wide' : ''} ${s.modal.xl ? 'xl' : ''}`.trim()} role="dialog" aria-modal="true" aria-label={s.modal.title}>
         <div class="modal-head">
           <h3>{s.modal.title}</h3>
           <button class="icon-btn" onClick={() => s.closeModal()} aria-label="关闭弹窗"><Icon name="close" /></button>
         </div>
-        <div class="modal-body">{s.modal.render(() => s.closeModal())}</div>
+        <div class={`modal-body ${s.modal.bodyClass || ''}`.trim()}>{s.modal.render(() => s.closeModal())}</div>
       </div>
     </div>
   );

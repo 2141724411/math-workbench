@@ -21,7 +21,7 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(4173, '127.0.0.1', r));
 
 const browser = await chromium.launch({
-  executablePath: '/usr/bin/chromium',
+  executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
   headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--allow-file-access-from-files']
 });

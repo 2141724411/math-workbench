@@ -1,52 +1,5 @@
-:root {
-  --font-scale: 1;
-  --accent: #0288D1;
-  --accent-dark: #0369a1;
-  --accent-2: #E84C88;
-  --accent-dim: rgba(2, 136, 209, 0.09);
-  --pink-dim: rgba(232, 76, 136, 0.09);
-  --ok: #059669;
-  --ok-dim: rgba(16, 185, 129, 0.11);
-  --warn: #d97706;
-  --warn-dim: rgba(245, 158, 11, 0.12);
-  --bad: #dc2626;
-  --bad-dim: rgba(239, 68, 68, 0.10);
-  --purple: #7c3aed;
-  --purple-dim: rgba(124, 58, 237, 0.10);
-  --bg: #f3f8fd;
-  --bg-grad: radial-gradient(1200px 700px at 12% 8%, rgba(217, 240, 255, 0.72), transparent 60%), radial-gradient(1000px 800px at 100% 92%, rgba(255, 222, 239, 0.72), transparent 65%), #f4f8fc;
-  --panel: #ffffff;
-  --panel-2: #f5f9fc;
-  --panel-3: #eef5fb;
-  --tx: #1e293b;
-  --tx-1: #1e293b;
-  --tx-2: #475569;
-  --tx-3: #7b8ea0;
-  --border: #e4ecf3;
-  --border-2: #cbd5e1;
-  --radius: 12px;
-  --radius-lg: 16px;
-  --shadow: 0 2px 10px rgba(15, 50, 80, 0.045);
-  --sidebar-w: 236px;
-}
-
-[data-theme="dark"] {
-  --bg: #0f172a;
-  --bg-grad: radial-gradient(1100px 600px at 10% 0%, rgba(2, 136, 209, 0.13), transparent 60%), radial-gradient(900px 700px at 95% 100%, rgba(232, 76, 136, 0.10), transparent 65%), #0f172a;
-  --panel: #182334;
-  --panel-2: #202d40;
-  --panel-3: #27364c;
-  --tx: #e2e8f0;
-  --tx-1: #e2e8f0;
-  --tx-2: #cbd5e1;
-  --tx-3: #94a3b8;
-  --border: #2a394f;
-  --border-2: #3a4d66;
-  --accent-dim: rgba(56, 189, 248, 0.13);
-  --pink-dim: rgba(244, 114, 182, 0.13);
-  --shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
-}
-
+@import './styles/vanilla-tokens.css';
+@import './styles/vanilla-base.css';
 * { box-sizing: border-box; }
 html { font-size: calc(16px * var(--font-scale)); -webkit-text-size-adjust: 100%; }
 body {
@@ -855,3 +808,39 @@ i.heat-sq.heat-lv0 { background: #cbd5e1 !important; }
 .oidc-btn .icon { vertical-align: -2px; margin-right: 2px; }
 .oidc-status { font-size: 13px; line-height: 1.7; color: var(--tx-2); }
 .oidc-status b { color: var(--tx-1); }
+
+/* ================= V4.1：开悟笔记 / 知识手册扩展（insight、链接、插图）/ 高清图片查看器 ================= */
+/* 自学课堂「开悟笔记」卡片（整理者补充） */
+.insight-card { border-left: 4px solid #8b5cf6; background: linear-gradient(135deg, rgba(139,92,246,.08), rgba(139,92,246,.02)); max-width: 100%; overflow-x: auto; }
+.insight-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.insight-label { color: #7c3aed; font-weight: 700; }
+[data-theme="dark"] .insight-label { color: #c4b5fd; }
+.insight-src-tag { font-size: 11px; color: var(--tx-3, #64748b); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; }
+.insight-list { margin: 0; padding-left: 18px; }
+.insight-list li { margin: 8px 0; font-size: 13.5px; line-height: 1.8; }
+
+/* 知识手册：insight 块、可点击链接、插图块 */
+.kb-insight { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: rgba(139,92,246,.09); border-left: 3px solid #8b5cf6; font-size: 13.5px; line-height: 1.85; overflow-x: auto; }
+.kb-link { color: var(--accent); font-weight: 600; text-decoration: underline; }
+.kb-figure { margin: 12px 0; text-align: center; max-width: 100%; }
+.kb-figure-btn { display: block; margin: 0 auto; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: zoom-in; max-width: 100%; overflow: hidden; }
+.kb-figure-btn img { display: block; max-width: 100%; height: auto; }
+.kb-figure figcaption { margin-top: 6px; font-size: 12px; color: var(--tx-3); }
+
+/* 图片查看器弹窗外壳 */
+.modal-card.xl { width: min(1280px, 96vw); max-height: 94vh; height: 92vh; }
+.modal-body.iv-modal-body { overflow: hidden; padding: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.iv-root { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+.iv-toolbar { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--panel-2); }
+.iv-toolbar .btn { min-height: 34px; }
+.iv-pct { min-width: 46px; text-align: center; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--tx-2); }
+.iv-page { min-width: 64px; text-align: center; font-size: 12.5px; color: var(--tx-2); font-variant-numeric: tabular-nums; }
+.iv-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+.iv-stage { flex: 1; min-height: 0; overflow: auto; background: #f8fafc; position: relative; padding: 12px; box-sizing: border-box; }
+.iv-caption { flex: 0 0 auto; text-align: center; font-size: 12px; color: var(--tx-2); padding: 6px 12px; border-top: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .modal-backdrop { padding: 8px; }
+  .modal-card.xl { width: 98vw; height: 94vh; max-height: 94vh; }
+  .iv-toolbar { gap: 4px; padding: 8px 6px; }
+  .iv-toolbar .btn { padding: 4px 8px; font-size: 12px; }
+}

@@ -55,6 +55,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // 登录态与云同步接口永不走 SW 缓存：直接放行由浏览器原生网络处理，避免旧登录状态/旧备份缓存污染
+  if (url.pathname.indexOf('/auth/') !== -1 || url.pathname.indexOf('/api/') !== -1) return;
   // 页面导航走「网络优先」：在线时永远拿到最新 HTML，避免被旧 HTML 缓存卡住；断网时回退预缓存 index.html。
   if (req.mode === 'navigate') {
     event.respondWith(

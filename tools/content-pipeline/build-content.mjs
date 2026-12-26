@@ -19,7 +19,7 @@ const X2 = path.join(RAW, 'icons');
 const V2ASSETS = path.join(RAW, 'badges');
 
 for (const d of [OUT, MEDIA, ICONS]) fs.mkdirSync(d, { recursive: true });
-for (const sub of ['papers', 'lectures/cards', 'lectures/maps-ref', 'visual', 'badges']) fs.mkdirSync(path.join(MEDIA, sub), { recursive: true });
+for (const sub of ['papers', 'lectures/cards', 'lectures/maps-ref', 'visual', 'badges', 'buke']) fs.mkdirSync(path.join(MEDIA, sub), { recursive: true });
 
 const versionInfo = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
 if (versionInfo.katexVersion !== katex.version) throw new Error(`KaTeX 版本不一致：锁定 ${versionInfo.katexVersion}，实际 ${katex.version}`);
@@ -103,6 +103,17 @@ function nodeToInline(node, fmt, out, where) {
   if (node.type !== 'tag') return;
   const tag = node.name.toLowerCase();
   if (tag === 'br') { out.push({ t: 'br' }); return; }
+  if (tag === 'img') return; // 图片由 htmlToBlocks 单独成块，绝不混入文本流
+  if (tag === 'a') {
+    const href = node.attribs && node.attribs.href;
+    let text = '';
+    const collect = (n) => { for (const c of n.children || []) { if (c.type === 'text') text += c.data; else collect(c); } };
+    collect(node);
+    text = text.replace(/\s+/g, ' ').trim();
+    if (typeof href === 'string' && href.startsWith('https://') && text) { out.push({ t: 'link', href, text }); return; }
+    for (const c of node.children || []) nodeToInline(c, fmt, out, where);
+    return;
+  }
   const nextFmt = { ...fmt, b: fmt.b || tag === 'b' || tag === 'strong', i: fmt.i || tag === 'i' || tag === 'em' };
   for (const ch of node.children || []) nodeToInline(ch, nextFmt, out, where);
 }
@@ -122,12 +133,27 @@ function htmlToBlocks(html, where = '') {
         if (c.some(x => x.t !== 'text' || x.v.trim())) blocks.push({ t: 'p', c });
       } else if (ch.type === 'tag') {
         const tag = ch.name.toLowerCase();
-        if (tag === 'div' && ch.attribs && ['fml', 'ex', 'warn'].includes(ch.attribs.class)) {
+        if (tag === 'div' && ch.attribs && ['fml', 'ex', 'warn', 'insight'].includes(ch.attribs.class)) {
           const c = []; nodeToInline(ch, {}, c, where);
           blocks.push({ t: ch.attribs.class, c });
+        } else if (tag === 'img') {
+          if (typeof ch.attribs?.src === 'string' && ch.attribs.src.startsWith('media/buke/')) {
+            blocks.push({ t: 'img', src: ch.attribs.src, alt: ch.attribs.alt || '' });
+          }
         } else if (tag === 'p' || tag === 'blockquote') {
-          const c = []; nodeToInline(ch, {}, c, where);
-          if (c.length) blocks.push({ t: tag === 'blockquote' ? 'quote' : 'p', c });
+          // 段内若包含 <img>（典型：知识框架总图），拆成「文本段 + 独立图片块」，避免图被文本流吞掉
+          const imgs = $(ch).find('img').toArray().filter(el => typeof $(el).attr('src') === 'string' && $(el).attr('src').startsWith('media/buke/'));
+          if (imgs.length && tag === 'p') {
+            for (const im of imgs) {
+              blocks.push({ t: 'img', src: $(im).attr('src'), alt: $(im).attr('alt') || '' });
+              $(im).remove();
+            }
+            const rest = $(ch).text().trim();
+            if (rest) { const c = []; nodeToInline(ch, {}, c, where); if (c.some(x => x.t !== 'text' || x.v.trim())) blocks.push({ t: 'p', c }); }
+          } else {
+            const c = []; nodeToInline(ch, {}, c, where);
+            if (c.length) blocks.push({ t: tag === 'blockquote' ? 'quote' : 'p', c });
+          }
         } else if (/^h[1-6]$/.test(tag)) {
           const c = []; nodeToInline(ch, {}, c, where);
           blocks.push({ t: 'h', level: Math.min(4, Math.max(2, Number(tag[1]))), c });
@@ -151,6 +177,10 @@ function htmlToBlocks(html, where = '') {
           });
           blocks.push({ t: 'table', rows });
         } else if (blockTags.has(tag)) parseContainer(ch);
+        else if (tag === 'a' || tag === 'b' || tag === 'strong' || tag === 'i' || tag === 'em' || tag === 'span') {
+          const c = []; nodeToInline(ch, {}, c, where);
+          if (c.some(x => x.t !== 'text' || x.v.trim())) blocks.push({ t: 'p', c });
+        }
         else {
           const c = []; nodeToInline(ch, {}, c, where);
           if (c.length) blocks.push({ t: 'p', c });
@@ -185,7 +215,9 @@ const study = studyRaw.map(ch => ({
       tip: plainToAst(e.tip || '', `${s.id}/tip`)
     })),
     traps: (s.traps || []).map(t => plainToAst(t, `${s.id}/trap`)),
-    selfTest: s.selfTest || null
+    selfTest: s.selfTest || null,
+    notes: (s.notes || []).map(n => plainToAst(n, `${s.id}/note`)),
+    links: Array.isArray(s.links) ? s.links.filter(l => l && typeof l.url === 'string' && l.url.startsWith('https://')).map(l => ({ label: String(l.label || '相关讲解'), url: l.url })) : []
   }))
 }));
 // 公式 tex 字段也全部走 KaTeX 严检（在前端由 <Math> 用同一版本渲染）
@@ -485,6 +517,31 @@ const lectureDocs = lectureDocsRaw.map(d => ({
   id: d.id, title: d.title, tag: d.tag, color: d.color,
   items: (d.items || []).map((it, i) => plainToAst(it, `lectureDoc/${d.id}/${i}`))
 }));
+
+// ---------------- 6c. 《高数不挂科（上）》融合插图（Task 1/3） ----------------
+{
+  const bukeDir = path.join(RAW, 'buke-webp');
+  if (fs.existsSync(bukeDir)) {
+    for (const f of fs.readdirSync(bukeDir).sort()) {
+      if (!/\.(webp|png)$/i.test(f)) continue;
+      const buf = fs.readFileSync(path.join(bukeDir, f));
+      const mime = /\.webp$/i.test(f) ? 'image/webp' : 'image/png';
+      writeMedia('media/buke/' + f, buf, mime);
+    }
+  }
+  // 引用完整性：所有 media/buke/... 引用必须在 mediaFiles 里登记（缺图在构建期直接失败）
+  const refs = new Set();
+  for (const ch of kbRaw) for (const sec of ch.secs) {
+    for (const m of String(sec.h || '').matchAll(/media\/buke\/[A-Za-z0-9_.-]+/g)) refs.add(m[0]);
+  }
+  for (const ch of studyRaw) for (const sec of ch.sections) {
+    const blob = JSON.stringify([sec.notes || [], sec.links || [], sec.examples || [], sec.defs || [], sec.why || '']);
+    for (const m of blob.matchAll(/media\/buke\/[A-Za-z0-9_.-]+/g)) refs.add(m[0]);
+  }
+  for (const r of refs) {
+    if (!mediaFiles[r]) throw new Error('引用图片未登记进 mediaFiles: ' + r);
+  }
+}
 
 const coreBundle = {
   version: versionInfo.versionName, generatedAt: new Date().toISOString(), katexVersion: katex.version,

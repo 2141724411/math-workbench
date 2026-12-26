@@ -4,9 +4,21 @@
 
 > 一个完全离线、打开就能学的随身高数教室。不登录、不联网、不付费，数据只留在你自己的设备里。
 
-作者：**李汶泽（文森特）** ｜ 当前正式版本：**v4.0.0（正式版，`versionCode=40002`）** ｜ 历史稳定回退版：**v3.0.0**
+作者：**李汶泽（文森特）** ｜ 在线网页版本：**V4.2.0（微分重构版，`versionCode=40002`）** ｜ APK 正式版：**v4.0.0** ｜ 历史回退：**v3.0.0**
+
+> **V4.2 在线更新**：网页版已融合教研室授权的《高数不挂科（上）》内容（知识手册 94 → 112 节、自学课堂新增 17 节与开悟笔记/AI 补解）并升级高清图片查看器（修复导图细条），同时按「三件套 → React 同生态框架薄壳 → Django 后端」完成微分重构。APK 安装包仍为 v4.0.0，可在下方 Release 下载。
 
 > **正式发布说明**：V4.0 已完成真机覆盖安装与使用验收并转为正式版。`main` 分支保存完整 V4 源码；GitHub Pages 在线网页从独立 [`gh-pages`](https://github.com/2141724411/math-workbench/tree/gh-pages) 分支加载构建后的静态产物（避免直接托管 Vite 源码入口导致白屏），正式安装包与离线单文件发布在 [Release `v4.0.0`](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0)（GitHub Latest）。旧版 v3.0 完整静态站点保留在 `backup/pages-v3.0` 分支、旧版 APK/HTML 保留在 Release `v3.0.0` 与 `downloads/` 中，可随时一键回退。
+
+---
+
+## V4.2 三层微分架构（三件套基础层 → React 同生态薄壳 → Django 后端）
+
+按「先 HTML+CSS+JavaScript 三件套，再前端框架加速器，最后 Django 后端」的顺序逐层解耦，每层可独立测试：
+
+1. **三件套基础层（`src/core/vanilla/` + `src/styles/vanilla-*.css` + `public/trio/`）**：缩放/锚点/双指计算、hash 路由、localStorage 容错、云备份信封均为原生 `.mjs` 纯函数，零框架依赖，Node 直接跑单测；CSS 设计令牌独立成文件；另有免构建纯三件套实验页 [`/trio/`](https://2141724411.github.io/math-workbench/trio/) 可直接打开学习原生三件套原理。
+2. **前端框架薄壳（Preact，React 同 API/Hooks 加速器）**：视图组件与 store 路由只绑定 UI 事件与渲染，计算逻辑委托给 `vanilla/` 纯模块；C++20 WASM 内核继续负责学习状态机、模考评分与错题迁移。
+3. **Python Django 后端（`server-django/`）**：接管 E时代通行证 OIDC 登录（PKCE + state + nonce + RS256 验签，form 格式 Token 交换）与学习数据云端备份/恢复（`/api/sync/*`，CSRF 保护、按用户隔离、保留最近 10 版）。同源 Nginx 反代后自动启用；部署在 GitHub Pages 纯静态环境时前端自动隐藏云同步按钮并提示「未检测到登录服务」，本地学习完全不受影响。部署方法见 `server-django/README.md`。
 
 ---
 
@@ -59,7 +71,7 @@ node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计
 | --- | --- |
 | 自学课堂 | 按数学一全纲编排，逐节讲「为什么学」、拆概念、给必记公式、配例题精讲，学完可标记进度 |
 | 考点梳理 | 134 个核心考点，支持跨章定位与掌握度追踪 |
-| 知识库 | 94 节结构化知识条目，配合全局搜索（⌘K / Ctrl+K）随手查 |
+| 知识库 | 112 节结构化知识条目（含 18 节期末不挂科专题），配合全局搜索（⌘K / Ctrl+K）随手查 |
 | 公式速查 | 按章节分类的公式卡，KaTeX 渲染，支持一键检索 |
 | 题库练习 | 644 道精选习题（保守查重合并 10 组完全重复题），含经典题解法二、错因归类、收藏与笔记 |
 | 期末真题 | 分套真题训练，考后自动汇总薄弱模块 |
@@ -100,7 +112,7 @@ node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计
 
 <p align="center">
   <img src="screenshots/03-study.png" width="49%" alt="自学课堂：章节目录、考前冲刺计划与概念拆解"/>
-  <img src="screenshots/04-kb.png" width="49%" alt="知识库：94 节结构化内容"/>
+  <img src="screenshots/04-kb.png" width="49%" alt="知识库：112 节结构化内容"/>
 </p>
 
 <p align="center">

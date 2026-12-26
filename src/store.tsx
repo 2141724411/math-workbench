@@ -8,6 +8,8 @@ import type { AppState, AppSettings, Bundles, StatsResult } from './types';
 import { PURE_VIEWS, downloadJson } from './lib/utils';
 import { readMigrationReport } from './core/persistence';
 import { OIDC_API_BASE } from './lib/oidc';
+import { parseViewHash, buildViewHash } from './core/vanilla/hash-route.mjs';
+import { probeCloud, backupToCloud as apiCloudBackup, restoreFromCloud as apiCloudRestore } from './lib/cloudSync';
 
 export type ViewId =
   | 'study' | 'outline' | 'kb' | 'formula' | 'bank' | 'exam' | 'mock' | 'papers'
@@ -36,6 +38,8 @@ export interface ModalSpec {
   title: string;
   render: (close: () => void) => ComponentChildren;
   wide?: boolean;
+  xl?: boolean;
+  bodyClass?: string;
   onClose?: () => void;
 }
 
@@ -62,6 +66,10 @@ class AppStore {
   swRegistration: ServiceWorkerRegistration | null = null;
   /** E时代通行证 OIDC 登录状态（可选功能；未部署后端时为 unavailable，不影响本地功能） */
   oidcStatus: 'idle' | 'checking' | 'authenticated' | 'anonymous' | 'unavailable' = 'idle';
+  cloudSupported = false;
+  cloudLoggedIn = false;
+  cloudBusy = false;
+  cloudLatestRev: number | null = null;
   oidcUser: { sub: string; name: string | null; email: string | null; picture: string | null } | null = null;
   oidcError = '';
 
@@ -100,8 +108,8 @@ class AppStore {
         persistSnapshot(this.state);
       }
       this.applySettings();
-      const h = location.hash.replace(/^#\/?/, '').split('?')[0];
-      if (h && VIEWS.some(v => v.id === h)) this.view = h as ViewId;
+      const h = parseViewHash(location.hash, VIEWS.map(v => v.id));
+      if (h) this.view = h;
       if (this.state.settings.pure && !PURE_VIEWS.includes(this.view)) this.view = 'kb';
       this.introOpen = !this.state.settings.introSeen;
       window.addEventListener('hashchange', () => this.onHashChange());
@@ -124,8 +132,8 @@ class AppStore {
   }
 
   private onHashChange() {
-    const h = location.hash.replace(/^#\/?/, '').split('?')[0] as ViewId;
-    if (h && VIEWS.some(v => v.id === h) && h !== this.view) {
+    const h = parseViewHash(location.hash, VIEWS.map(v => v.id));
+    if (h && h !== this.view) {
       if (this.state.settings.pure && !PURE_VIEWS.includes(h)) return;
       this.view = h; this.viewParams = {}; this.mobileNavOpen = false;
       this.emit();
@@ -151,7 +159,7 @@ class AppStore {
   private applyRoute(view: ViewId, params: Record<string, any>, pushHash: boolean) {
     this.view = view; this.viewParams = params || {}; this.mobileNavOpen = false;
     if (pushHash) {
-      const target = `#/${view}`;
+      const target = buildViewHash(view);
       if (location.hash !== target) {
         try { history.pushState(null, '', target); } catch { location.hash = target; }
       }
@@ -264,7 +272,48 @@ class AppStore {
     } catch (e: any) {
       this.oidcStatus = 'unavailable'; this.oidcUser = null; this.oidcError = String(e?.message || e);
     }
+    await this.refreshCloud();
     this.emit();
+  }
+
+  async refreshCloud() {
+    try {
+      const c = await probeCloud();
+      this.cloudSupported = c.supported;
+      this.cloudLoggedIn = c.loggedIn;
+      this.cloudLatestRev = c.latestRevision;
+    } catch {
+      this.cloudSupported = false; this.cloudLoggedIn = false;
+    }
+  }
+
+  async cloudBackup() {
+    if (this.cloudBusy) return;
+    this.cloudBusy = true; this.emit();
+    try {
+      const rev = await apiCloudBackup(() => this.core.call('exportBackup'), '4.2.0');
+      this.cloudLatestRev = rev; this.cloudLoggedIn = true;
+      this.toast(`已备份到云端（第 ${rev} 版）`);
+    } catch (e: any) {
+      this.toast('云端备份失败：' + String(e?.message || e), 'err');
+    } finally {
+      this.cloudBusy = false; this.emit();
+    }
+  }
+
+  async cloudRestore() {
+    if (this.cloudBusy) return;
+    this.cloudBusy = true; this.emit();
+    try {
+      const r = await apiCloudRestore();
+      await this.act('importBackup', { data: r.data, mode: 'merge' });
+      this.toast(`已从云端合并恢复（第 ${r.revision} 版备份）`);
+      await this.refreshCloud();
+    } catch (e: any) {
+      this.toast('从云端恢复失败：' + String(e?.message || e), 'err');
+    } finally {
+      this.cloudBusy = false; this.emit();
+    }
   }
 
   startOidcLogin() {
@@ -273,7 +322,7 @@ class AppStore {
 
   async oidcLogout() {
     try { await fetch(`${OIDC_API_BASE}/auth/logout`, { method: 'POST', credentials: 'include' }); } catch {}
-    this.oidcStatus = 'anonymous'; this.oidcUser = null; this.emit();
+    this.oidcStatus = 'anonymous'; this.oidcUser = null; this.cloudLoggedIn = false; this.emit();
     this.toast('已退出 E时代通行证 登录');
   }
 
