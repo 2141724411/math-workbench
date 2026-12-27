@@ -171,7 +171,7 @@ export function AboutView() {
           <ul class="compact-list">
             <li><b>三件套基础层</b>：缩放/路由/存储/备份信封抽成原生 JS 纯函数（<a href="./trio/" target="_blank" rel="noopener noreferrer">打开三件套实验页 →</a>）</li>
             <li><b>框架薄壳化</b>：Preact（React 同生态）只负责视图绑定，核心算法与框架解耦</li>
-            <li><b>Django 后端</b>：Python Django 接管 E时代通行证 OIDC 登录与学习数据云端备份（同源部署自动开启）</li>
+            <li><b>Django / 云函数后端</b>：Python Django 或热铁盒云函数接管 E时代通行证 OIDC 登录与学习数据云端备份（同源部署自动开启）</li>
             <li><b>V4.1 内容保留</b>：《高数不挂科（上）》融合与高清图片查看器完整保留</li>
           </ul>
         </div>
@@ -332,7 +332,7 @@ export function SettingsView() {
                 云端同步已连接{store.cloudLatestRev ? ` · 最新第 ${store.cloudLatestRev} 版` : '（还没有云端备份）'} · 自动保留最近 10 版
               </div>
             ) : store.cloudSupported ? (
-              <div class="muted" style="width:100%;font-size:12.5px;margin-top:4px">云端备份可用：登录 E时代通行证 后，可把学习数据备份到 Django 服务器</div>
+              <div class="muted" style="width:100%;font-size:12.5px;margin-top:4px">云端备份可用：登录 E时代通行证 后，可把学习数据备份到云端服务器</div>
             ) : null}
           </div>
           <p class="muted" style="font-size:12.5px;line-height:1.7;margin-top:10px">

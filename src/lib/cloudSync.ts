@@ -17,7 +17,7 @@ export async function probeCloud(): Promise<CloudStatus> {
     });
     if (r.status !== 200 && r.status !== 401) return { supported: false, loggedIn: false, latestRevision: null };
     const d = await r.json().catch(() => null);
-    if (!d || d.backend !== 'django') return { supported: false, loggedIn: false, latestRevision: null };
+    if (!d || (d.backend !== 'django' && d.backend !== 'retinbox')) return { supported: false, loggedIn: false, latestRevision: null };
     if (r.status === 401 || !d.loggedIn) return { supported: true, loggedIn: false, latestRevision: null };
     return { supported: true, loggedIn: true, latestRevision: typeof d.latestRevision === 'number' ? d.latestRevision : null };
   } catch {

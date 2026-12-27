@@ -30,3 +30,9 @@ server-django/db.sqlite3*
 server-django/venv/
 server-django/staticfiles/
 *.pyc
+
+# 热铁盒与本地密钥
+.env
+.env.*
+!.env.example
+server-rth/.secrets.json
