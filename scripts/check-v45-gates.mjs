@@ -68,6 +68,14 @@ function grepCount(dir, pattern) {
   let n = 0;
   const walk = (d) => {
     if (!fs.existsSync(d)) return;
+    const st = fs.statSync(d);
+    if (st.isFile()) {
+      if (/\.(ts|tsx|js|mjs|css|html|md)$/.test(d)) {
+        const t = fs.readFileSync(d, 'utf8');
+        n += t.split(pattern).length - 1;
+      }
+      return;
+    }
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
