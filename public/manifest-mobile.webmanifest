@@ -1,0 +1,25 @@
+{
+  "id": "./mobile.html",
+  "name": "因为热爱 · 所以数学 — 数学工作台（手机版）",
+  "short_name": "数学工作台",
+  "description": "数学工作台 V5.2 手机端网页专属版：底部四栏、一题一屏滑动刷题、可安装到桌面、离线可用；高数、线代、概率论三科知识与题库。",
+  "start_url": "./mobile.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f8fc",
+  "theme_color": "#0288D1",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "categories": ["education", "books"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "继续刷题", "short_name": "刷题", "url": "./mobile.html#/bank", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "错题本", "short_name": "错题", "url": "./mobile.html#/collection", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "学习分析", "short_name": "分析", "url": "./mobile.html#/analysis", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

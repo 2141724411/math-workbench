@@ -7,6 +7,7 @@ import { ImageViewer } from '../components/ImageViewer';
 import { copyText, DIFF_NAMES, fmtDuration, mediaUrl, openExternal } from '../lib/utils';
 import { recordHint } from '../lib/progressStore';
 import { SubjectTabs } from '../components/SubjectTabs';
+import { isMobileShell, readMobileFocusPref, writeMobileFocusPref } from '../lib/mobile';
 
 const PAGE_SIZE = 24;
 function fromLabel(from: unknown): string {
@@ -40,6 +41,12 @@ export function BankView() {
   // V5.1：从知识页「练这一节」传来的规范知识点 id（只在本次进入有效）
   const kpIds: string[] = Array.isArray(vp.kpIds) ? vp.kpIds : [];
   const listRef = useRef<HTMLDivElement>(null);
+  // V5.2 手机端网页专属：一题一屏（默认开，可切列表）、筛选折叠、左右滑动切题
+  const mobileShell = isMobileShell();
+  const [focusMode, setFocusMode] = useState<boolean>(() => mobileShell && readMobileFocusPref());
+  const [focusIdx, setFocusIdx] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const stageTouch = useRef<{ x: number; y: number; t: number } | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => { setQuery(queryInput); setPage(0); }, 180);
@@ -51,7 +58,10 @@ export function BankView() {
     try { sessionStorage.setItem('mw_bank_state', JSON.stringify({ subject, topic, diff, type, course, query, status, page, randomId })); } catch {}
   }, [subject, topic, diff, type, course, query, status, page, randomId]);
 
-  const filterKey = JSON.stringify({ subject, topic, diff, type, course, query, status, wrongOnly, favOnly, randomId, page, kpIds });
+  const filterKey = JSON.stringify({ subject, topic, diff, type, course, query, status, wrongOnly, favOnly, randomId, page, kpIds, focusMode });
+
+  // V5.2：筛选条件或模式变化时回到第一题
+  useEffect(() => { setFocusIdx(0); }, [filterKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,8 +69,8 @@ export function BankView() {
       const params: any = {
         subject, topic, diff, type, course, query, status,
         wrongOnly, favOnly,
-        offset: randomId ? 0 : page * PAGE_SIZE,
-        limit: randomId ? 1 : PAGE_SIZE
+        offset: randomId ? 0 : (focusMode ? 0 : page * PAGE_SIZE),
+        limit: randomId ? 1 : (focusMode ? 2000 : PAGE_SIZE)
       };
       if (kpIds.length) params.kpIds = kpIds;
       if (randomId) params.ids = [randomId];
@@ -80,6 +90,8 @@ export function BankView() {
 
   const qMap = useMemo(() => new Map(store.bundles.qb.questions.map(q => [q.id, q])), []);
   const items = result.ids.map(id => qMap.get(id)).filter(Boolean) as QuestionItem[];
+  const safeFocusIdx = Math.min(focusIdx, Math.max(0, items.length - 1));
+  const shownItems = focusMode ? items.slice(safeFocusIdx, safeFocusIdx + 1) : items;
   const st = store.stats;
   const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
   const visibleModEntries = Object.entries(store.bundles.core.modName).filter(([key]) => subject === 'all' || store.bundles.qb.questions.some(q => q.topic === key && (q.subject || 'calculus') === subject));
@@ -91,12 +103,37 @@ export function BankView() {
     setRandomId(pick); setPage(0);
   }
 
+  // V5.2：手机单题模式切换 / 切题 / 滑动
+  const toggleFocusMode = () => {
+    setFocusMode(prev => { const nv = !prev; writeMobileFocusPref(nv); return nv; });
+    setFocusIdx(0); setPage(0);
+  };
+  const goFocus = (delta: number) => {
+    setFocusIdx(Math.max(0, Math.min(items.length - 1, safeFocusIdx + delta)));
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+  const onStageTouchStart = (e: any) => {
+    if (e.touches && e.touches.length === 1) {
+      const t = e.touches[0];
+      stageTouch.current = { x: t.clientX, y: t.clientY, t: Date.now() };
+    }
+  };
+  const onStageTouchEnd = (e: any) => {
+    const st0 = stageTouch.current; stageTouch.current = null;
+    if (!st0 || !focusMode || !e.changedTouches || !e.changedTouches.length) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - st0.x; const dy = t.clientY - st0.y;
+    if (Math.abs(dx) >= 64 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) goFocus(1); else goFocus(-1);
+    }
+  };
+
   // V5.1：从某个知识节来的「正在练这一节」
   const fromKp = vp.fromKp as { ch?: number; sec?: number; title?: string; count?: number } | undefined;
   const resetFilter = () => { setSubject('all'); setTopic('all'); setDiff(0); setType('all'); setCourse('all'); setStatus('all'); setWrongOnly(false); setFavOnly(false); setQueryInput(''); setQuery(''); setPage(0); setRandomId(null); };
 
   return (
-    <div data-view-id="bank" class="view-section">
+    <div data-view-id="bank" class={`view-section v5-mobile-bank ${focusMode ? 'is-focus' : ''} ${mobileShell ? 'is-mobile-shell' : ''}`}>
       <div class="page-head">
         <div><h1>题库练习</h1><div class="sub">{store.bundles.qb.questions.length} 道题 · 高数 / 线代 / 概率论 · 原卷同源题共享作答、错题与收藏</div></div>
         <div class="page-head-actions">
@@ -122,6 +159,19 @@ export function BankView() {
         </div>
       </div>
 
+      {mobileShell && (
+        <div class="m-bank-top" data-testid="m-bank-top">
+          <div class="m-bank-pos" data-testid="m-focus-pos">
+            {focusMode ? <>第 <b>{items.length ? safeFocusIdx + 1 : 0}</b> / {items.length || result.total} 题</> : <>共 {result.total} 题</>}
+          </div>
+          <button type="button" class="btn sm" data-testid="m-focus-toggle" onClick={toggleFocusMode}>{focusMode ? '列表模式' : '单题模式'}</button>
+          <button type="button" class={`btn sm ${filtersOpen ? 'primary' : ''}`} data-testid="m-filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(v => !v)}>{filtersOpen ? '收起筛选' : '筛选 / 搜索'}</button>
+          {focusMode && items.length > 0 && (
+            <div class="m-bank-progress" aria-hidden="true"><i style={{ width: `${Math.min(100, ((safeFocusIdx + 1) / Math.max(1, items.length)) * 100)}%` }} /></div>
+          )}
+        </div>
+      )}
+
       {fromKp && (
         <div class="v5-from-kp-banner">
           <b>正在练：{fromKp.title || '本节'}</b>
@@ -130,12 +180,14 @@ export function BankView() {
         </div>
       )}
 
-      <StatRow items={[
-        { n: st.totalQ, l: '题库总数' }, { n: st.done, l: '已做', tone: 'ok' },
-        { n: Math.max(0, st.totalQ - st.done), l: '未做', tone: 'purple' }, { n: `${st.rate}%`, l: '正确率', tone: 'accent' }
-      ]} />
+      <div class="m-bank-stats">
+        <StatRow items={[
+          { n: st.totalQ, l: '题库总数' }, { n: st.done, l: '已做', tone: 'ok' },
+          { n: Math.max(0, st.totalQ - st.done), l: '未做', tone: 'purple' }, { n: `${st.rate}%`, l: '正确率', tone: 'accent' }
+        ]} />
+      </div>
 
-      <div class="toolbar-wrap">
+      <div class={`toolbar-wrap m-bank-toolbar ${filtersOpen ? 'open' : ''}`}>
         <SubjectTabs value={subject} onChange={v => { setSubject(v); setTopic('all'); setPage(0); setRandomId(null); }} />
         <input class="input search-input" placeholder="搜索题干、编号或知识点…" value={queryInput} onInput={e => { setQueryInput((e.target as HTMLInputElement).value); setRandomId(null); }} />
         <div class="seg wrap-seg v5-status-tabs" role="tablist" aria-label="做题状态">
@@ -161,12 +213,20 @@ export function BankView() {
 
       <div class="list-count">显示 {result.total} 道匹配题目{randomId ? '（随机抽题模式）' : ` · 第 ${page + 1}/${totalPages} 页`} · 已做 {st.done} / 未做 {Math.max(0, st.totalQ - st.done)}</div>
 
-      <div class="question-list" ref={listRef}>
-        {items.map(q => <QuestionCard key={q.id} q={q} mode="bank" />)}
-        {!items.length && <div class="card empty-box">没有匹配的题目，试试放宽筛选条件</div>}
+      <div class={`question-list m-focus-stage ${focusMode ? 'is-focus' : ''}`} ref={listRef} onTouchStart={onStageTouchStart} onTouchEnd={onStageTouchEnd}>
+        {shownItems.map(q => <QuestionCard key={q.id} q={q} mode="bank" />)}
+        {!shownItems.length && <div class="card empty-box">没有匹配的题目，试试放宽筛选条件</div>}
       </div>
 
-      {!randomId && result.total > PAGE_SIZE && (
+      {mobileShell && focusMode && items.length > 0 && (
+        <div class="m-focus-bar" data-testid="m-focus-bar">
+          <button type="button" class="m-focus-btn" data-testid="m-focus-prev" disabled={safeFocusIdx <= 0} onClick={() => goFocus(-1)}>‹ 上一题</button>
+          <span class="m-focus-count">{safeFocusIdx + 1}<small> / {items.length}</small></span>
+          <button type="button" class="m-focus-btn" data-testid="m-focus-next" disabled={safeFocusIdx >= items.length - 1} onClick={() => goFocus(1)}>下一题 ›</button>
+        </div>
+      )}
+
+      {!randomId && !focusMode && result.total > PAGE_SIZE && (
         <div class="pagination">
           <button class="btn sm" disabled={page <= 0} onClick={() => { setPage(p => p - 1); window.scrollTo(0, 0); }}>← 上一页</button>
           <span>第 {page + 1} / {totalPages} 页</span>

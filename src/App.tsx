@@ -3,6 +3,8 @@ import { store, useStore, VIEWS, type ViewId } from './store';
 import { V5HubTabs, V5HubNav, V5BottomNav, LearningPath } from './components/V5Nav';
 import { BrandLogo, Icon, ModalHost, ToastHost, Rich } from './components/ui';
 import { LAZY_VIEWS } from './components/LazyView';
+import { MobileShellExtras, MobileDesktopHint } from './components/MobileShell';
+import { isMobileOnlyEntry } from './lib/mobile';
 import { StudyView, OutlineView, KbView, FormulaView } from './views/StudyViews';
 import { BankView, ExamView, MockView, PapersView } from './views/PracticeViews';
 import { FlashView, CollectionView, MapsView, TreeView } from './views/MemoryViews';
@@ -86,7 +88,7 @@ function IntroOverlay() {
           <div>
             <div class="intro-kicker">BECAUSE OF PASSION · MATHEMATICS</div>
             <h1>因为热爱 · 所以数学</h1>
-            <p class="muted">数学工作台 V5.1 · 高数 / 线代 / 概率论 · 三件套基础层 + 云端同步</p>
+            <p class="muted">数学工作台 V5.2 · 高数 / 线代 / 概率论 · 手机端网页专属 + 云端同步</p>
           </div>
         </div>
         <p class="intro-motto">「数学的本质在于它的自由。」 希望这个安静、全离线、没有广告的小工具，能陪你把一道道坎迈过去。</p>
@@ -153,6 +155,7 @@ export function App() {
   let groupCounter = -1;
   return (
     <div class={`app-shell ${st.sidebarCollapsed ? 'sidebar-collapsed' : ''} ${pure ? 'pure-mode' : ''}`}>
+      {isMobileOnlyEntry() && <MobileDesktopHint />}
       {st.flyOn && !pure && (
         <div class="fly-quotes" aria-hidden="true">
           {s.bundles.core.quotes.slice(0, 8).map((q, i) => <span key={i} style={{ left: `${8 + (i * 11) % 82}%`, animationDelay: `${i * -5}s`, animationDuration: `${38 + i * 4}s` }}>{q.q.slice(0, 22)}</span>)}
@@ -213,6 +216,7 @@ export function App() {
         )}
 
         <main class="main-content" id="main-content">
+          <MobileShellExtras />
           <V5HubTabs />
           {__SINGLE_FILE__ && ViewComp ? (() => { const C = ViewComp; return <C />; })() : (ViewComp ? <ViewComp viewKey={routeKey} /> : null)}
         </main>

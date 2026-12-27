@@ -57,16 +57,19 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // 登录态与云同步接口永不走 SW 缓存：直接放行由浏览器原生网络处理，避免旧登录状态/旧备份缓存污染
   if (url.pathname.indexOf('/auth/') !== -1 || url.pathname.indexOf('/api/') !== -1) return;
-  // 页面导航走「网络优先」：在线时永远拿到最新 HTML，避免被旧 HTML 缓存卡住；断网时回退预缓存 index.html。
+  // 页面导航走「网络优先」：在线时永远拿到最新 HTML，避免被旧 HTML 缓存卡住；
+  // 断网时按入口分别回退预缓存：mobile.html（V5.2 手机端网页专属）→ ./mobile.html，其余 → ./index.html。
   if (req.mode === 'navigate') {
+    const isMobileEntry = url.pathname.endsWith('/mobile.html');
+    const cacheKey = isMobileEntry ? './mobile.html' : './index.html';
     event.respondWith(
       fetch(req).then(resp => {
         if (resp && resp.ok) {
           const clone = resp.clone();
-          caches.open(CACHE).then(c => { c.put('./index.html', clone); });
+          caches.open(CACHE).then(c => { c.put(cacheKey, clone); });
         }
         return resp;
-      }).catch(() => caches.match('./index.html').then(h => h || caches.match(req)))
+      }).catch(() => caches.match(cacheKey).then(h => h || caches.match(req)))
     );
     return;
   }

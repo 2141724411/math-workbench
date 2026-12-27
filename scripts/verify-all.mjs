@@ -177,6 +177,18 @@ assertCheck('仓库敏感文件检查：无 keystore / 密码文件被 git 追�
 // 5. Web / 单文件构建与浏览器冒烟、深层 E2E
 run('C++20 WASM 内核重编（与 C++ 源码同步）', 'bash', ['scripts/build-wasm.sh']);
 run('Web + PWA 分包构建', 'pnpm', ['run', 'build:web']);
+assertCheck('V5.2 手机端网页专属构建产物齐全（mobile.html / 手机 manifest / SW 预缓存）', () => {
+  for (const f of ['dist/index.html', 'dist/mobile.html', 'dist/manifest-mobile.webmanifest', 'dist/sw.js']) {
+    if (!fs.existsSync(path.join(ROOT, f))) throw new Error('缺少构建产物: ' + f);
+  }
+  const sw = fs.readFileSync(path.join(ROOT, 'dist/sw.js'), 'utf8');
+  if (!sw.includes("'./mobile.html'")) throw new Error('SW 预缓存缺少 mobile.html');
+  if (!sw.includes('isMobileEntry')) throw new Error('SW 导航回退未区分 mobile.html');
+  const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/manifest-mobile.webmanifest'), 'utf8'));
+  if (mf.start_url !== './mobile.html' || mf.display !== 'standalone' || mf.orientation !== 'portrait') throw new Error('手机 manifest 配置异常: ' + JSON.stringify(mf).slice(0, 160));
+  if (!Array.isArray(mf.shortcuts) || mf.shortcuts.length !== 3) throw new Error('手机 manifest 快捷方式应为 3 个');
+  return { mobileHtml: true, swPrecacheMobile: true, shortcuts: mf.shortcuts.length };
+});
 run('离线单文件 HTML 构建', 'pnpm', ['run', 'build:single']);
 run('Web Worker WASM + 单文件 file:// 冒烟测试', 'node', ['tests/ui-smoke.mjs']);
 run('Web 深层 E2E（迁移/错题/模考/移动端/PWA 离线）', 'node', ['tests/deep-e2e.mjs']);
@@ -188,15 +200,17 @@ if (!SKIP_ANDROID) {
   run('APK 签名/16KB 页对齐/权限/版本静态验收', 'node', ['scripts/verify-apk.mjs']);
 }
 
-const pass = results.every(r => r.ok);
-const report = { timestamp: new Date().toISOString(), skipAndroid: SKIP_ANDROID, pass, results };
-fs.writeFileSync(path.join(ART, 'verify-all-report.json'), JSON.stringify(report, null, 2));
-fs.writeFileSync(path.join(ART, 'verify-all.log'), currentLog);
-
 
 // ---------- V5.1 功能衔接专项 ----------
 assertCheck('V5.1 功能衔接专项 E2E（已做/未做状态 · 题目→知识直达 · 返回上下文）', () => {
   const r = spawnSync('node', ['tests/v51-e2e.mjs'], { cwd: ROOT, encoding: 'utf8', timeout: 180000 });
+  if (r.status !== 0) throw new Error(r.stdout + r.stderr);
+  return { passed: true };
+});
+
+// ---------- V5.2 手机端网页专属专项 ----------
+assertCheck('V5.2 手机端网页专属 E2E（专属壳 · 一题一屏滑动 · 安装卡片 · 右滑返回 · 机框预览 · 断网可用）', () => {
+  const r = spawnSync('node', ['tests/v52-mobile-e2e.mjs'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(r.stdout + r.stderr);
   return { passed: true };
 });
@@ -207,6 +221,12 @@ assertCheck('V5 契约单测（事件校验/聚合/路由映射/薄弱分）', (
   if (r.status !== 0) throw new Error(r.stdout + r.stderr);
   return { passed: true };
 });
+
+// 放在所有专项检查之后统一结算，保证报告与总数包含 V5.x 专项
+const pass = results.every(r => r.ok);
+const report = { timestamp: new Date().toISOString(), skipAndroid: SKIP_ANDROID, pass, results };
+fs.writeFileSync(path.join(ART, 'verify-all-report.json'), JSON.stringify(report, null, 2));
+fs.writeFileSync(path.join(ART, 'verify-all.log'), currentLog);
 
 console.log(`\n========== V4.0 总验收：${pass ? '全部通过' : '存在失败项'}（${results.filter(r => r.ok).length}/${results.length}） ==========`);
 process.exit(pass ? 0 : 1);

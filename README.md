@@ -6,6 +6,15 @@
 
 作者：**李汶泽（文森特）** ｜ 在线网页版本：**V4.2.0（微分重构版，`versionCode=40002`）** ｜ APK 正式版：**v4.0.0** ｜ 历史回退：**v3.0.0**
 
+## V5.2 手机端网页专属（最新）
+
+- **手机打开主站**：自动进入手机专属壳（底部 4 栏、无侧栏/汉堡、吸顶二级页签、左边缘右滑返回）。
+- **独立入口**：`mobile.html`（可安装到手机桌面、竖屏全屏、离线可用；桌面打开为 430px 机框预览）。`index.html?desktop=1` 可在手机上强制桌面版。
+- **一题一屏刷题**：手机壳下题库默认只显示当前 1 题，底部「上一题 / 下一题」+ 左右滑动切题，筛选区折叠；可切回 24 题分页列表。
+- **每个版本都保存**：`/workspace/版本归档/vX.Y.Z/`（离线单文件 + 提示词 + 校验和）与 git 标签 `vX.Y.Z`，规则见 [`docs/RELEASES.md`](docs/RELEASES.md)，手机版说明见 [`docs/MOBILE_WEB.md`](docs/MOBILE_WEB.md)。
+
+---
+
 > **V4.2 在线更新**：网页版已融合教研室授权的《高数不挂科（上）》内容（知识手册 94 → 112 节、自学课堂新增 17 节与开悟笔记/AI 补解）并升级高清图片查看器（修复导图细条），同时按「三件套 → React 同生态框架薄壳 → Django 后端」完成微分重构。APK 安装包仍为 v4.0.0，可在下方 Release 下载。
 
 > **正式发布说明**：V4.0 已完成真机覆盖安装与使用验收并转为正式版。`main` 分支保存完整 V4 源码；GitHub Pages 在线网页从独立 [`gh-pages`](https://github.com/2141724411/math-workbench/tree/gh-pages) 分支加载构建后的静态产物（避免直接托管 Vite 源码入口导致白屏），正式安装包与离线单文件发布在 [Release `v4.0.0`](https://github.com/2141724411/math-workbench/releases/tag/v4.0.0)（GitHub Latest）。旧版 v3.0 完整静态站点保留在 `backup/pages-v3.0` 分支、旧版 APK/HTML 保留在 Release `v3.0.0` 与 `downloads/` 中，可随时一键回退。

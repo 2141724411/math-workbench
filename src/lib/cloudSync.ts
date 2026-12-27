@@ -33,7 +33,7 @@ async function csrfTokenFromMe(): Promise<string> {
   return String(d.csrfToken);
 }
 
-export async function backupToCloud(getBackup: () => Promise<Record<string, unknown>>, appVersion = '5.1.0'): Promise<number> {
+export async function backupToCloud(getBackup: () => Promise<Record<string, unknown>>, appVersion = '5.2.0'): Promise<number> {
   const token = await csrfTokenFromMe();
   const raw = await getBackup();
   const body = buildEnvelope(raw, appVersion);

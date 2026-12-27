@@ -457,21 +457,27 @@ try {
     check('手机端概率公式可切换且无页面横向溢出', (await page.locator('.formula-sheet-card').count()) > 0 && await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 2));
     await page.screenshot({ path: path.join(SHOTS, 'mobile-light-probability-formula-v43.png') });
     report.details.mobileAudit = viewAudit;
-    await page.evaluate(() => document.querySelector('.app-shell')?.classList.add('sidebar-collapsed'));
-    await page.locator('.menu-btn').first().click({ force: true });
-    await page.waitForTimeout(350);
-    const drawerLabels = await page.evaluate(() => {
-      const items = [...document.querySelectorAll('.sidebar.open .v5-hub-link')];
+    // V5.2：手机访问主站自动进入手机端网页专属壳（不再有抽屉/侧栏）
+    const shellAudit = await page.evaluate(() => {
+      const bn = [...document.querySelectorAll('.bottom-nav [data-hub]')];
+      const rects = bn.map(el => el.getBoundingClientRect());
+      const sb = document.querySelector('.sidebar');
+      const menu = document.querySelector('.menu-btn');
+      const mf = document.getElementById('app-manifest');
       return {
-        open: !!document.querySelector('.sidebar.open'),
-        count: items.length,
-        visible: items.every(el => { const r = el.getBoundingClientRect(); return r.width > 30 && r.height >= 44; })
+        cls: document.documentElement.classList.contains('mw-mobile'),
+        bnCount: bn.length,
+        bnVisible: rects.every(r => r.width > 40 && r.height >= 44 && r.bottom <= window.innerHeight + 1),
+        sidebarHidden: !sb || getComputedStyle(sb).display === 'none',
+        menuHidden: !menu || getComputedStyle(menu).display === 'none',
+        manifest: mf ? mf.getAttribute('href') : '',
+        overflowX: document.documentElement.scrollWidth - window.innerWidth
       };
     });
-    check('手机抽屉显示 4 个一级入口且触控高度 ≥ 44px', drawerLabels.open && drawerLabels.count === 4 && drawerLabels.visible, drawerLabels);
+    check('手机端进入专属壳：无侧栏/汉堡，底部 4 Tab 可见且触控 ≥ 44px', shellAudit.cls && shellAudit.sidebarHidden && shellAudit.menuHidden && shellAudit.bnCount === 4 && shellAudit.bnVisible && shellAudit.overflowX <= 2 && /manifest-mobile/.test(shellAudit.manifest), shellAudit);
     const bnLabels = await page.locator('.bottom-nav [data-hub] span').allInnerTexts();
     check('手机底部 Tab 为 4 个一级入口（学习/练习/分析/我的）', bnLabels.length === 4 && bnLabels.map(t => t.trim()).join('') === '学习练习分析我的', bnLabels);
-    await page.screenshot({ path: path.join(SHOTS, 'mobile-drawer-4char-labels.png') });
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-v52-shell.png') });
     await ctx.close();
   }
 

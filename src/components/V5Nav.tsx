@@ -91,6 +91,7 @@ export function V5BottomNav() {
           key={h}
           type="button"
           class={currentHub === h ? 'active' : ''}
+          aria-current={currentHub === h ? 'page' : undefined}
           data-hub={h}
           onClick={() => s.navigate(targets[h])}
         >
