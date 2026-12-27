@@ -386,6 +386,11 @@ async function main() {
   else if (cmd === 'all') {
     await uploadFiles();
     await setupRules();
+    if (process.env.OIDC_CLIENT_SECRET) {
+      await setSecret();
+    } else {
+      console.log('[rth] 未提供 OIDC_CLIENT_SECRET 环境变量，跳过 Secret 写入（稍后可用 set-secret 子命令单独写入）。');
+    }
     await verifySite();
   } else {
     throw new Error(`未知子命令：${cmd}（可选 upload / rules / set-secret / verify / all）`);
