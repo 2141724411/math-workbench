@@ -374,8 +374,12 @@ export function KbView() {
 
         <div class="study-content">
           <div class="sec-head-row"><h2>{sec.t}</h2><div style="display:flex;gap:8px;flex-wrap:wrap">
+            {store.viewParams.fromQ && <button class="btn sm primary" data-testid="kb-back-to-question" onClick={() => store.goBack()}>← 回到这道题</button>}
+            {store.viewParams.fromCard && <button class="btn sm primary" data-testid="kb-back-to-flash" onClick={() => store.goBack()}>← 回到闪卡</button>}
+            {store.viewParams.fromNode && <button class="btn sm primary" data-testid="kb-back-to-map" onClick={() => store.goBack()}>← 回到导图</button>}
             {sec.book?.page ? <button class="btn sm" title="打开《高数不挂科（上）》原书对应页" onClick={() => openBukeBookAt(sec.book!.page)}>原书 P{sec.book.page}</button> : null}
             {topicKey && <button class="btn sm" onClick={() => store.navigate('bank', { topic: topicKey })}>练本章习题 →</button>}
+            <button class="btn sm" data-testid="kb-practice-this" onClick={() => store.navigate('bank', { kpIds: sec.kpIds || [], fromKp: { ch: globalChIdx, sec: activeIdx, title: sec.t, count: undefined }, subject: ch.subject || 'calculus' })}>练这一节 →</button>
           </div></div>
           <div class="card kb-body-card">
             <div class="card-label">本章导读</div>

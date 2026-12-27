@@ -157,7 +157,7 @@ function AccuracyLine({ data }: { data: { day: string; attempts: number; correct
 
 function MasteryHeat({ stats, onGo }: { stats: KpStat[]; onGo: (kpId: string) => void }) {
   const list = stats.filter(s => s.attempts > 0 || s.activeWrong > 0).slice(0, 24);
-  if (!list.length) return <div class="chart-empty">还没有练习数据，先去做 5 道题吧。<button class="btn sm primary" onClick={() => store.navigate('bank')}>去练 5 题</button></div>;
+  if (!list.length) return <div class="chart-empty">还没有练习数据，先去做 5 道题吧。<button class="btn sm primary" onClick={() => store.navigate('bank', { from: 'analysis' })}>去练 5 题</button></div>;
   return (
     <div class="heat-list" role="list" aria-label="知识点掌握度">
       {list.map(s => {
@@ -184,7 +184,7 @@ export function AnalysisView() {
   const [tab, setTab] = useState('overview');
   const goKp = (kpId: string) => {
     const kp = (store.bundles as any).kp?.items?.find((k: any) => k.id === kpId);
-    store.navigate('bank', { query: kp?.name || '' });
+    store.navigate('bank', { query: kp?.name || '', from: 'analysis', fromKpName: kp?.name || '' });
   };
   return (
     <div data-view-id="analysis" class="view-section">
@@ -196,7 +196,7 @@ export function AnalysisView() {
         { n: store.state.wrong.length, l: '待订正错题', tone: 'warn' }
       ]} />
       {attempts.length === 0 && (
-        <div class="card empty-box">还没有练习记录。完成任意一道题后，这里的趋势图、掌握度和推荐就会根据你的真实数据生成。<button class="btn sm primary" onClick={() => store.navigate('bank')}>去练 5 题</button></div>
+        <div class="card empty-box">还没有练习记录。完成任意一道题后，这里的趋势图、掌握度和推荐就会根据你的真实数据生成。<button class="btn sm primary" onClick={() => store.navigate('bank', { from: 'analysis' })}>去练 5 题</button></div>
       )}
       {attempts.length > 0 && (
         <>
@@ -246,7 +246,7 @@ export function WeakView() {
             <div class="muted" style="font-size:12.5px">{s.reasons.join('；')}</div>
             <div class="muted" style="font-size:12px">需求分 {s.need.toFixed(2)} · 提示依赖 {s.hintTrend.toFixed(1)} 级</div>
           </div>
-          <button class="btn sm primary" onClick={() => store.navigate('bank', { query: s.kpName })}>去练 →</button>
+          <button class="btn sm primary" onClick={() => store.navigate('bank', { query: s.kpName, from: 'weak' })}>去练 →</button>
         </div>
       ))}
       {untested.length > 0 && <div class="list-count" style="margin-top:14px">还有 {untested.length} 个知识点没练过（未参与排序）</div>}
@@ -280,7 +280,7 @@ export function RecommendView() {
           <div class="rec-reason"><span class="tag accent-tag">{r.reasonCode}</span> {r.reasonText}</div>
           <div style="margin-top:8px"><b>#{r.question.id}</b> · {r.kpName} · 难度 {r.question.diff}</div>
           <p class="muted" style="font-size:13px;margin:6px 0">{plainText(r.question.qAst).slice(0, 60)}</p>
-          <button class="btn sm primary" onClick={() => store.navigate('bank', { qid: r.question.id })}>去做这道题 →</button>
+          <button class="btn sm primary" onClick={() => store.navigate('bank', { qid: r.question.id, from: 'recommend' })}>去做这道题 →</button>
         </div>
       ))}
     </div>
@@ -324,7 +324,7 @@ export function FavoritesView() {
       <div class="page-head"><div><h1>我的收藏</h1><div class="sub">收藏的题目 · 共 {favorites.length} 道</div></div></div>
       {favorites.length === 0 && <div class="card empty-box">还没有收藏。在题目右上角点 ☆ 即可收藏。</div>}
       {favorites.map(id => (
-        <div key={id} class="card fav-row"><b>#{id}</b><button class="btn sm" onClick={() => store.navigate('bank', { qid: id })}>打开 →</button></div>
+        <div key={id} class="card fav-row"><b>#{id}</b><button class="btn sm" onClick={() => store.navigate('bank', { qid: id, from: 'favorites' })}>打开 →</button></div>
       ))}
     </div>
   );

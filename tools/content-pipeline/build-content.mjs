@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { expandedStudy, expandedKb, expandedOutline, expandedFormulaGroups, expandedModName, expandedChapterMeta, expandedQuestions, expandedExamMeta, expandedResources, bukePages } from './expanded-content.mjs';
 import { symbolGuide, videoItems, derivations } from './v5-content.mjs';
 import { buildHints } from './v5-hints.mjs';
-import { buildKpIndex, attachKpIds } from './v5-kp.mjs';
+import { buildKpIndex, attachKpIds, matchKbSectionKpIds } from './v5-kp.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -714,6 +714,30 @@ attachKpIds(questions, kpIndex);
   if (withKp.length !== questions.length) throw new Error(`kpIds 覆盖不全: ${withKp.length}/${questions.length}`);
   const known = new Set(kpIndex.items.map(k => k.id));
   for (const q of questions) for (const id of q.kpIds) if (!known.has(id)) throw new Error(`题目 ${q.id} 的 kpId 不存在: ${id}`);
+  // V5.1：questionsMeta 补 kpIds（C++ filterQuestions 读取 setContent 的这份数据）
+  for (const m of questionsMeta) {
+    const q = questions.find(x => String(x.id) === String(m.id));
+    m.kpIds = q?.kpIds || [];
+  }
+  const metaWith = questionsMeta.filter(m => m.kpIds.length).length;
+  if (metaWith !== questions.length) throw new Error(`questionsMeta kpIds 覆盖不全: ${metaWith}/${questions.length}`);
+}
+
+// V5.1 知识库节补 kpIds（题目→关联知识可直接落到对应节）
+{
+  let matched = 0;
+  for (const ch of coreBundle.kb) {
+    for (const sec of ch.secs) {
+      const ids = matchKbSectionKpIds(sec.t, ch.ch, kpIndex.items.map(k => k.id));
+      sec.kpIds = ids;
+      if (ids.length) matched++;
+    }
+  }
+  if (matched < 30) throw new Error(`知识库节 kpIds 匹配过少: ${matched}`);
+  // 校验：引用的 kpId 必须在规范知识点表中
+  const known = new Set(kpIndex.items.map(k => k.id));
+  for (const ch of coreBundle.kb) for (const sec of ch.secs) for (const id of sec.kpIds) if (!known.has(id)) throw new Error(`知识库节 ${sec.t} 的 kpId 不存在: ${id}`);
+  console.log('[v5.1] kb sections kpIds matched:', matched);
 }
 
 const sizes = {};

@@ -9,45 +9,74 @@ import { recordHint } from '../lib/progressStore';
 import { SubjectTabs } from '../components/SubjectTabs';
 
 const PAGE_SIZE = 24;
+function fromLabel(from: unknown): string {
+  const m: Record<string, string> = { exam: '真题原卷', analysis: '学习分析', weak: '薄弱点', recommend: '推荐练习', favorites: '收藏', collection: '错题本', knowledge: '知识', mock: '模考', map: '导图' };
+  return m[String(from)] || '上一页';
+}
+
 
 export function BankView() {
   useStore();
-  const initialTopic = store.viewParams.topic || 'all';
+  // V5.1：位置记忆（筛选/页码/当前题/滚动）——从知识、真题、分析页返回时恢复到原处
+  const mem = (() => {
+    try { return JSON.parse(sessionStorage.getItem('mw_bank_state') || '{}'); } catch { return {}; }
+  })();
+  const vp = store.viewParams || {};
+  const initialTopic = vp.topic || mem.topic || 'all';
   const [topic, setTopic] = useState<string>(initialTopic);
-  const [subject, setSubject] = useState<string>(store.viewParams.subject || 'all');
-  const [diff, setDiff] = useState<number>(0);
-  const [type, setType] = useState<string>('all');
-  const [course, setCourse] = useState<string>('all');
-  const [queryInput, setQueryInput] = useState<string>(store.viewParams.query || '');
-  const [query, setQuery] = useState<string>(store.viewParams.query || '');
-  const [wrongOnly, setWrongOnly] = useState(!!store.viewParams.wrongOnly);
-  const [favOnly, setFavOnly] = useState(!!store.viewParams.favOnly);
-  const [randomId, setRandomId] = useState<string | null>(store.viewParams.qid || null);
-  const [page, setPage] = useState(0);
+  const [subject, setSubject] = useState<string>(vp.subject || mem.subject || 'all');
+  const [diff, setDiff] = useState<number>(Number(vp.diff) || Number(mem.diff) || 0);
+  const [type, setType] = useState<string>(vp.type || mem.type || 'all');
+  const [course, setCourse] = useState<string>(vp.course || mem.course || 'all');
+  const [queryInput, setQueryInput] = useState<string>(vp.query ?? mem.query ?? '');
+  const [query, setQuery] = useState<string>(vp.query ?? mem.query ?? '');
+  // V5.1 状态页签：all / untried（未做）/ done（已做）/ wrong（做错；与错题本同一口径）
+  const [status, setStatus] = useState<string>(vp.status || mem.status || 'all');
+  const [wrongOnly, setWrongOnly] = useState<boolean>(!!vp.wrongOnly);
+  const [favOnly, setFavOnly] = useState<boolean>(!!vp.favOnly);
+  const [randomId, setRandomId] = useState<string | null>(vp.qid || null);
+  const [page, setPage] = useState<number>(Number(vp.page) || Number(mem.page) || 0);
   const [result, setResult] = useState<{ total: number; ids: string[] }>({ total: 0, ids: [] });
+  // V5.1：从知识页「练这一节」传来的规范知识点 id（只在本次进入有效）
+  const kpIds: string[] = Array.isArray(vp.kpIds) ? vp.kpIds : [];
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const t = setTimeout(() => { setQuery(queryInput); setPage(0); }, 180);
     return () => clearTimeout(t);
   }, [queryInput]);
 
-  const filterKey = JSON.stringify({ subject, topic, diff, type, course, query, wrongOnly, favOnly, randomId, page });
+  // 记录当前位置，供返回时恢复
+  useEffect(() => {
+    try { sessionStorage.setItem('mw_bank_state', JSON.stringify({ subject, topic, diff, type, course, query, status, page, randomId })); } catch {}
+  }, [subject, topic, diff, type, course, query, status, page, randomId]);
+
+  const filterKey = JSON.stringify({ subject, topic, diff, type, course, query, status, wrongOnly, favOnly, randomId, page, kpIds });
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const params: any = {
-        subject, topic, diff, type, course, query,
+        subject, topic, diff, type, course, query, status,
         wrongOnly, favOnly,
         offset: randomId ? 0 : page * PAGE_SIZE,
         limit: randomId ? 1 : PAGE_SIZE
       };
+      if (kpIds.length) params.kpIds = kpIds;
       if (randomId) params.ids = [randomId];
       const r = await store.core.call<{ total: number; ids: string[] }>('filterQuestions', params);
       if (!cancelled) setResult(r);
     })();
     return () => { cancelled = true; };
   }, [filterKey, store.state.revision]);
+
+  // 从别的页面回来：滚动到原来那道题（若还在列表中）
+  useEffect(() => {
+    if (vp.qid && items && items.length) {
+      const el = document.querySelector(`.q-card[data-qid="${String(vp.qid)}"]`);
+      if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('v5-return-highlight'); setTimeout(() => el.classList.remove('v5-return-highlight'), 2000); }
+    }
+  }, [vp.qid, result.ids.length]);
 
   const qMap = useMemo(() => new Map(store.bundles.qb.questions.map(q => [q.id, q])), []);
   const items = result.ids.map(id => qMap.get(id)).filter(Boolean) as QuestionItem[];
@@ -62,25 +91,61 @@ export function BankView() {
     setRandomId(pick); setPage(0);
   }
 
+  // V5.1：从某个知识节来的「正在练这一节」
+  const fromKp = vp.fromKp as { ch?: number; sec?: number; title?: string; count?: number } | undefined;
+  const resetFilter = () => { setSubject('all'); setTopic('all'); setDiff(0); setType('all'); setCourse('all'); setStatus('all'); setWrongOnly(false); setFavOnly(false); setQueryInput(''); setQuery(''); setPage(0); setRandomId(null); };
+
   return (
     <div data-view-id="bank" class="view-section">
       <div class="page-head">
         <div><h1>题库练习</h1><div class="sub">{store.bundles.qb.questions.length} 道题 · 高数 / 线代 / 概率论 · 原卷同源题共享作答、错题与收藏</div></div>
         <div class="page-head-actions">
+          {vp.from && (
+            <button class="btn sm" data-testid="bank-back" onClick={() => {
+              // V5.1：按来源返回原页面与上下文（真题原卷 / 分析页 / 错题本 / 知识 / 推荐）
+              const from = String(vp.from);
+              if (from === 'exam' && typeof vp.examIndex === 'number') store.navigate('exam', { exam: vp.examIndex, subject: vp.subject || 'calculus' });
+              else if (from === 'analysis') store.navigate('analysis');
+              else if (from === 'weak') store.navigate('weak');
+              else if (from === 'recommend') store.navigate('recommend');
+              else if (from === 'favorites') store.navigate('favorites');
+              else if (from === 'collection') store.navigate('collection');
+              else if (from === 'knowledge' && vp.kbCh != null) store.navigate('kb', { ch: vp.kbCh, sec: vp.kbSec ?? 0 });
+              else if (from === 'mock') store.navigate('mock');
+              else if (from === 'map') store.navigate('maps');
+              else store.goBack();
+            }}>← 返回{fromLabel(vp.from)}</button>
+          )}
           <button class="btn primary sm" onClick={pickRandom}>🎲 随机练一题</button>
           {randomId && <button class="btn sm" onClick={() => setRandomId(null)}>返回列表</button>}
           <button class="btn sm" onClick={() => store.confirm('清空刷题进度', '将清空所有题目的作答记录、错题本和连对计数（保留收藏、笔记与考点勾选），确定吗？', async () => { await store.act('clearRecords', { confirm: true, clearWrong: true }); setRandomId(null); store.toast('刷题进度已清空'); }, true)}>清空进度</button>
         </div>
       </div>
 
+      {fromKp && (
+        <div class="v5-from-kp-banner">
+          <b>正在练：{fromKp.title || '本节'}</b>
+          <span class="muted">共 {fromKp.count ?? result.total} 题</span>
+          <button class="btn sm" onClick={() => store.navigate('kb', { ch: fromKp.ch ?? 0, sec: fromKp.sec ?? 0 })}>返回知识</button>
+        </div>
+      )}
+
       <StatRow items={[
-        { n: st.totalQ, l: '题库总数' }, { n: st.done, l: '已练习', tone: 'ok' },
-        { n: st.right, l: '答对', tone: 'purple' }, { n: `${st.rate}%`, l: '正确率', tone: 'accent' }
+        { n: st.totalQ, l: '题库总数' }, { n: st.done, l: '已做', tone: 'ok' },
+        { n: Math.max(0, st.totalQ - st.done), l: '未做', tone: 'purple' }, { n: `${st.rate}%`, l: '正确率', tone: 'accent' }
       ]} />
 
       <div class="toolbar-wrap">
         <SubjectTabs value={subject} onChange={v => { setSubject(v); setTopic('all'); setPage(0); setRandomId(null); }} />
         <input class="input search-input" placeholder="搜索题干、编号或知识点…" value={queryInput} onInput={e => { setQueryInput((e.target as HTMLInputElement).value); setRandomId(null); }} />
+        <div class="seg wrap-seg v5-status-tabs" role="tablist" aria-label="做题状态">
+          {[
+            { k: 'all', label: '全部' },
+            { k: 'untried', label: '未做' },
+            { k: 'done', label: '已做' },
+            { k: 'wrong', label: '错题' }
+          ].map(x => <button key={x.k} role="tab" aria-selected={status === x.k && !wrongOnly} data-status={x.k} class={status === x.k && !wrongOnly ? 'active' : ''} onClick={() => { setStatus(x.k); setPage(0); setRandomId(null); setWrongOnly(false); }}>{x.label}</button>)}
+        </div>
         <div class="seg wrap-seg">
           <button class={topic === 'all' ? 'active' : ''} onClick={() => { setTopic('all'); setPage(0); setRandomId(null); }}>全部模块</button>
           {visibleModEntries.map(([k, v]) => <button key={k} class={topic === k ? 'active' : ''} onClick={() => { setTopic(k); setPage(0); setRandomId(null); }}>{v}</button>)}
@@ -89,14 +154,14 @@ export function BankView() {
         <Seg options={[{ value: 'all', label: '全部题型' }, { value: 'choice', label: '选择题' }, { value: 'fill', label: '填空题' }, { value: 'solve', label: '解答题' }]} value={type} onChange={v => { setType(String(v)); setPage(0); }} />
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button class={`btn sm ${course !== 'all' ? 'primary' : ''}`} onClick={() => { setCourse(course === 'all' ? 's1' : course === 's1' ? 's2' : 'all'); setPage(0); }}>{course === 'all' ? '全部数类' : course === 's1' ? '数一' : '数二'}</button>
-          <button class={`chip ${wrongOnly ? 'on' : ''}`} onClick={() => { setWrongOnly(!wrongOnly); setPage(0); }}>只看错题（{store.state.wrong.length}）</button>
           <button class={`chip ${favOnly ? 'on' : ''}`} onClick={() => { setFavOnly(!favOnly); setPage(0); }}>只看收藏（{store.state.fav.length}）</button>
+          {(status !== 'all' || wrongOnly) && <button class="chip" onClick={resetFilter}>清除筛选</button>}
         </div>
       </div>
 
-      <div class="list-count">显示 {result.total} 道匹配题目{randomId ? '（随机抽题模式）' : ` · 第 ${page + 1}/${totalPages} 页`}</div>
+      <div class="list-count">显示 {result.total} 道匹配题目{randomId ? '（随机抽题模式）' : ` · 第 ${page + 1}/${totalPages} 页`} · 已做 {st.done} / 未做 {Math.max(0, st.totalQ - st.done)}</div>
 
-      <div class="question-list">
+      <div class="question-list" ref={listRef}>
         {items.map(q => <QuestionCard key={q.id} q={q} mode="bank" />)}
         {!items.length && <div class="card empty-box">没有匹配的题目，试试放宽筛选条件</div>}
       </div>
@@ -169,7 +234,7 @@ export function ExamView() {
         if (bankQuestion) {
           return (
             <div key={q.id} class="exam-linked-question">
-              <div class="exam-linked-bar"><span>本卷第 {qi + 1} 题 · 题库同 ID：{q.id}</span><button class="btn sm" onClick={() => store.navigate('bank', { qid: q.id, subject: bankQuestion.subject || 'calculus' })}>题库同题</button></div>
+              <div class="exam-linked-bar"><span>本卷第 {qi + 1} 题 · 题库同 ID：{q.id}</span><button class="btn sm" onClick={() => store.navigate('bank', { qid: q.id, subject: bankQuestion.subject || 'calculus', from: 'exam', examIndex: paper.index, examQ: qi })}>题库同题</button></div>
               <QuestionCard q={bankQuestion} mode="bank" showAnswer={showAll} hideExamLink extraTags={[`本卷第 ${qi + 1} 题`]} />
             </div>
           );
@@ -538,7 +603,7 @@ export function MockView() {
                 </div>
               )}
               {q.id && <div class="q-source-links">
-                <button class="btn sm subtle" onClick={() => store.navigate('bank', { qid: q.id, subject: q.subject || 'calculus' })}>题库同题</button>
+                <button class="btn sm subtle" onClick={() => store.navigate('bank', { qid: q.id, subject: q.subject || 'calculus', from: 'mock' })}>题库同题</button>
                 {q.topic && <button class="btn sm subtle" onClick={() => store.navigate('kb', { topic: q.topic })}>关联知识</button>}
                 {(q.resourceIds || []).length > 0 && <button class="btn sm subtle" onClick={() => store.navigate('resources', { resource: q.resourceIds![0], subject: q.subject || 'calculus' })}>来源资料</button>}
               </div>}

@@ -194,6 +194,13 @@ fs.writeFileSync(path.join(ART, 'verify-all-report.json'), JSON.stringify(report
 fs.writeFileSync(path.join(ART, 'verify-all.log'), currentLog);
 
 
+// ---------- V5.1 功能衔接专项 ----------
+assertCheck('V5.1 功能衔接专项 E2E（已做/未做状态 · 题目→知识直达 · 返回上下文）', () => {
+  const r = spawnSync('node', ['tests/v51-e2e.mjs'], { cwd: ROOT, encoding: 'utf8', timeout: 180000 });
+  if (r.status !== 0) throw new Error(r.stdout + r.stderr);
+  return { passed: true };
+});
+
 // ---------- V5.0 专项 ----------
 assertCheck('V5 契约单测（事件校验/聚合/路由映射/薄弱分）', () => {
   const r = spawnSync('node', ['tests/v5-contract.test.mjs'], { cwd: ROOT, encoding: 'utf8' });

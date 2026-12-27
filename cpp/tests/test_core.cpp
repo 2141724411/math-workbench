@@ -42,6 +42,9 @@ int main() {
     assert(call(h, "filterQuestions", {{"subject", "probability"}})["total"] == 1);
     assert(call(h, "filterQuestions", {{"subject", "calculus"}})["total"] == 2);
     assert(call(h, "filterQuestions", {{"subject", "all"}})["total"] == 3);
+    // V5.1 已做/未做状态过滤（此时尚无作答记录，全部为未做）
+    assert(call(h, "filterQuestions", {{"status", "untried"}})["total"] == 3);
+    assert(call(h, "filterQuestions", {{"status", "done"}})["total"] == 0);
 
     // Bank vs wrong review semantics
     auto r1 = call(h, "recordAnswer", {{"id", "1"}, {"ok", false}, {"nowMs", 1735000000000LL}});
@@ -53,6 +56,12 @@ int main() {
     call(h, "recordAnswer", {{"id", "2"}, {"ok", false}, {"nowMs", 1735000180000LL}});
     auto r4 = call(h, "recordAnswer", {{"id", "2"}, {"ok", true}, {"mode", "bank"}, {"nowMs", 1735000240000LL}});
     assert(r4["inWrong"] == false && r4["wrongCount"] == 0);
+
+    // V5.1 状态过滤：做完 1 题（曾错后对）与 2 题（后对）后，未做只剩 3
+    assert(call(h, "filterQuestions", {{"status", "done"}})["total"] == 2);
+    assert(call(h, "filterQuestions", {{"status", "untried"}})["total"] == 1);
+    assert(call(h, "filterQuestions", {{"status", "correct"}})["total"] == 2);
+    assert(call(h, "filterQuestions", {{"status", "all"}})["total"] == 3);
 
     // Fav / note / reason / mastered / studyDone
     assert(call(h, "toggleFav", {{"id", "3"}})["fav"] == true);

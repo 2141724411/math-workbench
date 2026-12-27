@@ -365,7 +365,7 @@ try {
     await bankCard.locator('button').filter({ hasText: '同步真题' }).click();
     await page.waitForSelector('.q-card[data-qid="la1-q01"]');
     const examCard = page.locator('.q-card[data-qid="la1-q01"]');
-    check('同步真题复用题库题卡并显示同一作答记录', (await examCard.innerText()).includes('最近答对') && (await page.locator('.exam-linked-bar').filter({ hasText: 'la1-q01' }).innerText()).includes('la1-q01'));
+    check('同步真题复用题库题卡并显示同一作答记录', (await examCard.innerText()).includes('已做·对') && (await page.locator('.exam-linked-bar').filter({ hasText: 'la1-q01' }).innerText()).includes('la1-q01'));
     await examCard.locator('button').filter({ hasText: '来源资料' }).click();
     await page.waitForSelector('[data-resource-id="linear-review-pack"].is-highlighted');
     check('真题可反向定位来源资料合集', await page.evaluate(() => window.__v4Route?.view === 'resources'));

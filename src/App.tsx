@@ -86,7 +86,7 @@ function IntroOverlay() {
           <div>
             <div class="intro-kicker">BECAUSE OF PASSION · MATHEMATICS</div>
             <h1>因为热爱 · 所以数学</h1>
-            <p class="muted">数学工作台 V5.0 · 高数 / 线代 / 概率论 · 三件套基础层 + 云端同步</p>
+            <p class="muted">数学工作台 V5.1 · 高数 / 线代 / 概率论 · 三件套基础层 + 云端同步</p>
           </div>
         </div>
         <p class="intro-motto">「数学的本质在于它的自由。」 希望这个安静、全离线、没有广告的小工具，能陪你把一道道坎迈过去。</p>

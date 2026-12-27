@@ -88,7 +88,8 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
         {q.inExams && q.inExams.length > 0 && <span class="tag accent-tag" title={`跨库同源标记（真题卷不重复删改）：亦见于 ${q.inExams.join('、')}`}>真题同源</span>}
         {extraTags.map((t, i) => <span key={i} class="tag purple">{t}</span>)}
         {mode === 'wrong' && <span class={`tag ${wrongHit > 0 ? 's1' : 's2'}`}>连对 {wrongHit}/2 次移出</span>}
-        {rec && <span class={`tag ${rec.ok ? 's1' : 's2'}`}>{rec.ok ? '✓ 最近答对' : '✗ 曾答错'}</span>}
+        {rec && <span class={`tag ${rec.ok ? 's1' : 's2'}`} data-q-status={rec.ok ? 'done-correct' : 'done-wrong'}>{rec.ok ? '✓ 已做·对' : '✗ 已做·错'}</span>}
+        {!rec && <span class="tag q-untried-tag" data-q-status="untried">未做</span>}
         <div class="q-top-actions">
           <button type="button" class={`icon-btn ${note || noteDraft ? 'accent' : ''}`} title="我的笔记" onClick={() => setNoteOpen(!noteOpen)}>📝</button>
           <button type="button" class={`icon-btn ${isFav ? 'warn' : ''}`} title={isFav ? '取消收藏' : '收藏'} onClick={() => store.act('toggleFav', { id: q.id })}>
@@ -161,7 +162,21 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
           <button type="button" class="btn sm purple-text" onClick={() => { setAltOpen(!altOpen); if (!revealed) setRevealed(true); }}>{altOpen ? '收起解法二' : '💡 解法二'}</button>
         )}
         <button type="button" class={`btn sm subtle ${reason ? 'has-reason' : ''}`} onClick={() => { const el = document.getElementById(`rp-${q.id}`); if (el) el.classList.toggle('open'); }}>🏷 {reason ? REASON_NAMES[reason] : '错因'}</button>
-        {q.topic && <button type="button" class="btn sm subtle" onClick={() => store.navigate('kb', { topic: q.topic })}>关联知识</button>}
+        {q.topic && <button type="button" class="btn sm subtle" data-action="goto-knowledge" onClick={() => {
+          // V5.1：优先按题目 kpIds 找知识库中对应那一节，找不到再退回章节级 topic
+          const kb: any[] = store.bundles.core.kb || [];
+          const targetIds: string[] = q.kpIds || [];
+          let hit: { ci: number; si: number } | null = null;
+          for (let ci = 0; ci < kb.length && !hit; ci++) {
+            const secs = kb[ci].secs || [];
+            for (let si = 0; si < secs.length; si++) {
+              const ids: string[] = secs[si].kpIds || [];
+              if (ids.length && targetIds.length && ids.some((id: string) => targetIds.includes(id))) { hit = { ci, si }; break; }
+            }
+          }
+          if (hit) store.navigate('kb', { ch: hit.ci, sec: hit.si, fromQ: q.id, subject: q.subject || 'calculus' });
+          else store.navigate('kb', { topic: q.topic, fromQ: q.id, subject: q.subject || 'calculus' });
+        }}>看这题的知识</button>}
         {primaryResource && <button type="button" class="btn sm subtle" onClick={() => store.navigate('resources', { resource: primaryResource, subject: q.subject || 'calculus' })}>来源资料{(q.resourceIds || []).length > 1 ? `（${q.resourceIds!.length}）` : ''}</button>}
         {!hideExamLink && linkedExam && <button type="button" class="btn sm subtle" onClick={() => store.navigate('exam', { exam: linkedExam.index, subject: linkedExam.subject || 'calculus' })}>同步真题</button>}
       </div>

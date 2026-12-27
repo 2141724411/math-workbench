@@ -37,7 +37,7 @@ export interface ResourceItem {
 
 export interface StudyChapter { id: string; chapter: string; scope: string; subject?: SubjectId; intro: Inline[]; sections: StudySection[] }
 export interface OutlineChapter { id?: string; subject?: SubjectId; ch: string; brief: string; items: { kp: string; req: string; how: string; lv: number; kpAst?: Inline[]; howAst?: Inline[] }[] }
-export interface KbChapter { id?: string; subject?: SubjectId; ch: string; brief: Inline[]; secs: { id?: string; topic?: string | null; t: string; book?: { page: number } | null; blocks: Block[] }[] }
+export interface KbChapter { id?: string; subject?: SubjectId; ch: string; brief: Inline[]; secs: { id?: string; topic?: string | null; t: string; book?: { page: number } | null; kpIds?: string[]; blocks: Block[] }[] }
 export interface FormulaGroup { group: string; subject?: SubjectId; focus: string; items: { id: string; group: number; groupName: string; name: string; tex: string; note: Inline[] }[] }
 export interface QuestionItem {
   id: string; type: string; topic: string; subject?: SubjectId; kp: string; diff: number; course: string; src: string;

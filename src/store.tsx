@@ -243,21 +243,28 @@ class AppStore {
       if (this.mobileNavOpen) { this.mobileNavOpen = false; this.emit(); return true; }
       if (this.navStack.length > 0) {
         const prev = this.navStack.pop()!;
-        this.applyRoute(prev.view, prev.params, false);
+        // V5.1：返回时同步 hash（用 replaceState 而不是 pushState，避免再压一条历史），
+        // 否则地址栏停在旧页面，之后点导航/切 hash 会因 hash 没变而不触发页面切换。
+        this.applyRoute(prev.view, prev.params, false, true);
         return true;
       }
       const home: ViewId = this.state?.settings?.pure ? 'kb' : 'study';
-      if (this.view !== home) { this.applyRoute(home, {}, false); return true; }
+      if (this.view !== home) { this.applyRoute(home, {}, false, true); return true; }
       return false;
     };
   }
 
-  private applyRoute(view: ViewId, params: Record<string, any>, pushHash: boolean) {
+  private applyRoute(view: ViewId, params: Record<string, any>, pushHash: boolean, replaceHash = false) {
     this.view = view; this.viewParams = params || {}; this.mobileNavOpen = false;
     if (pushHash) {
       const target = buildViewHash(view);
       if (location.hash !== target) {
         try { history.pushState(null, '', target); } catch { location.hash = target; }
+      }
+    } else if (replaceHash) {
+      const target = buildViewHash(view);
+      if (location.hash !== target) {
+        try { history.replaceState(null, '', target); } catch { /* ignore */ }
       }
     }
     this.emit();

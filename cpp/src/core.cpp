@@ -547,9 +547,11 @@ json Engine::filterQuestions(const json& p) {
     int diff = p.value("diff", 0);
     std::string query = lowerAscii(p.value("query", std::string{}));
     bool wrongOnly = p.value("wrongOnly", false), favOnly = p.value("favOnly", false);
+    std::string status = p.value("status", std::string{"all"});
     int offset = std::max(0, p.value("offset", 0));
     int limit = p.value("limit", 60);
     std::vector<std::string> explicitIds = p.contains("ids") && p["ids"].is_array() ? asStringVec(p["ids"]) : std::vector<std::string>{};
+    std::vector<std::string> kpIds = p.contains("kpIds") && p["kpIds"].is_array() ? asStringVec(p["kpIds"]) : std::vector<std::string>{};
     bool hasExplicit = p.contains("ids") && p["ids"].is_array();
 
     std::vector<std::string> candidates;
@@ -562,6 +564,23 @@ json Engine::filterQuestions(const json& p) {
         if (course != "all" && qc != "both" && qc != course) return;
         if (wrongOnly && !vecHas(state_.wrong, id)) return;
         if (favOnly && !vecHas(state_.fav, id)) return;
+        // V5.1：按规范知识点 id 过滤（知识页「练这一节」）
+        if (!kpIds.empty()) {
+            auto kit = q.find("kpIds");
+            bool hit = false;
+            if (kit != q.end() && kit->is_array()) for (const auto& kv : *kit) if (kv.is_string() && vecHas(kpIds, kv.get<std::string>())) { hit = true; break; }
+            if (!hit) return;
+        }
+        // V5.1 已做/未做状态：untried=无记录；done=有记录；wrong=曾答错且还没做对；correct=已答对
+        if (status != "all") {
+            auto recIt = state_.records.find(id);
+            bool hasRec = recIt != state_.records.end();
+            bool okRec = hasRec && recIt->second.ok;
+            if (status == "untried" && hasRec) return;
+            if (status == "done" && !hasRec) return;
+            if (status == "wrong" && !(hasRec && !okRec)) return;
+            if (status == "correct" && !okRec) return;
+        }
         if (!query.empty()) {
             std::string hay = id + " " + q.value("q", std::string{}) + " " + q.value("kp", std::string{});
             if (lowerAscii(hay).find(query) == std::string::npos) return;

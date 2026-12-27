@@ -105,7 +105,21 @@ export function FlashView() {
         </div>
       ) : (
         <div class="flash-stage">
-          <div class="fc-progress-text">队列第 {Math.min(pos + 1, queue.length)} / {queue.length} 张 · 当前等级：{LEVEL_NAMES[store.state.fc[curCard.id]?.lvl || 0]}</div>
+          <div class="fc-progress-text">队列第 {Math.min(pos + 1, queue.length)} / {queue.length} 张 · 当前等级：{LEVEL_NAMES[store.state.fc[curCard.id]?.lvl || 0]}
+            <button type="button" class="btn xs" data-testid="flash-see-knowledge" onClick={() => {
+              // V5.1：按卡片标题/牌组名在知识库里找对应节
+              const kb: any[] = store.bundles.core.kb || [];
+              const needle = curCard.title.replace(/[？?（）()]/g, '').slice(0, 8);
+              let hit: { ch: number; sec: number } | null = null;
+              for (let ci = 0; ci < kb.length && !hit; ci++) {
+                const secs = kb[ci].secs || [];
+                for (let si = 0; si < secs.length; si++) {
+                  if (String(secs[si].t).includes(needle) || (secs[si].kpIds && secs[si].kpIds.some((id: string) => id.includes(curCard.subject || 'calculus')))) { hit = { ch: ci, sec: si }; break; }
+                }
+              }
+              store.navigate('kb', hit ? { ch: hit.ch, sec: hit.sec, fromCard: curCard.id } : { fromCard: curCard.id });
+            }}>看知识点</button>
+          </div>
           <div class={`flash-card ${shown ? 'flipped' : ''}`} onClick={() => setShown(!shown)} role="button" tabIndex={0} aria-label="点击翻转闪卡">
             {!shown ? (
               <div class="fc-front">
@@ -159,6 +173,12 @@ export function CollectionView() {
 
   const st = store.stats;
   const maxReason = Math.max(1, ...Object.values(st.reasonDist || {}));
+  // V5.1：错题「下一道」单题模式（currentIdx 为空时显示全部）
+  const [onlyIdx, setOnlyIdx] = useState<number | null>(null);
+  const nextWrong = () => {
+    if (!items.length) return;
+    setOnlyIdx(i => (i == null ? 0 : (i + 1) % items.length));
+  };
 
   return (
     <div data-view-id="collection" class="view-section">
@@ -167,6 +187,8 @@ export function CollectionView() {
         <div class="page-head-actions">
           <Seg options={[{ value: 'wrong', label: `错题本（${store.state.wrong.length}）` }, { value: 'fav', label: `收藏夹（${store.state.fav.length}）` }]} value={tab} onChange={v => { setTab(v as any); setTrain(false); }} />
           {tab === 'wrong' && store.state.wrong.length > 0 && !train && <button class="btn primary sm" onClick={() => setTrain(true)}>🎯 错题重练（连对 2 次移出）</button>}
+          {tab === 'wrong' && items.length > 0 && <button class="btn sm" data-testid="wrong-next" onClick={nextWrong}>下一道错题 →{onlyIdx != null ? ` (${onlyIdx + 1}/${items.length})` : ''}</button>}
+          {tab === 'wrong' && onlyIdx != null && <button class="btn sm" onClick={() => setOnlyIdx(null)}>查看全部错题</button>}
           {train && <button class="btn sm" onClick={() => setTrain(false)}>退出重练模式</button>}
           {tab === 'wrong' && store.state.wrong.length > 0 && <button class="btn sm" onClick={() => store.confirm('清空错题本', '确定清空所有错题吗？做题记录和笔记仍保留。', async () => { await store.act('clearWrong', { confirm: true }); store.toast('错题本已清空'); }, true)}>清空错题</button>}
         </div>
@@ -197,7 +219,7 @@ export function CollectionView() {
       </div>
 
       <div class="question-list">
-        {items.map(q => <QuestionCard key={q.id} q={q} mode={tab === 'wrong' ? 'wrong' : 'bank'} />)}
+        {(onlyIdx == null ? items : items.slice(onlyIdx, onlyIdx + 1)).map(q => <QuestionCard key={q.id} q={q} mode={tab === 'wrong' ? 'wrong' : 'bank'} />)}
         {!items.length && <div class="card empty-box">{tab === 'wrong' ? '错题本是空的，继续保持！' : '还没有收藏题目，去题库点击 ☆ 收藏经典好题吧。'}</div>}
       </div>
     </div>
@@ -383,7 +405,8 @@ export function MapsView() {
   }, [mb.lectureSections, cardLec]);
 
   function goBank(topic?: string, query?: string) {
-    store.navigate('bank', { ...(topic ? { topic } : {}), ...(query ? { query } : {}) });
+    // V5.1：带 from=map 与节点标题，题库页可「返回导图」
+    store.navigate('bank', { ...(topic ? { topic } : {}), ...(query ? { query } : {}), from: 'map', mapFrom: query || topic || '' });
   }
 
   function openCardInCardsTab(id: string) {

@@ -126,3 +126,69 @@ export function attachKpIds(questions, index) {
   }
   return questions;
 }
+
+
+/** 知识库章节标题 / 节标题 → 模块 topic（用于没有 topic 字段的节） */
+export function inferTopicFromChapter(chTitle) {
+  const t = String(chTitle || '');
+  const rules = [
+    [/极限|连续/, 'limit'], [/一元函数微分|微分学/, 'deriv'], [/一元函数积分|积分学/, 'integral'],
+    [/向量代数|空间解析几何/, 'vector'], [/多元函数微分/, 'mdiff'], [/多元函数积分/, 'mint'],
+    [/级数/, 'series'], [/微分方程|常微分/, 'ode'], [/行列式/, 'la_det'], [/矩阵/, 'la_matrix'],
+    [/逆矩阵|秩/, 'la_rank'], [/线性相关/, 'la_vector'], [/线性方程组/, 'la_system'],
+    [/特征值/, 'la_eigen'], [/对角化|相似/, 'la_diag'], [/二次型/, 'la_quadratic'],
+    [/事件与概率/, 'pr_event'], [/条件概率/, 'pr_condition'], [/随机变量及分布/, 'pr_random'],
+    [/常见离散/, 'pr_distribution'], [/二维随机变量/, 'pr_joint'], [/数字特征/, 'pr_numeric'],
+    [/大数定律|中心极限/, 'pr_limit'], [/样本/, 'pr_sample'], [/参数估计/, 'pr_estimate'], [/假设检验/, 'pr_test']
+  ];
+  for (const [re, topic] of rules) if (re.test(t)) return topic;
+  if (/^线代/.test(t)) return 'la_det';
+  if (/^概率/.test(t)) return 'pr_event';
+  return null;
+}
+
+/** 为一节知识库内容推断规范 kpIds：用节标题文本去匹配 KP_RULES 的别名，找不到则返回空数组 */
+/** 知识库节标题关键词 → 规范知识点 id（补足别名匹配漏掉的节） */
+const KB_SECTION_MAP = [
+  [/洛必达/, 'calc.limit.compute'],
+  [/无穷大量的阶|无穷大.*增长速度/, 'calc.limit.definition'],
+  [/泰勒展开速查|常用泰勒/, 'calc.limit.taylor'],
+  [/求导公式与法则/, 'calc.deriv.basic'],
+  [/不等式证明与方程根/, 'calc.deriv.monotonic'],
+  [/曲率/, 'calc.deriv.tangent'],
+  [/双中值/, 'calc.deriv.mvt'],
+  [/函数作图|曲线性态/, 'calc.deriv.monotonic'],
+  [/第二类换元/, 'calc.integral.substitution'],
+  [/有理函数与三角有理/, 'calc.integral.indefinite'],
+  [/定积分的定义与性质/, 'calc.integral.definite'],
+  [/积分计算总表/, 'calc.integral.indefinite'],
+  [/定积分的等式|不等式证明/, 'calc.integral.definite'],
+  [/定积分的近似计算/, 'calc.integral.definite'],
+  [/华里士/, 'calc.integral.definite'],
+  [/曲面与空间曲线/, 'calc.vector.cquadric'],
+  [/距离与夹角/, 'calc.vector.plane'],
+  [/三大公式/, 'calc.multiint.surface'],
+  [/多元函数微分学.*易错|本章题型分布/, 'calc.multi.extrema'],
+  [/积分.*易错|计算套路总表/, 'calc.multiint.double'],
+  [/常微分方程.*易错|本章易错清单/, 'calc.ode.basic'],
+  [/知识框架总图|易错点十条/, 'calc.limit.definition'],
+  [/微元法求物理/, 'calc.integral.physical'],
+  [/二维随机变量/, 'probability.joint'],
+  [/数字特征/, 'probability.numeric'],
+  [/函数.*定义域.*性质/, 'calc.limit.compute']
+];
+
+export function matchKbSectionKpIds(sectionTitle, chapterTitle, validIds) {
+  const topic = inferTopicFromChapter(chapterTitle);
+  const text = String(sectionTitle || '');
+  const valid = validIds ? new Set(validIds) : null;
+  const ok = (id) => !valid || valid.has(id);
+  // 1) 先按章节推断出的 topic 在规则里找
+  const inTopic = topic ? KP_RULES.filter(r => r.topic === topic) : [];
+  for (const r of inTopic) if (ok(r.id) && r.aliases.some(a => text.includes(a) || text === a)) return [r.id];
+  // 2) 再全局找（章节名可能没推断出 topic）
+  for (const r of KP_RULES) if (ok(r.id) && r.aliases.some(a => text.includes(a) || text === a)) return [r.id];
+  // 3) 直接关键词表（补足上面漏掉的节）
+  for (const [re, id] of KB_SECTION_MAP) if (re.test(text) && ok(id)) return [id];
+  return [];
+}
