@@ -230,7 +230,7 @@ const kb = kbRaw.map((ch, ci) => ({
   id: ch.id || `ch${ci + 1}`, subject: ch.subject || 'calculus',
   ch: ch.ch,
   brief: plainToAst(ch.brief || '', `${ch.ch}/brief`),
-  secs: ch.secs.map((s, si) => ({ id: s.id || `${ch.id || `ch${ci + 1}`}-sec${si + 1}`, topic: s.topic || null, t: s.t, blocks: htmlToBlocks(s.h, `kb/${ch.ch}/${si}`) }))
+  secs: ch.secs.map((s, si) => ({ id: s.id || `${ch.id || `ch${ci + 1}`}-sec${si + 1}`, topic: s.topic || null, t: s.t, book: s.book || null, blocks: htmlToBlocks(s.h, `kb/${ch.ch}/${si}`) }))
 }));
 
 // ---------------- 3. 公式速查 + 闪卡 ----------------
@@ -387,8 +387,9 @@ const papers = papersRaw.map(p => ({
 }));
 
 // V4.3 原始资料：所有本地文件先进入 raw/resources，再复制到 public/media/resources 并登记 SHA-256。
+// V4.4：支持资料自带逐页图 pages（《高数不挂科》原书在线阅读），逐页图同样进入 mediaFiles 供 SHA-256 与离线内嵌使用。
 const resources = expandedResources.map(r => {
-  if (!r.url) return { ...r, bytes: 13070332, sha256: null };
+  if (!r.url) return { ...r, pages: r.pages || [], bytes: 13070332, sha256: null };
   const prefix = 'media/resources/';
   if (!r.url.startsWith(prefix)) throw new Error(`资料路径必须位于 ${prefix}: ${r.url}`);
   const src = path.join(RAW, 'resources', r.url.slice(prefix.length));
@@ -398,7 +399,19 @@ const resources = expandedResources.map(r => {
   const ext = path.extname(src).toLowerCase();
   const mime = ext === '.pdf' ? 'application/pdf' : ext === '.zip' ? 'application/zip' : ext === '.doc' ? 'application/msword' : 'application/octet-stream';
   const info = writeMedia(r.url, buf, mime);
-  return { ...r, bytes: info.bytes, sha256: info.sha256 };
+  const pages = [];
+  if (Array.isArray(r.pages) && r.pages.length) {
+    for (const p of r.pages) {
+      if (!p.startsWith(prefix)) throw new Error(`资料页图路径必须位于 ${prefix}: ${p}`);
+      const ps = path.join(RAW, 'resources', p.slice(prefix.length));
+      if (!fs.existsSync(ps)) throw new Error(`资料页图缺失: ${ps}`);
+      const pbuf = fs.readFileSync(ps);
+      if (pbuf.length > 400 * 1024) throw new Error(`资料页图超过 400KB 上限: ${p}`);
+      writeMedia(p, pbuf, 'image/webp');
+      pages.push(p);
+    }
+  }
+  return { ...r, pages, bytes: info.bytes, sha256: info.sha256 };
 });
 
 // ---------------- 6b. 全新讲义资源体系 v2（42 张精卡 + 3 张整图参考；旧 85 张截图下线） ----------------
@@ -618,6 +631,20 @@ for (const q of expandedQuestions) {
 for (const c of expandedStudy) {
   const s = c.sections[0];
   if (!s.defs.length || !s.formulas.length || !s.notes.length || !s.traps.length) throw new Error(`新增章节内容不完整: ${c.id}`);
+}
+// V4.4《高数不挂科（上）》2025 最终版门禁：原书合集、66 页逐页图、18 节原书页码与开悟笔记缺一不可。
+{
+  const buke = resources.find(r => r.id === 'buke-2025-pack');
+  if (!buke) throw new Error('缺少《高数不挂科（上）》2025 最终版资料合集 buke-2025-pack');
+  if (!buke.pages || buke.pages.length !== 66) throw new Error(`不挂科原书逐页图应为 66 页，实际 ${buke.pages?.length || 0}`);
+  if (!buke.kbRefs || buke.kbRefs.length !== 18) throw new Error(`不挂科资料应关联 18 节知识章节，实际 ${buke.kbRefs?.length || 0}`);
+  const bukeSecs = kb.flatMap(c => c.secs.filter(s => s.t.includes('不挂科')));
+  if (bukeSecs.length !== 18) throw new Error(`知识库「期末不挂科」章节应为 18 节，实际 ${bukeSecs.length}`);
+  for (const s of bukeSecs) {
+    const page = s.book?.page;
+    if (!Number.isInteger(page) || page < 1 || page > 66) throw new Error(`不挂科章节缺少合法原书页码: ${s.t}`);
+    if (!s.blocks.some(b => b.t === 'insight')) throw new Error(`不挂科章节缺少开悟笔记: ${s.t}`);
+  }
 }
 if (lectureMaps.length !== 7) throw new Error(`新版思维导图应为 7 讲：${lectureMaps.length}`);
 if (lectureCards.length !== 42) throw new Error(`新版讲义精卡应为 42 张：${lectureCards.length}`);

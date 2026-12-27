@@ -29,11 +29,15 @@ export interface ResourceItem {
   id: string; parentId?: string; subject: SubjectId; kind: string; title: string; originalName: string;
   sourceUrl?: string; url: string | null; topics: string[]; status: string; note: string; examIds: string[];
   bytes?: number; sha256?: string | null;
+  /** 原书逐页阅读图（如《高数不挂科（上）》66 页 WebP） */
+  pages?: string[];
+  /** 资料对应的知识库章节（双向跳转） */
+  kbRefs?: { ch: number; sec: number; title: string }[];
 }
 
 export interface StudyChapter { id: string; chapter: string; scope: string; subject?: SubjectId; intro: Inline[]; sections: StudySection[] }
 export interface OutlineChapter { id?: string; subject?: SubjectId; ch: string; brief: string; items: { kp: string; req: string; how: string; lv: number; kpAst?: Inline[]; howAst?: Inline[] }[] }
-export interface KbChapter { id?: string; subject?: SubjectId; ch: string; brief: Inline[]; secs: { id?: string; topic?: string | null; t: string; blocks: Block[] }[] }
+export interface KbChapter { id?: string; subject?: SubjectId; ch: string; brief: Inline[]; secs: { id?: string; topic?: string | null; t: string; book?: { page: number } | null; blocks: Block[] }[] }
 export interface FormulaGroup { group: string; subject?: SubjectId; focus: string; items: { id: string; group: number; groupName: string; name: string; tex: string; note: Inline[] }[] }
 export interface QuestionItem {
   id: string; type: string; topic: string; subject?: SubjectId; kp: string; diff: number; course: string; src: string;

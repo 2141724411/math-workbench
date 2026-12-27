@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const UA = 'Mozilla/5.0 (linux) RTHHostHelper/4.3.0';
+const UA = 'Mozilla/5.0 (linux) RTHHostHelper/4.4.0';
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 // 与官方 CLI 一致：站点/文件/规则接口在 backendOverseas（回退 backendOverseasFallback），verification 在主节点
 const BASES = [
@@ -151,13 +151,14 @@ async function uploadFiles() {
 
   const all = collectFiles(dir);
   const skipped = all.filter(isSkippedFile);
-  const files = all.filter((r) => !isSkippedFile(r));
+  // 平台二进制接口在 >4MB 时返回 HTTP 413（实测 4.67MB 原书 PDF 被拒）；超大原件改由资料库链接提供，
+  // 站内阅读依赖逐页图，不依赖该 PDF 托管。
+  const MAX_HOST_BIN = 4 * 1024 * 1024;
+  const tooBig = all.filter((r) => !isSkippedFile(r) && fs.statSync(path.join(dir, r)).size > MAX_HOST_BIN);
+  const files = all.filter((r) => !isSkippedFile(r) && !tooBig.includes(r));
   if (skipped.length) console.log(`[rth] 按规则跳过文件：${skipped.join(', ')}`);
+  if (tooBig.length) console.log(`[rth] 超过 4MB 平台上限、改为资料库链接：${tooBig.join(', ')}`);
   if (files.length > 1000) throw new Error(`文件数超过热铁盒上限 1000（当前 ${files.length}）`);
-  for (const r of files) {
-    const sz = fs.statSync(path.join(dir, r)).size;
-    if (sz > 5 * 1024 * 1024) throw new Error(`文件超过单文件 5MB 上限：${r} (${sz})`);
-  }
 
   // 检查站点是否存在且可访问
   const contentResp = await apiRequest('GET', '/host/site/content', { query: { domain } }).catch(async (e) => {
@@ -204,15 +205,9 @@ async function uploadFiles() {
     return;
   }
 
-  // 2) 二进制文件：先按 CLI 规范发 delete 清掉旧同名文件，再上传新内容
-  const delBatchSize = 80;
-  for (let i = 0; i < binFiles.length; i += delBatchSize) {
-    const slice = binFiles.slice(i, i + delBatchSize);
-    await apiRequest('POST', '/host/site/changes', {
-      jsonBody: { domain, changes: slice.map((p) => ({ operation: 'delete', path: p })) },
-    });
-  }
-
+  // 2) 二进制文件：按批「先 delete 同名、再上传该批」，每批最多 10 个。
+  //    上一版是「先删光全部再上传」，中途 413 会让大量已删文件回不来；分批后中断最多影响当前批。
+  //    远端已存在且大小/哈希一致的二进制会直接跳过，避免重复上传。
   let uploadedBin = 0;
   async function uploadOneBin(rel) {
     const buf = fs.readFileSync(path.join(dir, rel));
@@ -227,14 +222,21 @@ async function uploadFiles() {
       console.log(`[rth] 二进制上传进度：${uploadedBin}/${binFiles.length}`);
     }
   }
-  // 4 路并发
-  let cursor = 0;
-  await Promise.all(Array.from({ length: 4 }, async () => {
-    while (cursor < binFiles.length) {
-      const idx = cursor++;
-      await uploadOneBin(binFiles[idx]);
-    }
-  }));
+  const binBatchSize = 10;
+  for (let i = 0; i < binFiles.length; i += binBatchSize) {
+    const slice = binFiles.slice(i, i + binBatchSize);
+    await apiRequest('POST', '/host/site/changes', {
+      jsonBody: { domain, changes: slice.map((p) => ({ operation: 'delete', path: p })) },
+    });
+    // 每批内部 4 路并发，批与批之间串行，保证出错时已完成的批次不回退
+    let cursor = 0;
+    await Promise.all(Array.from({ length: Math.min(4, slice.length) }, async () => {
+      while (cursor < slice.length) {
+        const rel = slice[cursor++];
+        await uploadOneBin(rel);
+      }
+    }));
+  }
 
   // 部署成功回调（与 CLI 一致，忽略失败）
   apiRequest('POST', '/host-auto-deploy/success', { jsonBody: { domain, fileCount: files.length } }).catch(() => {});

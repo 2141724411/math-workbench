@@ -24,23 +24,23 @@
   "expandedQuestionsCount": 67,
   "examsCount": 18,
   "expandedExamsCount": 4,
-  "resourcesCount": 32,
+  "resourcesCount": 33,
   "flashCardsCount": 345,
   "expandedStudyChapters": 18,
   "expandedKnowledgePoints": 54,
   "formulaItemsCount": 121,
-  "mediaFilesCount": 125,
+  "mediaFilesCount": 192,
   "paperImagesCount": 40,
   "lectureCardsCount": 42,
   "lectureMapsCount": 7,
   "dedupAliasCount": 10,
   "mindmapRichCount": 109,
   "bundleBytes": {
-    "core": 1292373,
+    "core": 1299543,
     "questions": 995471,
     "exams": 124719,
     "maps": 273301,
-    "media": 146483
+    "media": 156605
   },
-  "mediaTotalBytes": 36034549
+  "mediaTotalBytes": 44326203
 }

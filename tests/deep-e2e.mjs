@@ -307,6 +307,49 @@ try {
     await ctx.close();
   }
 
+  // ===== 4b. V4.4 《高数不挂科（上）》2025 最终版：原书翻阅 + 资料↔知识双向链接 =====
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+    const page = await ctx.newPage();
+    attachErrors(page, 'v44');
+    await page.goto('http://127.0.0.1:4175/', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__V4_READY__ === true, null, { timeout: 30000 });
+    await closeIntroIfOpen(page);
+    await page.evaluate(() => document.querySelector('[data-nav="resources"]')?.click());
+    await page.waitForSelector('[data-resource-id="buke-2025-pack"]');
+    const bukeCard = page.locator('[data-resource-id="buke-2025-pack"]');
+    const bukeText = await bukeCard.innerText();
+    check('资料库显示《高数不挂科（上）》2025 最终版合集', bukeText.includes('高数不挂科') && bukeText.includes('66 页'), bukeText.slice(0, 80));
+    await bukeCard.locator('button').filter({ hasText: '在线翻阅' }).click();
+    await page.waitForSelector('.iv-stage img', { timeout: 10000 });
+    const readerInfo = await page.evaluate(() => ({
+      modal: Boolean(document.querySelector('.modal-card')),
+      imgs: document.querySelectorAll('.iv-stage img').length,
+      page: document.querySelector('[data-testid="iv-page"]')?.textContent || '',
+      caption: document.querySelector('[data-testid="iv-caption"]')?.textContent || ''
+    }));
+    check('原书在线阅读器打开并显示第 1 页', readerInfo.modal && readerInfo.imgs >= 1 && readerInfo.page.startsWith('1 / 66'), readerInfo);
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-buke-reader.png') });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await bukeCard.locator('button').filter({ hasText: '对应知识章节' }).click();
+    await page.locator('.buke-chapter-item').filter({ hasText: '1.16' }).click();
+    await page.waitForTimeout(600);
+    const kbText = await page.locator('.main-content').innerText();
+    check('资料可跳转对应知识章节 1.16', await page.evaluate(() => window.__v4Route?.view === 'kb') && kbText.includes('函数概念与性质'));
+    check('知识库章节标题显示原书页码入口', /原书 P\d+/.test(kbText));
+    await page.locator('.sec-head-row button').filter({ hasText: /原书 P\d+/ }).first().click();
+    await page.waitForSelector('.iv-stage img', { timeout: 10000 });
+    const bookPage = await page.evaluate(() => ({
+      page: document.querySelector('[data-testid="iv-page"]')?.textContent || '',
+      katexErr: document.querySelectorAll('.katex-error').length
+    }));
+    check('原书页码入口打开到真实对应页（P2 → 第 2 页）', bookPage.page.startsWith('2 / 66'), bookPage);
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-buke-bookpage.png') });
+    await page.keyboard.press('Escape');
+    await ctx.close();
+  }
+
   // ===== 4c. V4.3 资料 → 同源题 → 同步真题 → 知识/资料反向链路 =====
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });

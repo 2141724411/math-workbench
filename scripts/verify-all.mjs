@@ -105,7 +105,24 @@ assertCheck('V4.3 三科内容与资料—题库—真题双向关联', () => {
   const qMap = new Map(qb.questions.map(q => [String(q.id), q]));
   if (qMap.size !== qb.questions.length) throw new Error('题库题目 ID 不唯一');
   const resourceIds = new Set(core.resources.map(r => r.id));
-  if (resourceIds.size !== core.resources.length || core.resources.filter(r => !r.parentId).length !== 4) throw new Error('资料 ID 或四个资料合集异常');
+  const roots = core.resources.filter(r => !r.parentId);
+  if (resourceIds.size !== core.resources.length || roots.length !== 5) throw new Error('资料 ID 或资料合集数量异常（应为 5 个合集）');
+  // V4.4：《高数不挂科（上）》2025 最终版 —— 原书合集、66 页逐页图、18 节双向关联与开悟笔记
+  const buke = core.resources.find(r => r.id === 'buke-2025-pack');
+  if (!buke) throw new Error('缺少资料合集 buke-2025-pack');
+  if (!buke.pages || buke.pages.length !== 66) throw new Error(`不挂科逐页图应为 66 页，实际 ${buke.pages?.length || 0}`);
+  if (!buke.kbRefs || buke.kbRefs.length !== 18) throw new Error('不挂科资料应关联 18 节知识章节');
+  for (const p of buke.pages) {
+    const abs = path.join(ROOT, 'public', p);
+    if (!fs.existsSync(abs)) throw new Error(`不挂科页图缺失: ${p}`);
+    if (!core.resources || !JSON.parse(fs.readFileSync(path.join(ROOT, 'public/content/media.json'), 'utf8')).mediaFiles[p]) throw new Error(`不挂科页图未登记 mediaFiles: ${p}`);
+  }
+  const bukeSecs = core.kb.flatMap(c => c.secs.filter(s => s.t.includes('不挂科')));
+  if (bukeSecs.length !== 18) throw new Error(`不挂科知识章节应为 18 节，实际 ${bukeSecs.length}`);
+  for (const s of bukeSecs) {
+    if (!Number.isInteger(s.book?.page) || s.book.page < 1 || s.book.page > 66) throw new Error(`不挂科章节原书页码异常: ${s.t}`);
+    if (!s.blocks.some(b => b.t === 'insight')) throw new Error(`不挂科章节缺少开悟笔记: ${s.t}`);
+  }
   for (const q of qb.questions) for (const rid of q.resourceIds || []) {
     if (!resourceIds.has(rid)) throw new Error(`题目 ${q.id} 引用了不存在的资料 ${rid}`);
   }

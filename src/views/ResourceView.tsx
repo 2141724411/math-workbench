@@ -3,6 +3,7 @@ import { store, useStore } from '../store';
 import { StatRow } from '../components/ui';
 import { SubjectTabs } from '../components/SubjectTabs';
 import { mediaUrl } from '../lib/utils';
+import { ImageViewer } from '../components/ImageViewer';
 import type { ResourceItem } from '../types';
 
 declare const __OIDC_FILE_SUFFIX__: string | undefined;
@@ -16,7 +17,22 @@ function broadKind(r: ResourceItem) {
   if (!r.parentId) return '资料包';
   if (r.kind.includes('答案')) return '答案';
   if (/试卷|测试/.test(r.kind)) return '试卷';
+  if (/教材|讲义/.test(r.kind)) return '教材';
   return '复习资料';
+}
+
+/** 打开原书逐页阅读器（复用图片查看器：捏合缩放、拖拽、键盘翻页） */
+function openBukeReader(r: ResourceItem, page = 1) {
+  const pages = r.pages || [];
+  if (!pages.length) return;
+  const items = pages.map((src, i) => ({ src, title: `第 ${i + 1} 页 / 共 ${pages.length} 页` }));
+  const idx = Math.max(0, Math.min(pages.length - 1, page - 1));
+  store.openModal({
+    title: `${r.title} · 原书在线阅读`,
+    xl: true,
+    bodyClass: 'iv-modal-body',
+    render: () => <ImageViewer items={items} initialIndex={idx} defaultFit="width" />
+  });
 }
 
 export function ResourceView() {
@@ -63,7 +79,7 @@ export function ResourceView() {
         <div class="resource-filter-row">
           <input class="input search-input" placeholder="搜索资料名、原文件名或校对状态…" value={query} onInput={e => setQuery((e.target as HTMLInputElement).value)} />
           <select class="select" value={kind} onChange={e => setKind((e.target as HTMLSelectElement).value)} aria-label="资料类型">
-            {['all', '资料包', '试卷', '答案', '复习资料'].map(k => <option value={k} key={k}>{k === 'all' ? '全部类型' : k}</option>)}
+            {['all', '资料包', '教材', '试卷', '答案', '复习资料'].map(k => <option value={k} key={k}>{k === 'all' ? '全部类型' : k}</option>)}
           </select>
         </div>
       </div>
@@ -74,8 +90,13 @@ export function ResourceView() {
           const linkedExams = exams.filter(e => (e.resourceIds || []).includes(r.id));
           const parent = r.parentId ? parents.get(r.parentId) : null;
           const inline = Boolean(r.url && typeof window !== 'undefined' && window.__MEDIA_INLINE__?.[r.url]);
+          const singleFile = typeof window !== 'undefined' && Boolean(window.__MEDIA_INLINE__);
           const blockedOnHost = Boolean(IS_RTH_BUILD && r.url && /\.(?:zip|doc)$/i.test(r.url) && !inline);
-          const originalHref = r.url ? (blockedOnHost ? (r.sourceUrl || parent?.sourceUrl || '') : mediaUrl(r.url)) : '';
+          // 离线单文件不内嵌大体积 PDF（约 4.5MB）；热铁盒不托管 >4MB 原件（平台 413）。
+          // 两种情况都改为打开资料库链接；逐页图仍完整内嵌/托管，可在线阅读。
+          const needsNetwork = Boolean(singleFile && r.url && !inline && r.sourceUrl);
+          const bigPdfOnLibrary = Boolean(IS_RTH_BUILD && r.pages?.length && r.url && !inline && r.sourceUrl);
+          const originalHref = r.url ? (blockedOnHost ? (r.sourceUrl || parent?.sourceUrl || '') : (needsNetwork || bigPdfOnLibrary) ? r.sourceUrl! : mediaUrl(r.url)) : '';
           const fromParentPack = blockedOnHost && !r.sourceUrl && Boolean(parent?.sourceUrl);
           return (
             <article key={r.id} data-resource-id={r.id} class={`card resource-card ${highlighted === r.id ? 'is-highlighted' : ''}`}>
@@ -86,7 +107,18 @@ export function ResourceView() {
               <p class="muted">{r.note}</p>
               <div class="resource-status"><span class="status-dot" />{r.status}<span>·</span><span>{formatBytes(r.bytes)}</span></div>
               <div class="resource-links">
-                {originalHref && <a class="btn primary sm" href={originalHref} target="_blank" rel="noopener noreferrer">{inline && /\.(zip|doc)$/i.test(r.url || '') ? '下载原件' : blockedOnHost ? (fromParentPack ? '所属资料包原件' : '打开原件') : '阅读原件'}</a>}
+                {r.pages && r.pages.length > 0 && <button class="btn primary sm" onClick={() => openBukeReader(r)}>在线翻阅（{r.pages.length} 页）</button>}
+                {originalHref && <a class={r.pages?.length ? 'btn sm' : 'btn primary sm'} href={originalHref} target="_blank" rel="noopener noreferrer">{r.pages?.length ? (needsNetwork || bigPdfOnLibrary ? 'PDF 原件（资料库）' : 'PDF 原件') : inline && /\.(zip|doc)$/i.test(r.url || '') ? '下载原件' : blockedOnHost ? (fromParentPack ? '所属资料包原件' : '打开原件') : needsNetwork ? '打开原件（联网）' : '阅读原件'}</a>}
+                {r.kbRefs && r.kbRefs.length > 0 && (
+                  <button class="btn sm" onClick={() => store.openModal({
+                    title: `${r.title} · 对应知识章节`, wide: true,
+                    render: (close) => (
+                      <div class="buke-chapter-list">
+                        {r.kbRefs!.map(k => <button key={`${k.ch}-${k.sec}`} class="buke-chapter-item" onClick={() => { close(); store.navigate('kb', { ch: k.ch, sec: k.sec }); }}>{k.title}<span>→</span></button>)}
+                      </div>
+                    )
+                  })}>对应知识章节（{r.kbRefs.length}）</button>
+                )}
                 {r.sourceUrl && originalHref !== r.sourceUrl && <a class="btn sm" href={r.sourceUrl} target="_blank" rel="noopener noreferrer">资料库原节点</a>}
                 {linkedExams.length > 0 && <button class="btn sm" onClick={() => store.navigate('exam', { exam: linkedExams[0].index })}>同步真题（{linkedExams.length}）</button>}
                 {linkedQuestions.length > 0 && <button class="btn sm" onClick={() => store.navigate('bank', { qid: linkedQuestions[0].id })}>同源练习（{linkedQuestions.length}）</button>}

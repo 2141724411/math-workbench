@@ -3,6 +3,22 @@ import { store, useStore } from '../store';
 import { Blocks, MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { SCOPE_LABELS, copyText, plainInlineText } from '../lib/utils';
 import { SubjectTabs } from '../components/SubjectTabs';
+import { ImageViewer } from '../components/ImageViewer';
+
+/** 打开《高数不挂科（上）》原书对应页（页码为书内印刷页码，1 起） */
+function openBukeBookAt(page: number) {
+  const res = store.bundles.core.resources.find(r => r.id === 'buke-2025-pack');
+  const pages = res?.pages || [];
+  if (!pages.length) return;
+  const idx = Math.max(0, Math.min(pages.length - 1, page - 1));
+  const items = pages.map((src, i) => ({ src, title: `第 ${i + 1} 页 / 共 ${pages.length} 页` }));
+  store.openModal({
+    title: `高数不挂科（上）· 第 ${idx + 1} 页`,
+    xl: true,
+    bodyClass: 'iv-modal-body',
+    render: () => <ImageViewer items={items} initialIndex={idx} defaultFit="width" />
+  });
+}
 
 export function StudyView() {
   useStore();
@@ -320,7 +336,10 @@ export function KbView() {
         </aside>
 
         <div class="study-content">
-          <div class="sec-head-row"><h2>{sec.t}</h2>{topicKey && <button class="btn sm" onClick={() => store.navigate('bank', { topic: topicKey })}>练本章习题 →</button>}</div>
+          <div class="sec-head-row"><h2>{sec.t}</h2><div style="display:flex;gap:8px;flex-wrap:wrap">
+            {sec.book?.page ? <button class="btn sm" title="打开《高数不挂科（上）》原书对应页" onClick={() => openBukeBookAt(sec.book!.page)}>原书 P{sec.book.page}</button> : null}
+            {topicKey && <button class="btn sm" onClick={() => store.navigate('bank', { topic: topicKey })}>练本章习题 →</button>}
+          </div></div>
           <div class="card kb-body-card">
             <div class="card-label">本章导读</div>
             <Rich nodes={ch.brief} />

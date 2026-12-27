@@ -1,5 +1,16 @@
 // V4.3 线代/概率自学内容与资料同源数据。
 // 这里只保存一份知识源，build-content.mjs 派生课堂、知识库、考点、公式、闪卡和配套题。
+// V4.4 追加：《高数不挂科（上）》2025 最终版逐页图与原书资料合集。
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const CONTENT_RAW_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'raw');
+const BUKE_PAGES_DIR = path.join(CONTENT_RAW_DIR, 'resources', 'buke', 'pages');
+// 逐页图由 pdftoppm（150dpi）+ WebP q82 生成，固定 66 页；构建期会再核对数量与文件存在性。
+export const bukePages = fs.existsSync(BUKE_PAGES_DIR)
+  ? fs.readdirSync(BUKE_PAGES_DIR).filter(f => /^p\d{3}\.webp$/.test(f)).sort().map(f => `media/resources/buke/pages/${f}`)
+  : [];
 
 const chapter = (id, subject, title, topic, intro, why, defs, formulas, example, traps, notes) => ({
   id, subject, chapter: title, scope: 'both', intro,
@@ -284,6 +295,33 @@ export const expandedExamMeta = [
 const pack = (id, subject, title, originalName, sourceUrl, url, topics, status, note, examIds = []) => ({ id, subject, kind: '资料包', title, originalName, sourceUrl, url, topics, status, note, examIds });
 const file = (id, parentId, subject, title, originalName, url, kind, topics, status = '原件已收录') => ({ id, parentId, subject, title, originalName, url, kind, topics, status, note: status, examIds: [] });
 export const expandedResources = [
+  {
+    ...pack('buke-2025-pack', 'calculus', '高数不挂科（上）· 2025 最终版', '2025不挂科最终版.docx（已转 PDF 与逐页图）',
+      'https://www.workbuddy.cn/space/d/RDBoWPP84fM9yeuOWmxWis', 'media/resources/buke/2025-buke.pdf',
+      ['limit', 'deriv', 'integral', 'ode', 'apply'], '原书已收录 · 66 页可在线翻阅',
+      '成都工业学院宜宾校区数学教研室《高数不挂科（上）》2025 最终版（2024年12月第二版）。已转为可在线阅读的逐页图，并与知识库 18 节「期末不挂科」章节双向对应；仅作个人学习资料收录。'),
+    pages: bukePages,
+    kbRefs: [
+      { ch: 0, sec: 14, title: '1.15 知识框架总图' },
+      { ch: 0, sec: 15, title: '1.16 函数概念与性质·反三角·复合分解' },
+      { ch: 0, sec: 16, title: '1.17 极限计算十二情形' },
+      { ch: 0, sec: 17, title: '1.18 无穷小比较·连续·间断点·零点定理' },
+      { ch: 0, sec: 18, title: '1.19 第一章易错点与自测' },
+      { ch: 1, sec: 14, title: '2.15 知识框架总图' },
+      { ch: 1, sec: 15, title: '2.16 导数定义与基本导数公式' },
+      { ch: 1, sec: 16, title: '2.17 泰勒公式与函数性态' },
+      { ch: 1, sec: 17, title: '2.18 原书练习 3～8 补解' },
+      { ch: 1, sec: 18, title: '2.19 最值应用题' },
+      { ch: 2, sec: 16, title: '3.17 知识框架总图' },
+      { ch: 2, sec: 17, title: '3.18 基本积分表与凑微分' },
+      { ch: 2, sec: 18, title: '3.19 第二类换元与分部积分' },
+      { ch: 2, sec: 19, title: '3.20 定积分、变限积分与反常积分' },
+      { ch: 2, sec: 20, title: '3.21 微元法求物理量' },
+      { ch: 7, sec: 8, title: '8.9 微分方程概念与可分离变量' },
+      { ch: 7, sec: 9, title: '8.10 一阶线性方程与齐次方程' },
+      { ch: 7, sec: 10, title: '8.11 二阶常系数齐次线性微分方程' }
+    ]
+  },
   pack('calculus-book-pack', 'calculus', '高等数学习题集（上）·任大源·2017', '高等数学习题集（上）_任大源_2017_SSID14212772.pdf', 'https://www.workbuddy.cn/space/d/rxpfzTJ3vm1YAJ0YECv0kc', null, ['limit', 'deriv', 'integral'], '原书入口可用 · 扫描待校', '121页扫描书；文字层存在乱码，已保留原书入口和知识点导航，未把未校对原题混入自动判分题库。'),
   pack('linear-review-pack', 'linear', '线性代数期末复习', '线性代数期末复习.zip', 'https://www.workbuddy.cn/space/d/e3cK4i8Ds4D2g9FhGcTeX2', 'media/resources/packages/linear-review.zip', ['la_det', 'la_matrix', 'la_rank', 'la_vector', 'la_system', 'la_eigen', 'la_diag', 'la_quadratic'], '原包与10份PDF已收录 · 7题同步', '含4套模拟卷及答案、2023—2024 A卷和补充复习题。', ['la-mock1-selected']),
   pack('calculus-finals-pack', 'calculus', '大一上数学期末模拟试题', '大一上数学期末模拟试题.zip', 'https://www.workbuddy.cn/space/d/lW57YGZ4BRB5EzWfAzDzqL', 'media/resources/packages/calculus-finals.zip', ['limit', 'deriv', 'integral', 'ode'], '原包与14份文件已收录 · 5题同步', '含2018—2022多套期末/模拟卷及答案；DOC原件可下载，未转录的页不标为可判分题。', ['ca-2020-selected']),

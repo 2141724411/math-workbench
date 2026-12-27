@@ -43,7 +43,7 @@ function drawPoster(st: StatsResult, state: AppState, kpTotal: number): string {
   ctx.font = 'bold 54px sans-serif'; ctx.fillStyle = '#102a43';
   ctx.fillText('因为热爱 · 所以数学', 200, 145);
   ctx.font = '28px sans-serif'; ctx.fillStyle = '#52667a';
-  ctx.fillText('数学工作台 V4.3 · 学习战绩卡', 202, 198);
+  ctx.fillText('数学工作台 V4.4 · 学习战绩卡', 202, 198);
 
   ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(2,136,209,0.12)'; ctx.shadowBlur = 30;
   ctx.beginPath(); ctx.roundRect(80, 270, 920, 430, 28); ctx.fill();
@@ -150,7 +150,7 @@ export function AboutView() {
         <BrandLogo size={64} />
         <div class="hero-info">
           <h2>因为热爱 · 所以数学</h2>
-          <p>数学工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V4.3（三科资料同步版）</b></p>
+          <p>数学工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V4.4（不挂科原书融入版）</b></p>
           <p class="muted">{kpCount} 考点 / {kbCount} 节知识库 / {questionCount} 道题 / {examCount} 套试卷 / {media.papers.length} 份原卷图 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
         </div>
         <div class="hero-btns">
@@ -170,8 +170,9 @@ export function AboutView() {
           </div>
         </div>
         <div class="community-card">
-          <div class="cc-title">✨ V4.3 三科内容与资料同步</div>
+          <div class="cc-title">✨ V4.4 高数不挂科原书回归</div>
           <ul class="compact-list">
+            <li><b>高数不挂科原书回归</b>：《高数不挂科（上）》2025 最终版（66 页）已收录进资料库，可在线逐页翻阅，并与知识库 18 节「期末不挂科」章节互相跳转，每节均配开悟笔记</li>
             <li><b>三科统一知识体系</b>：新增线性代数、概率论与数理统计的自学课堂、基本知识、公式、开悟笔记和配套练习</li>
             <li><b>资料同源关联</b>：原始资料、精选转录题、同步真题与知识点使用稳定 ID 互链，校对状态透明展示</li>
             <li><b>学习记录不迁移重开</b>：保留原高数 644 题、旧题目 ID、旧考点索引及既有作答、收藏、笔记与掌握记录</li>
