@@ -428,60 +428,28 @@ function createCore(options = {}) {
     throw new Error('服务端尚未配置 OIDC_CLIENT_SECRET（请写入 KV 键 cfg_oidc_secret）');
   }
 
-  // 纯 Promise.race 超时（不依赖 AbortController，兼容极简沙箱）
-  function withTimeout(promise, ms, label) {
-    let timer = null;
-    const timeoutP = new Promise((_, rej) => {
-      timer = setTimeout(() => rej(new Error(`${label || '请求'}超时（>${ms}ms）`)), ms);
-    });
-    return Promise.race([promise, timeoutP]).finally(() => { if (timer) clearTimeout(timer); });
-  }
-
-  async function httpGetJsonOnce(url, headers = {}, timeoutMs = 6500) {
-    const r = await withTimeout(
-      fetchImpl(url, { method: 'GET', headers: { Accept: 'application/json', ...headers } }),
-      timeoutMs, 'GET 外部接口'
-    );
-    if (!r.ok) throw new Error(`外部接口返回 HTTP ${r.status}`);
-    return withTimeout(r.json(), 3000, '解析 JSON');
-  }
-
+  // 注意：热铁盒极简沙箱不支持 setTimeout/clearTimeout，这里不设定时器，直接等待平台 fetch 完成。
   async function httpGetJson(url, headers = {}) {
-    try {
-      return await httpGetJsonOnce(url, headers, 6000);
-    } catch (e1) {
-      // JWKS / UserInfo 偶发网络抖动重试一次
-      return httpGetJsonOnce(url, headers, 6500);
-    }
+    const r = await fetchImpl(url, { method: 'GET', headers: { Accept: 'application/json', ...headers } });
+    if (!r.ok) throw new Error(`外部接口返回 HTTP ${r.status}`);
+    return r.json();
   }
 
-  async function httpPostFormOnce(url, data) {
+  async function httpPostForm(url, data) {
     const body = qsStringify(data);
-    const r = await withTimeout(fetchImpl(url, {
+    const r = await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
       body,
-    }), 7000, 'Token 交换');
-    const text = await withTimeout(r.text(), 3000, '读取 Token 响应');
+    });
+    const text = await r.text();
     let json = null;
     try { json = JSON.parse(text); } catch {}
     if (!r.ok || !json) {
       const msg = (json && (json.message || json.error_description || json.error)) || `HTTP ${r.status}`;
-      const err = new Error(`Token 端点返回错误：${String(msg).slice(0, 120)}`);
-      err.nonRetryable = r.status === 400 || r.status === 401 || r.status === 403;
-      throw err;
+      throw new Error(`Token 端点返回错误：${String(msg).slice(0, 120)}`);
     }
     return json;
-  }
-
-  async function httpPostForm(url, data) {
-    try {
-      return await httpPostFormOnce(url, data);
-    } catch (e) {
-      // 仅网络超时或服务端 5xx 抖动重试一次；invalid_grant / invalid_client 等业务拒绝绝不重试
-      if (e && e.nonRetryable) throw e;
-      return httpPostFormOnce(url, data);
-    }
   }
 
   async function getDiscovery(force = false) {
