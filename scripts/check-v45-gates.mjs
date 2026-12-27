@@ -391,7 +391,8 @@ try {
       paramsAfterBack === paramsAtKb && paramsAfterRoundTrip === paramsAtKb, { paramsAtKb, paramsAfterBack, paramsAfterRoundTrip });
 
     // 弹窗优先于页面返回
-    await goView('settings');
+    await goView('bank');
+    await page.waitForTimeout(300);
     await page.locator('button').filter({ hasText: '清空刷题进度' }).first().click();
     await page.waitForSelector('.modal-backdrop', { state: 'visible', timeout: 5000 });
     const viewBeforeModalBack = await page.evaluate(() => window.__v4Route?.view);
