@@ -94,7 +94,8 @@ try {
     await page.evaluate(() => document.querySelector('[data-nav="outline"]')?.click());
     await page.waitForTimeout(400);
     const masterStatText = await page.locator('.stat-row, .stat-card').allInnerTexts().catch(() => []);
-    check('考点梳理页面正常渲染（134 考点）', (await page.locator('text=134').count()) > 0);
+    const expectedKp = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/content/core.json'), 'utf8')).outline.reduce((n, c) => n + c.items.length, 0);
+    check(`考点梳理页面正常渲染（${expectedKp} 考点）`, (await page.locator(`text=${expectedKp}`).count()) > 0);
 
     // 刷新后仍从 IDB v4 快照恢复，不被遗留 v2_* 覆盖
     await page.reload({ waitUntil: 'load' });
@@ -141,10 +142,10 @@ try {
     // ===== 4. 模拟考场：闭卷随时改选项 + 不自动跳题 + 整卷复盘 + 刷新回看 =====
     const beforeMock = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('v4_state_backup') || '{}').records || {}).length);
 
-    // 侧栏 14 项全部为 4 个汉字，折叠窄栏仍显示文字
+    // 侧栏 15 项全部为 4 个汉字，折叠窄栏仍显示文字
     const navLabels = await page.locator('.sidebar .nav-item .nav-label').allInnerTexts();
-    const allFour = navLabels.length === 14 && navLabels.every(t => [...t.trim()].length === 4);
-    check('侧栏 14 个入口标签全部统一为 4 个字', allFour, navLabels);
+    const allFour = navLabels.length === 15 && navLabels.every(t => [...t.trim()].length === 4);
+    check('侧栏 15 个入口标签全部统一为 4 个字', allFour, navLabels);
     await page.evaluate(() => document.querySelector('.app-shell')?.classList.add('sidebar-collapsed'));
     await page.waitForTimeout(150);
     const collapsedVis = await page.evaluate(() => {
@@ -306,7 +307,53 @@ try {
     await ctx.close();
   }
 
-  // ===== 5. 移动端 375×812 全 14 视图浅色/深色巡检：裸 LaTeX、katex-error、横向溢出 =====
+  // ===== 4c. V4.3 资料 → 同源题 → 同步真题 → 知识/资料反向链路 =====
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+    const page = await ctx.newPage();
+    attachErrors(page, 'v43');
+    await page.goto('http://127.0.0.1:4175/', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__V4_READY__ === true, null, { timeout: 30000 });
+    await closeIntroIfOpen(page);
+    await page.evaluate(() => document.querySelector('[data-nav="resources"]')?.click());
+    await page.waitForSelector('[data-resource-id="linear-review-pack"]');
+    await page.locator('.subject-tabs button').filter({ hasText: '线性代数' }).click();
+    await page.waitForTimeout(200);
+    const linearResources = await page.locator('.resource-card').count();
+    check('资料库线性代数筛选显示该科资料', linearResources >= 10, linearResources);
+    await page.locator('[data-resource-id="linear-review-pack"] button').filter({ hasText: '同源练习' }).click();
+    await page.waitForSelector('.q-card[data-qid="la1-q01"]');
+    const linkedQ = qsData.find(q => q.id === 'la1-q01');
+    const bankCard = page.locator('.q-card[data-qid="la1-q01"]');
+    await bankCard.locator('.q-opt').nth(Number(linkedQ.ans)).click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('v4_state_backup') || '{}').records?.['la1-q01']?.ok === true, null, { timeout: 8000 });
+    check('资料库跳转题库同 ID 题并完成 C++ 判分', true);
+    await bankCard.locator('button').filter({ hasText: '同步真题' }).click();
+    await page.waitForSelector('.q-card[data-qid="la1-q01"]');
+    const examCard = page.locator('.q-card[data-qid="la1-q01"]');
+    check('同步真题复用题库题卡并显示同一作答记录', (await examCard.innerText()).includes('最近答对') && (await page.locator('.exam-linked-bar').filter({ hasText: 'la1-q01' }).innerText()).includes('la1-q01'));
+    await examCard.locator('button').filter({ hasText: '来源资料' }).click();
+    await page.waitForSelector('[data-resource-id="linear-review-pack"].is-highlighted');
+    check('真题可反向定位来源资料合集', await page.evaluate(() => window.__v4Route?.view === 'resources'));
+    await page.locator('[data-resource-id="linear-review-pack"] button').filter({ hasText: '关联知识' }).click();
+    await page.waitForTimeout(500);
+    check('资料可反向定位线性代数知识手册', await page.evaluate(() => window.__v4Route?.view === 'kb') && (await page.locator('.main-content').innerText()).includes('行列式'));
+    await page.evaluate(() => document.querySelector('[data-nav="study"]')?.click());
+    await page.waitForTimeout(250);
+    await page.locator('.subject-tabs button').filter({ hasText: '线性代数' }).click();
+    await page.waitForTimeout(300);
+    const linearStudy = await page.locator('.main-content').innerText();
+    check('线代自学课堂含核心公式、易错陷阱与开悟笔记', linearStudy.includes('核心公式') && linearStudy.includes('易错') && linearStudy.includes('开悟笔记'));
+    await page.evaluate(() => document.querySelector('[data-nav="formula"]')?.click());
+    await page.waitForTimeout(250);
+    await page.locator('.subject-tabs button').filter({ hasText: '概率论与数理统计' }).click();
+    await page.waitForTimeout(300);
+    check('概率公式筛选有实际 KaTeX 内容', (await page.locator('.formula-sheet-card').count()) > 0 && (await page.locator('.katex').count()) > 0);
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-v43-probability-formula.png') });
+    await ctx.close();
+  }
+
+  // ===== 5. 移动端 375×812 全 15 视图浅色/深色巡检：裸 LaTeX、katex-error、横向溢出 =====
   {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     const page = await ctx.newPage();
@@ -314,7 +361,7 @@ try {
     await page.goto('http://127.0.0.1:4175/', { waitUntil: 'load' });
     await page.waitForFunction(() => window.__V4_READY__ === true, null, { timeout: 30000 });
     await closeIntroIfOpen(page);
-    const ALL = ['study', 'outline', 'kb', 'formula', 'bank', 'exam', 'mock', 'papers', 'maps', 'flash', 'collection', 'tree', 'about', 'settings'];
+    const ALL = ['study', 'outline', 'kb', 'formula', 'resources', 'bank', 'exam', 'mock', 'papers', 'maps', 'flash', 'collection', 'tree', 'about', 'settings'];
     const viewAudit = {};
     for (const theme of ['light', 'dark']) {
       // 通过顶栏按钮切换主题（移动端顶栏按钮也可直接 DOM click）
@@ -359,6 +406,22 @@ try {
     await page.evaluate(() => document.querySelector('[data-nav="formula"]')?.click());
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOTS, 'mobile-light-formula.png') });
+    await page.evaluate(() => document.querySelector('[data-nav="resources"]')?.click());
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-light-resources-v43.png') });
+    await page.evaluate(() => document.querySelector('[data-nav="study"]')?.click());
+    await page.waitForTimeout(250);
+    await page.locator('.subject-tabs button').filter({ hasText: '线性代数' }).click();
+    await page.waitForTimeout(300);
+    const mobileLinear = await page.locator('.main-content').innerText();
+    check('手机端线代课堂可切换且包含公式与开悟笔记', mobileLinear.includes('核心公式') && mobileLinear.includes('开悟笔记'));
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-light-linear-study-v43.png') });
+    await page.evaluate(() => document.querySelector('[data-nav="formula"]')?.click());
+    await page.waitForTimeout(250);
+    await page.locator('.subject-tabs button').filter({ hasText: '概率论与数理统计' }).click();
+    await page.waitForTimeout(300);
+    check('手机端概率公式可切换且无页面横向溢出', (await page.locator('.formula-sheet-card').count()) > 0 && await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 2));
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-light-probability-formula-v43.png') });
     report.details.mobileAudit = viewAudit;
     await page.evaluate(() => document.querySelector('.app-shell')?.classList.add('sidebar-collapsed'));
     await page.locator('.menu-btn').first().click({ force: true });
@@ -371,7 +434,7 @@ try {
         visible4: items.every(el => { const l = el.querySelector('.nav-label'); const cs = getComputedStyle(l); return cs.display !== 'none' && l.getBoundingClientRect().width > 30 && [...(l.textContent || '').trim()].length === 4; })
       };
     });
-    check('手机抽屉即使带 sidebar-collapsed 也显示全部 14 个「图标+4字」入口', drawerLabels.open && drawerLabels.count === 14 && drawerLabels.visible4, drawerLabels);
+    check('手机抽屉即使带 sidebar-collapsed 也显示全部 15 个「图标+4字」入口', drawerLabels.open && drawerLabels.count === 15 && drawerLabels.visible4, drawerLabels);
     const bnLabels = await page.locator('.bottom-nav button span').allInnerTexts();
     check('手机底部 Tab 全部统一为 4 字', bnLabels.length === 5 && bnLabels.every(t => [...t.trim()].length === 4), bnLabels);
     await page.screenshot({ path: path.join(SHOTS, 'mobile-drawer-4char-labels.png') });

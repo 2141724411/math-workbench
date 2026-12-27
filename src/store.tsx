@@ -12,20 +12,21 @@ import { parseViewHash, buildViewHash } from './core/vanilla/hash-route.mjs';
 import { probeCloud, backupToCloud as apiCloudBackup, restoreFromCloud as apiCloudRestore } from './lib/cloudSync';
 
 export type ViewId =
-  | 'study' | 'outline' | 'kb' | 'formula' | 'bank' | 'exam' | 'mock' | 'papers'
+  | 'study' | 'outline' | 'kb' | 'formula' | 'resources' | 'bank' | 'exam' | 'mock' | 'papers'
   | 'maps' | 'flash' | 'collection' | 'tree' | 'about' | 'settings';
 
 export interface ViewMeta { id: ViewId; label: string; icon: string; group: string; badge?: string }
 
 export const VIEWS: ViewMeta[] = [
   { id: 'study', label: '自学课堂', icon: 'book', group: '学习空间' },
-  { id: 'outline', label: '考点梳理', icon: 'list', group: '学习空间', badge: '134' },
-  { id: 'kb', label: '知识手册', icon: 'book2', group: '学习空间', badge: '94' },
+  { id: 'outline', label: '考点梳理', icon: 'list', group: '学习空间' },
+  { id: 'kb', label: '知识手册', icon: 'book2', group: '学习空间' },
   { id: 'formula', label: '公式速查', icon: 'grid', group: '学习空间' },
-  { id: 'bank', label: '题库练习', icon: 'pen', group: '训练', badge: '644' },
+  { id: 'resources', label: '资料中心', icon: 'paper', group: '学习空间' },
+  { id: 'bank', label: '题库练习', icon: 'pen', group: '训练' },
   { id: 'exam', label: '期末真题', icon: 'file', group: '训练' },
   { id: 'mock', label: '模拟考场', icon: 'clock', group: '训练', badge: 'NEW' },
-  { id: 'papers', label: '真题原卷', icon: 'paper', group: '训练', badge: '14' },
+  { id: 'papers', label: '真题原卷', icon: 'paper', group: '训练' },
   { id: 'maps', label: '讲义导图', icon: 'map', group: '训练' },
   { id: 'flash', label: '闪卡速记', icon: 'cards', group: '训练' },
   { id: 'collection', label: '错题收藏', icon: 'bookmark', group: '训练' },
@@ -291,7 +292,7 @@ class AppStore {
     if (this.cloudBusy) return;
     this.cloudBusy = true; this.emit();
     try {
-      const rev = await apiCloudBackup(() => this.core.call('exportBackup'), '4.2.0');
+      const rev = await apiCloudBackup(() => this.core.call('exportBackup'), this.bundles.core.version);
       this.cloudLatestRev = rev; this.cloudLoggedIn = true;
       this.toast(`已备份到云端（第 ${rev} 版）`);
     } catch (e: any) {
@@ -329,7 +330,7 @@ class AppStore {
   async exportData() {
     try {
       const data = await this.core.call('exportBackup');
-      const name = `高数工作台备份_${new Date().toISOString().slice(0, 10)}.json`;
+      const name = `数学工作台备份_${new Date().toISOString().slice(0, 10)}.json`;
       downloadJson(name, data);
       this.toast('备份文件已导出（包含 v4 快照与 v2 兼容键）');
       return data;

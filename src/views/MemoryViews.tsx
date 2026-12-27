@@ -3,14 +3,17 @@ import { store, useStore } from '../store';
 import { Blocks, Icon, MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { QuestionCard } from '../components/QuestionCard';
 import { ImageViewer } from '../components/ImageViewer';
+import { SubjectTabs } from '../components/SubjectTabs';
 import { LEVEL_NAMES, REASON_NAMES, mediaUrl } from '../lib/utils';
 import type { FlashCard, Inline, LectureCard, MindNode, QuestionItem } from '../types';
 
 export function FlashView() {
   useStore();
   const deck = store.bundles.qb.flashDeck;
+  const [subject, setSubject] = useState<string>(store.viewParams.subject || 'all');
   const [group, setGroup] = useState<string>(store.viewParams.group || 'all');
-  const groups = useMemo(() => Array.from(new Set(deck.map(c => c.group))), [deck]);
+  const subjectDeck = useMemo(() => deck.filter(c => subject === 'all' || (c.subject || 'calculus') === subject), [deck, subject]);
+  const groups = useMemo(() => Array.from(new Set(subjectDeck.map(c => c.group))), [subjectDeck]);
   const deckMap = useMemo(() => new Map(deck.map(c => [c.id, c])), [deck]);
 
   const [queue, setQueue] = useState<string[]>([]);
@@ -18,13 +21,13 @@ export function FlashView() {
   const [shown, setShown] = useState(false);
   const [sessionDone, setSessionDone] = useState(false);
 
-  async function buildQueue(nextGroup: string) {
-    const ids = deck.filter(c => nextGroup === 'all' || c.group === nextGroup).map(c => c.id);
+  async function buildQueue(nextGroup: string, nextSubject: string = subject) {
+    const ids = deck.filter(c => (nextSubject === 'all' || (c.subject || 'calculus') === nextSubject) && (nextGroup === 'all' || c.group === nextGroup)).map(c => c.id);
     const res = await store.core.call<{ queue: string[] }>('buildFlashQueue', { ids });
     setQueue(res.queue); setPos(0); setShown(false); setSessionDone(false);
   }
 
-  useEffect(() => { buildQueue(group); }, [group]);
+  useEffect(() => { buildQueue(group, subject); }, [group, subject]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -56,7 +59,7 @@ export function FlashView() {
     if (g === 3 && res?.lvl >= 4) store.toast('🎉 这张卡已掌握！');
   }
 
-  const scopedDeck = group === 'all' ? deck : deck.filter(c => c.group === group);
+  const scopedDeck = group === 'all' ? subjectDeck : subjectDeck.filter(c => c.group === group);
   const mastered = scopedDeck.filter(c => (store.state.fc[c.id]?.lvl || 0) >= 4).length;
   const newCount = scopedDeck.filter(c => !store.state.fc[c.id]).length;
   const curCard: FlashCard | undefined = deckMap.get(queue[pos]);
@@ -83,6 +86,7 @@ export function FlashView() {
         {LEVEL_NAMES.map((n, i) => <div key={n} class="fc-lv-item"><span>{n}</span><div class="mini-bar"><span style={{ width: `${Math.min(100, ((st.fcLevels?.[i] || 0) / Math.max(1, st.fcLearned || 1)) * 100)}%` }} /></div><b>{st.fcLevels?.[i] || 0}</b></div>)}
       </div>
 
+      <SubjectTabs value={subject} onChange={v => { setSubject(v); setGroup('all'); }} />
       <div class="seg wrap-seg" style="margin-bottom:16px">
         <button class={group === 'all' ? 'active' : ''} onClick={() => setGroup('all')}>全部卡片</button>
         {groups.map(g => <button key={g} class={group === g ? 'active' : ''} onClick={() => setGroup(g)}>{g}</button>)}

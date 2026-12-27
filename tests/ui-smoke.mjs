@@ -27,7 +27,7 @@ const browser = await chromium.launch({
 });
 
 const results = { web: {}, single: {} };
-const ALL_VIEWS = ['study', 'outline', 'kb', 'formula', 'bank', 'exam', 'mock', 'papers', 'maps', 'flash', 'collection', 'tree', 'about', 'settings'];
+const ALL_VIEWS = ['study', 'outline', 'kb', 'formula', 'resources', 'bank', 'exam', 'mock', 'papers', 'maps', 'flash', 'collection', 'tree', 'about', 'settings'];
 
 async function auditPage(page, label) {
   const pageErrors = [];

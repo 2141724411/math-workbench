@@ -2,11 +2,16 @@ import { useMemo, useState } from 'preact/hooks';
 import { store, useStore } from '../store';
 import { Blocks, MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { SCOPE_LABELS, copyText, plainInlineText } from '../lib/utils';
+import { SubjectTabs } from '../components/SubjectTabs';
 
 export function StudyView() {
   useStore();
-  const chapters = store.bundles.core.study;
-  const initialIdx = Math.max(0, chapters.findIndex(c => c.id === (store.viewParams.chapter || store.state.settings.chapter)));
+  const allChapters = store.bundles.core.study;
+  const wantedChapter = store.viewParams.chapter || store.state.settings.chapter;
+  const initialSubject = store.viewParams.subject || allChapters.find(c => c.id === wantedChapter)?.subject || 'all';
+  const [subject, setSubject] = useState(initialSubject);
+  const chapters = subject === 'all' ? allChapters : allChapters.filter(c => (c.subject || 'calculus') === subject);
+  const initialIdx = Math.max(0, chapters.findIndex(c => c.id === wantedChapter));
   const [chIdx, setChIdx] = useState(initialIdx < 0 ? 0 : initialIdx);
   const [secIdx, setSecIdx] = useState(store.viewParams.secIndex ?? 0);
   const [quoteIdx, setQuoteIdx] = useState(0);
@@ -23,7 +28,8 @@ export function StudyView() {
     store.act('setSetting', { key: 'chapter', value: chapters[i].id }, true);
   }
 
-  const weak = [...st.moduleStats].filter(m => m.total > 0).sort((a, b) => a.rate - b.rate || b.total - a.total).slice(0, 3);
+  const visibleTopics = new Set(chapters.flatMap(c => c.sections.map(s => s.selfTest).filter(Boolean)));
+  const weak = [...st.moduleStats].filter(m => m.total > 0 && (subject === 'all' || visibleTopics.has(m.topic))).sort((a, b) => a.rate - b.rate || b.total - a.total).slice(0, 3);
 
   return (
     <div data-view-id="study" class="view-section">
@@ -34,9 +40,11 @@ export function StudyView() {
         </div>
         <div class="page-head-actions">
           <span class="tag accent-tag">{SCOPE_LABELS[ch.scope] || '数一·数二通用'}</span>
-          <button class="btn sm" onClick={() => store.navigate('bank')}>进入题库</button>
+          <button class="btn sm" onClick={() => store.navigate('bank', { topic: sec.selfTest || undefined, subject })}>进入题库</button>
         </div>
       </div>
+
+      <SubjectTabs value={subject} onChange={v => { setSubject(v); setChIdx(0); setSecIdx(0); }} />
 
       <div class="seg chapter-pills">
         {chapters.map((c, i) => {
@@ -187,22 +195,22 @@ export function StudyView() {
 export function OutlineView() {
   useStore();
   const [filter, setFilter] = useState<'all' | 'todo' | 'done'>('all');
+  const [subject, setSubject] = useState(store.viewParams.subject || 'all');
   const [chFilter, setChFilter] = useState<string>('all');
   const [kw, setKw] = useState('');
   const outline = store.bundles.core.outline;
   const mastered = store.state.mastered;
+  const outlineEntries = outline.map((c, ci) => ({ c, ci })).filter(({ c }) => subject === 'all' || (c.subject || 'calculus') === subject);
   let total = 0, done = 0;
-  outline.forEach((c, ci) => c.items.forEach((_, ii) => { total++; if (mastered[`${ci}-${ii}`]) done++; }));
-
-  const chNames = Object.values(store.bundles.core.chapterMeta).map(v => v.short);
+  outlineEntries.forEach(({ c, ci }) => c.items.forEach((_, ii) => { total++; if (mastered[`${ci}-${ii}`]) done++; }));
 
   return (
     <div data-view-id="outline" class="view-section">
       <div class="page-head">
-        <div><h1>考点梳理</h1><div class="sub">全书 134 个考点清单 · 点击勾选掌握状态（键格式与 v2 完全兼容）</div></div>
+        <div><h1>考点梳理</h1><div class="sub">三科 {outline.reduce((n, c) => n + c.items.length, 0)} 个考点 · 当前 {total} 个 · 勾选掌握状态（旧索引保持兼容）</div></div>
         <div class="page-head-actions">
           <Seg options={[{ value: 'all', label: '全部' }, { value: 'todo', label: '未掌握' }, { value: 'done', label: '已掌握' }]} value={filter} onChange={setFilter} />
-          <button class="btn sm" onClick={() => store.confirm('重置掌握状态', '确定清空全部 134 个考点的掌握勾选吗？', async () => { await store.act('resetMastered', { confirm: true }); store.toast('已重置'); }, true)}>重置</button>
+          <button class="btn sm" onClick={() => store.confirm('重置掌握状态', `确定清空全部 ${outline.reduce((n, c) => n + c.items.length, 0)} 个考点的掌握勾选吗？`, async () => { await store.act('resetMastered', { confirm: true }); store.toast('已重置'); }, true)}>重置</button>
         </div>
       </div>
 
@@ -212,15 +220,16 @@ export function OutlineView() {
       <Progress pct={done / total * 100} />
       <div style="height:14px" />
 
+      <SubjectTabs value={subject} onChange={v => { setSubject(v); setChFilter('all'); }} />
       <div class="toolbar-wrap">
         <input class="input search-input" placeholder="搜索考点名称或考查方式…" value={kw} onInput={e => setKw((e.target as HTMLInputElement).value)} />
         <select class="select" value={chFilter} onChange={e => setChFilter((e.target as HTMLSelectElement).value)}>
           <option value="all">全部章节</option>
-          {chNames.map((n, i) => <option key={i} value={String(i)}>第{i + 1}章 · {n}</option>)}
+          {outlineEntries.map(({ c, ci }) => <option key={ci} value={String(ci)}>{c.ch}</option>)}
         </select>
       </div>
 
-      {outline.map((c, ci) => {
+      {outlineEntries.map(({ c, ci }) => {
         if (chFilter !== 'all' && Number(chFilter) !== ci) return null;
         const visible = c.items.map((it, ii) => ({ it, ii, key: `${ci}-${ii}` })).filter(({ it, key }) => {
           const isDone = !!mastered[key];
@@ -260,13 +269,21 @@ export function OutlineView() {
 
 export function KbView() {
   useStore();
-  const kb = store.bundles.core.kb;
+  const allKb = store.bundles.core.kb;
   const meta = store.bundles.core.meta;
-  const initCh = typeof store.viewParams.ch === 'number' ? Math.max(0, Math.min(kb.length - 1, store.viewParams.ch)) : 0;
-  const [chIdx, setChIdx] = useState(initCh);
+  const topicParam = store.viewParams.topic || '';
+  const topicGlobalIdx = topicParam ? allKb.findIndex(c => c.secs.some(s => s.topic === topicParam) || store.bundles.core.chapterMeta[c.id || '']?.topic === topicParam) : -1;
+  const requestedGlobal = typeof store.viewParams.ch === 'number' ? Math.max(0, Math.min(allKb.length - 1, store.viewParams.ch)) : (topicGlobalIdx >= 0 ? topicGlobalIdx : 0);
+  const initialSubject = store.viewParams.subject || (topicGlobalIdx >= 0 ? allKb[topicGlobalIdx]?.subject || 'calculus' : 'all');
+  const [subject, setSubject] = useState(initialSubject);
+  const kbEntries = allKb.map((c, globalIdx) => ({ c, globalIdx })).filter(({ c }) => subject === 'all' || (c.subject || 'calculus') === subject);
+  const initialPos = Math.max(0, kbEntries.findIndex(x => x.globalIdx === requestedGlobal));
+  const [chIdx, setChIdx] = useState(initialPos);
   const [secIdx, setSecIdx] = useState(typeof store.viewParams.sec === 'number' ? Math.max(0, store.viewParams.sec) : 0);
   const [kw, setKw] = useState('');
-  const ch = kb[chIdx] || kb[0];
+  const currentEntry = kbEntries[Math.min(chIdx, Math.max(0, kbEntries.length - 1))] || kbEntries[0];
+  const ch = currentEntry.c;
+  const globalChIdx = currentEntry.globalIdx;
 
   const filteredSecs = ch.secs.map((s, i) => ({ s, i })).filter(({ s }) => {
     if (!kw.trim()) return true;
@@ -275,18 +292,19 @@ export function KbView() {
   });
   const activeIdx = Math.min(secIdx, ch.secs.length - 1);
   const sec = ch.secs[activeIdx];
-  const mk = `${chIdx}-${activeIdx}`;
+  const mk = `${globalChIdx}-${activeIdx}`;
   const m = meta[mk];
   const mAst = store.bundles.core.metaAst?.[mk];
-  const topicKey = store.bundles.core.chapterMeta[`ch${chIdx + 1}`]?.topic;
+  const topicKey = ch.secs[activeIdx]?.topic || store.bundles.core.chapterMeta[ch.id || `ch${globalChIdx + 1}`]?.topic;
 
   return (
     <div data-view-id="kb" class="view-section">
       <div class="page-head">
-        <div><h1>知识库</h1><div class="sub">{kb.reduce((sum, c) => sum + c.secs.length, 0)} 节完整讲义正文 · 前置要求 / 核心结论 / 易错陷阱随节对照</div></div>
+        <div><h1>知识库</h1><div class="sub">{allKb.reduce((sum, c) => sum + c.secs.length, 0)} 节完整讲义正文 · 基本知识 / 开悟笔记 / 公式 / 易错陷阱随节对照</div></div>
       </div>
+      <SubjectTabs value={subject} onChange={v => { setSubject(v); setChIdx(0); setSecIdx(0); }} />
       <div class="seg chapter-pills">
-        {kb.map((c, i) => <button key={i} class={i === chIdx ? 'active' : ''} onClick={() => { setChIdx(i); setSecIdx(0); }}>{c.ch.split('、')[1] || c.ch}</button>)}
+        {kbEntries.map(({ c }, i) => <button key={c.id || i} class={i === chIdx ? 'active' : ''} onClick={() => { setChIdx(i); setSecIdx(0); }}>{c.ch.split('、')[1] || c.ch}</button>)}
       </div>
 
       <div class="study-layout">
@@ -339,12 +357,14 @@ export function KbView() {
 export function FormulaView() {
   useStore();
   const groups = store.bundles.core.formulaSheet;
+  const [subject, setSubject] = useState(store.viewParams.subject || 'all');
   const [group, setGroup] = useState('all');
   const [kw, setKw] = useState('');
+  const visibleGroups = groups.filter(g => subject === 'all' || (g.subject || 'calculus') === subject);
 
   const items = useMemo(() => {
     const out: { group: string; name: string; tex: string; note: any; id: string }[] = [];
-    groups.forEach(g => {
+    visibleGroups.forEach(g => {
       if (group !== 'all' && g.group !== group) return;
       g.items.forEach(it => {
         const hay = (it.name + ' ' + it.tex + ' ' + plainInlineText(it.note)).toLowerCase();
@@ -353,7 +373,7 @@ export function FormulaView() {
       });
     });
     return out;
-  }, [group, kw]);
+  }, [group, kw, subject]);
 
   return (
     <div data-view-id="formula" class="view-section">
@@ -361,10 +381,11 @@ export function FormulaView() {
         <div><h1>公式速查</h1><div class="sub">{groups.reduce((a, g) => a + g.items.length, 0)} 条核心公式 · 全部 KaTeX 0.19.1 渲染 · 备注数学片段也已结构化</div></div>
         <button class="btn primary sm" onClick={() => store.navigate('flash')}>去闪卡背公式 →</button>
       </div>
-      <input class="input search-input full" placeholder="搜索公式名称、说明或 LaTeX 命令（如 洛必达 / 泰勒 / frac）…" value={kw} onInput={e => setKw((e.target as HTMLInputElement).value)} />
+      <SubjectTabs value={subject} onChange={v => { setSubject(v); setGroup('all'); }} />
+      <input class="input search-input full" placeholder="搜索公式名称、说明或 LaTeX 命令（如 行列式 / 贝叶斯 / frac）…" value={kw} onInput={e => setKw((e.target as HTMLInputElement).value)} />
       <div class="seg wrap-seg" style="margin:12px 0 18px">
         <button class={group === 'all' ? 'active' : ''} onClick={() => setGroup('all')}>全部</button>
-        {groups.map(g => <button key={g.group} class={group === g.group ? 'active' : ''} onClick={() => setGroup(g.group)}>{g.group}</button>)}
+        {visibleGroups.map(g => <button key={g.group} class={group === g.group ? 'active' : ''} onClick={() => setGroup(g.group)}>{g.group}</button>)}
       </div>
 
       <div class="formula-sheet-grid">

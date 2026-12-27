@@ -9,7 +9,7 @@ const QQ_GROUP = '2154084624';
 const GITHUB_URL = 'https://github.com/2141724411/math-workbench';
 const SITE_URL = 'https://2141724411.github.io/math-workbench/';
 
-function calcAchievements(st: StatsResult, state: AppState) {
+function calcAchievements(st: StatsResult, state: AppState, kpTotal: number) {
   const m = st.masteredCount, q = st.done, total = st.checkinCount, best = st.bestStreak;
   const arr = [
     { name: '启程', desc: '完成第一次打卡', got: total >= 1, now: total, need: 1 },
@@ -17,7 +17,7 @@ function calcAchievements(st: StatsResult, state: AppState) {
     { name: '七日之约', desc: '最长连续打卡 7 天', got: best >= 7, now: best, need: 7 },
     { name: '小有积累', desc: '掌握 10 个考点', got: m >= 10, now: m, need: 10 },
     { name: '渐入佳境', desc: '掌握 40 个考点', got: m >= 40, now: m, need: 40 },
-    { name: '全纲在握', desc: '掌握全部 134 个考点', got: m >= 134, now: m, need: 134 },
+    { name: '全纲在握', desc: `掌握全部 ${kpTotal} 个考点`, got: m >= kpTotal, now: m, need: kpTotal },
     { name: '初刷题海', desc: '练习 30 道题', got: q >= 30, now: q, need: 30 },
     { name: '题海纵横', desc: '练习 150 道题', got: q >= 150, now: q, need: 150 },
     { name: '错题成册', desc: '错题本收录 10 题', got: state.wrong.length >= 10, now: state.wrong.length, need: 10 },
@@ -28,7 +28,7 @@ function calcAchievements(st: StatsResult, state: AppState) {
   return arr;
 }
 
-function drawPoster(st: StatsResult, state: AppState): string {
+function drawPoster(st: StatsResult, state: AppState, kpTotal: number): string {
   const canvas = document.createElement('canvas');
   canvas.width = 1080; canvas.height = 1350;
   const ctx = canvas.getContext('2d')!;
@@ -43,7 +43,7 @@ function drawPoster(st: StatsResult, state: AppState): string {
   ctx.font = 'bold 54px sans-serif'; ctx.fillStyle = '#102a43';
   ctx.fillText('因为热爱 · 所以数学', 200, 145);
   ctx.font = '28px sans-serif'; ctx.fillStyle = '#52667a';
-  ctx.fillText('高数工作台 V4.2 · 学习战绩卡', 202, 198);
+  ctx.fillText('数学工作台 V4.3 · 学习战绩卡', 202, 198);
 
   ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(2,136,209,0.12)'; ctx.shadowBlur = 30;
   ctx.beginPath(); ctx.roundRect(80, 270, 920, 430, 28); ctx.fill();
@@ -53,7 +53,7 @@ function drawPoster(st: StatsResult, state: AppState): string {
   ctx.fillStyle = '#334e68'; ctx.font = '32px sans-serif'; ctx.fillText('做题正确率', 135, 485);
 
   const items = [
-    { label: '累计做题', v: `${st.done} 题` }, { label: '掌握考点', v: `${st.masteredCount}/134` },
+    { label: '累计做题', v: `${st.done} 题` }, { label: '掌握考点', v: `${st.masteredCount}/${kpTotal}` },
     { label: '累计打卡', v: `${st.checkinCount} 天` }, { label: '连续打卡', v: `${st.streakDays} 天` },
     { label: '错题待订正', v: `${st.wrongCount} 题` }, { label: '模考次数', v: `${state.mockhist.length} 次` }
   ];
@@ -79,7 +79,10 @@ export function AboutView() {
   useStore();
   const st = store.stats, state = store.state;
   const media = store.bundles.media;
-  const achievements = calcAchievements(st, state);
+  const kpCount = store.bundles.core.outline.reduce((sum, c) => sum + c.items.length, 0);
+  const questionCount = store.bundles.qb.questions.length;
+  const examCount = store.bundles.eb.exams.length;
+  const achievements = calcAchievements(st, state, kpCount);
   const gotCount = achievements.filter(a => a.got).length;
   const visual = media.visualAssets;
   const kbCount = store.bundles.core.kb.reduce((sum, c) => sum + c.secs.length, 0);
@@ -90,7 +93,7 @@ export function AboutView() {
       wide: true,
       render: (close) => (
         <div class="support-modal-body">
-          <p style="line-height:1.8;color:var(--tx-2)">134 考点、{kbCount} 节知识库、644 道精选题、14 套期末真题与公式速查，全部整理自公开资料并离线内置，无广告、无付费墙。如果这套工作台帮你少走了一点弯路，欢迎加入交流群一起打磨！</p>
+          <p style="line-height:1.8;color:var(--tx-2)">{kpCount} 考点、{kbCount} 节知识库、{questionCount} 道题、{examCount} 套试卷与公式速查，覆盖高数、线代、概率论与数理统计，无广告、无付费墙。如果这套工作台帮你少走了一点弯路，欢迎加入交流群一起打磨！</p>
           <div class="community-grid" style="margin-top:14px">
             <div class="community-card">
               <b>考研高数交流 QQ 群</b>
@@ -115,15 +118,15 @@ export function AboutView() {
 
   function makePoster() {
     try {
-      const url = drawPoster(st, state);
+      const url = drawPoster(st, state, kpCount);
       store.openModal({
-        title: '我的高数战绩卡',
+        title: '我的数学战绩卡',
         wide: true,
         render: () => (
           <div style="text-align:center">
             <img src={url} alt="战绩卡" style="max-width:340px;width:100%;border-radius:16px;border:1px solid var(--border)" />
             <div style="margin-top:12px;display:flex;gap:10px;justify-content:center">
-              <a class="btn primary" href={url} download={`高数战绩卡_${todayLocalStr()}.png`}>下载 PNG 战绩卡</a>
+              <a class="btn primary" href={url} download={`数学战绩卡_${todayLocalStr()}.png`}>下载 PNG 战绩卡</a>
             </div>
           </div>
         )
@@ -147,11 +150,11 @@ export function AboutView() {
         <BrandLogo size={64} />
         <div class="hero-info">
           <h2>因为热爱 · 所以数学</h2>
-          <p>考研高数工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V4.2（微分重构版）</b></p>
-          <p class="muted">134 考点 / {kbCount} 节知识库 / 644 精选题库 / 14 套期末真题与原卷 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
+          <p>数学工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V4.3（三科资料同步版）</b></p>
+          <p class="muted">{kpCount} 考点 / {kbCount} 节知识库 / {questionCount} 道题 / {examCount} 套试卷 / {media.papers.length} 份原卷图 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
         </div>
         <div class="hero-btns">
-          <button class="btn primary" onClick={async () => { const text = `因为热爱·所以数学——高数工作台（QQ群 ${QQ_GROUP}）`; if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '高数工作台', text, url: location.href }); return; } catch {} } const ok = await copyText(text + ' ' + SITE_URL); store.toast(ok ? '分享文案已复制' : '请复制链接分享'); }}>分享本站</button>
+          <button class="btn primary" onClick={async () => { const text = `因为热爱·所以数学——数学工作台（QQ群 ${QQ_GROUP}）`; if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '数学工作台', text, url: location.href }); return; } catch {} } const ok = await copyText(text + ' ' + SITE_URL); store.toast(ok ? '分享文案已复制' : '请复制链接分享'); }}>分享本站</button>
           <button class="btn" onClick={openSupport}>支持作者 / 加群</button>
           <button class="btn" onClick={() => openExternal(GITHUB_URL)}>GitHub 仓库</button>
         </div>
@@ -167,12 +170,12 @@ export function AboutView() {
           </div>
         </div>
         <div class="community-card">
-          <div class="cc-title">✨ V4.2 微分重构亮点</div>
+          <div class="cc-title">✨ V4.3 三科内容与资料同步</div>
           <ul class="compact-list">
-            <li><b>三件套基础层</b>：缩放/路由/存储/备份信封抽成原生 JS 纯函数（<a href="./trio/" target="_blank" rel="noopener noreferrer">打开三件套实验页 →</a>）</li>
-            <li><b>框架薄壳化</b>：Preact（React 同生态）只负责视图绑定，核心算法与框架解耦</li>
-            <li><b>Django / 云函数后端</b>：Python Django 或热铁盒云函数接管 E时代通行证 OIDC 登录与学习数据云端备份（同源部署自动开启）</li>
-            <li><b>V4.1 内容保留</b>：《高数不挂科（上）》融合与高清图片查看器完整保留</li>
+            <li><b>三科统一知识体系</b>：新增线性代数、概率论与数理统计的自学课堂、基本知识、公式、开悟笔记和配套练习</li>
+            <li><b>资料同源关联</b>：原始资料、精选转录题、同步真题与知识点使用稳定 ID 互链，校对状态透明展示</li>
+            <li><b>学习记录不迁移重开</b>：保留原高数 644 题、旧题目 ID、旧考点索引及既有作答、收藏、笔记与掌握记录</li>
+            <li><b>既有架构保留</b>：C++20 内核、Preact 薄壳、Django / 云函数 OIDC 与云备份继续沿用（<a href="./trio/" target="_blank" rel="noopener noreferrer">三件套实验页 →</a>）</li>
           </ul>
         </div>
       </div>
@@ -208,7 +211,7 @@ export function AboutView() {
         </div>
         <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
           <button class="btn primary" onClick={makePoster}>🖼 生成战绩卡</button>
-          <button class="btn" onClick={() => copyText(`【因为热爱·所以数学】我在高数工作台累计打卡 ${st.checkinCount} 天，刷题 ${st.done} 题，正确率 ${st.rate}%，掌握 ${st.masteredCount}/134 个考点。加入 QQ 群 ${QQ_GROUP} 一起学高数！`).then(() => store.toast('分享文案已复制'))}>复制分享文案</button>
+          <button class="btn" onClick={() => copyText(`【因为热爱·所以数学】我在数学工作台累计打卡 ${st.checkinCount} 天，刷题 ${st.done} 题，正确率 ${st.rate}%，掌握 ${st.masteredCount}/${kpCount} 个考点。加入 QQ 群 ${QQ_GROUP} 一起学数学！`).then(() => store.toast('分享文案已复制'))}>复制分享文案</button>
         </div>
       </div>
 
@@ -403,8 +406,8 @@ export function SettingsView() {
               <button class="btn" onClick={async () => {
                 const b = await store.core.call('exportBackup');
                 const text = JSON.stringify(b);
-                if (window.MathCoreAndroid?.shareText) window.MathCoreAndroid.shareText('高数工作台备份', text);
-                else if (navigator.share) { try { await navigator.share({ title: '高数工作台备份', text }); } catch {} }
+                if (window.MathCoreAndroid?.shareText) window.MathCoreAndroid.shareText('数学工作台备份', text);
+                else if (navigator.share) { try { await navigator.share({ title: '数学工作台备份', text }); } catch {} }
               }}>分享备份文本</button>
             )}
             <button class="btn" onClick={() => store.openIntro()}>查看新手引导与社群</button>

@@ -7,6 +7,7 @@ import * as cheerio from 'cheerio';
 import Ajv from 'ajv';
 import { convertBareText } from './math-text.mjs';
 import { execFileSync } from 'node:child_process';
+import { expandedStudy, expandedKb, expandedOutline, expandedFormulaGroups, expandedModName, expandedChapterMeta, expandedQuestions, expandedExamMeta, expandedResources } from './expanded-content.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -199,11 +200,11 @@ function htmlToBlocks(html, where = '') {
 function plainToAst(s, where) { return inlineText(s, where); }
 
 // ---------------- 1. 自学课堂 AST（已含洛必达 1.5 与 1.4 细讲） ----------------
-const studyRaw = loadRaw('STUDY_BOOK');
+const studyRaw = [...loadRaw('STUDY_BOOK'), ...expandedStudy];
 const study = studyRaw.map(ch => ({
-  id: ch.id, chapter: ch.chapter, scope: ch.scope, intro: plainToAst(ch.intro, `${ch.id}/intro`),
+  id: ch.id, chapter: ch.chapter, scope: ch.scope, subject: ch.subject || 'calculus', intro: plainToAst(ch.intro, `${ch.id}/intro`),
   sections: ch.sections.map(s => ({
-    id: s.id, num: s.num, title: s.title, scope: s.scope,
+    id: s.id, num: s.num, title: s.title, scope: s.scope, topic: s.topic || null,
     why: plainToAst(s.why, `${s.id}/why`),
     defs: (s.defs || []).map(d => ({ t: d.t, tAst: plainToAst(d.t, `${s.id}/deft`), c: plainToAst(d.c, `${s.id}/defs`) })),
     formulas: (s.formulas || []).map(f => ({ tex: f.tex, note: plainToAst(f.note || '', `${s.id}/note`) })),
@@ -224,17 +225,18 @@ const study = studyRaw.map(ch => ({
 for (const ch of study) for (const s of ch.sections) for (const f of s.formulas) checkMath(f.tex, true, `${s.id}/formula`);
 
 // ---------------- 2. 知识库结构化 Block AST ----------------
-const kbRaw = loadRaw('KB');
-const kb = kbRaw.map(ch => ({
+const kbRaw = [...loadRaw('KB'), ...expandedKb()];
+const kb = kbRaw.map((ch, ci) => ({
+  id: ch.id || `ch${ci + 1}`, subject: ch.subject || 'calculus',
   ch: ch.ch,
   brief: plainToAst(ch.brief || '', `${ch.ch}/brief`),
-  secs: ch.secs.map((s, si) => ({ t: s.t, blocks: htmlToBlocks(s.h, `kb/${ch.ch}/${si}`) }))
+  secs: ch.secs.map((s, si) => ({ id: s.id || `${ch.id || `ch${ci + 1}`}-sec${si + 1}`, topic: s.topic || null, t: s.t, blocks: htmlToBlocks(s.h, `kb/${ch.ch}/${si}`) }))
 }));
 
 // ---------------- 3. 公式速查 + 闪卡 ----------------
-const fsRaw = loadRaw('FORMULA_SHEET');
+const fsRaw = [...loadRaw('FORMULA_SHEET'), ...expandedFormulaGroups()];
 const formulaSheet = fsRaw.map((g, gi) => ({
-  group: g.group, focus: g.focus,
+  group: g.group, subject: g.subject || 'calculus', focus: g.focus,
   items: g.items.map((it, ii) => ({
     id: `${g.group}-${ii}`, group: gi, groupName: g.group,
     name: it.name, tex: it.tex,
@@ -243,11 +245,21 @@ const formulaSheet = fsRaw.map((g, gi) => ({
 }));
 for (const g of formulaSheet) for (const it of g.items) checkMath(it.tex, true, `formulaTex/${it.id}`);
 
-const META = loadRaw('META');
+const META = { ...loadRaw('META') };
+// 新增科目沿用同一 META 结构；高数原有 0-0…7-x 键完全不动。
+expandedStudy.forEach((ch, i) => {
+  const ci = kbRaw.length - expandedStudy.length + i;
+  const s = ch.sections[0];
+  META[`${ci}-0`] = {
+    p: `前置：${i === 0 || i === 8 ? '基础代数与函数知识' : '按本课程章节顺序复习前置知识'}`,
+    c: s.defs.map(d => d.c),
+    tr: [...s.traps]
+  };
+});
 // 构建闪卡完整牌组（公式卡 + META 概念结论/陷阱卡）
 const flashDeck = [];
 for (const g of formulaSheet) for (const it of g.items) {
-  flashDeck.push({ id: it.id, group: g.group, kind: 'formula', title: it.name, tex: it.tex, note: it.note });
+  flashDeck.push({ id: it.id, group: g.group, subject: g.subject || 'calculus', kind: 'formula', title: it.name, tex: it.tex, note: it.note });
 }
 const kbRawForName = kbRaw;
 Object.keys(META).forEach(k => {
@@ -256,10 +268,10 @@ Object.keys(META).forEach(k => {
   if (!sec) return;
   const chap = (kbRawForName[ci].ch || '知识库').replace(/第[一二三四五六七八九十]+章\s*/, '');
   if (Array.isArray(m.c) && m.c.length) {
-    flashDeck.push({ id: `kcb-${k}`, group: `概念 · ${chap}`, kind: 'concept', title: `《${sec.t}》的核心结论有哪些？`, points: m.c.map(x => plainToAst(x, `fc/${k}/c`)) });
+    flashDeck.push({ id: `kcb-${k}`, group: `概念 · ${chap}`, subject: kbRawForName[ci]?.subject || 'calculus', kind: 'concept', title: `《${sec.t}》的核心结论有哪些？`, points: m.c.map(x => plainToAst(x, `fc/${k}/c`)) });
   }
   if (Array.isArray(m.tr) && m.tr.length) {
-    flashDeck.push({ id: `kct-${k}`, group: `概念 · ${chap}`, kind: 'concept', title: `《${sec.t}》容易踩什么坑？`, points: m.tr.map(x => plainToAst(x, `fc/${k}/tr`)) });
+    flashDeck.push({ id: `kct-${k}`, group: `概念 · ${chap}`, subject: kbRawForName[ci]?.subject || 'calculus', kind: 'concept', title: `《${sec.t}》容易踩什么坑？`, points: m.tr.map(x => plainToAst(x, `fc/${k}/tr`)) });
   }
 });
 
@@ -270,12 +282,12 @@ try {
   throw new Error('题库查重门禁未通过（存在未人工裁决的高相似候选题对），已停止构建。请先裁决 dedup-decisions.json。\n' + String(err.stderr || err.stdout || err.message));
 }
 const qDedupBundle = loadRaw('QUESTIONS_DEDUP');
-const qRaw = qDedupBundle.questions;
+const qRaw = [...qDedupBundle.questions, ...expandedQuestions];
 const dedupAlias = qDedupBundle.dedupAlias || {};
 const inExamsMap = qDedupBundle.inExams || {};
 const multiSolRaw = loadRaw('MULTI_SOL_DEDUP');
 const SEC_BANK_TOPIC = { l7_num: 'series' };
-const MOD_NAME = { limit: '极限', deriv: '微分', integral: '积分', ode: '微分方程', apply: '应用', vector: '向量几何', mdiff: '多元微分', mint: '多元积分', series: '级数' };
+const MOD_NAME = { limit: '极限', deriv: '微分', integral: '积分', ode: '微分方程', apply: '应用', vector: '向量几何', mdiff: '多元微分', mint: '多元积分', series: '级数', ...expandedModName };
 function qidOf(q) { return String(q.id != null ? q.id : (q.sid != null ? q.sid : String(q.q).slice(0, 20))); }
 const multiSolAst = {};
 for (const [k, v] of Object.entries(multiSolRaw)) multiSolAst[String(k)] = plainToAst(v, `multiSol/${k}`);
@@ -283,10 +295,11 @@ for (const [k, v] of Object.entries(multiSolRaw)) multiSolAst[String(k)] = plain
 const questions = qRaw.map(q => {
   const id = qidOf(q);
   return {
-    id, type: q.type, topic: q.topic, kp: q.kp || '', diff: q.diff || 1,
+    id, type: q.type, topic: q.topic, subject: q.subject || 'calculus', kp: q.kp || '', diff: q.diff || 1,
     course: q.course || 'both', src: q.src || '', sid: q.sid || null, text: q.text || '',
+    resourceIds: q.resourceIds || [], verification: q.verification || '',
     ans: q.ans, ansText: q.ansText || null,
-    inExams: inExamsMap[id] || [],
+    inExams: q.examId ? [expandedExamMeta.find(e => e.id === q.examId)?.name || q.examId] : (inExamsMap[id] || []),
     qAst: plainToAst(q.q, `q/${id}`),
     optsAst: (q.opts || []).map((o, i) => plainToAst(o, `q/${id}/opt${i}`)),
     expAst: plainToAst(q.exp || '', `q/${id}/exp`),
@@ -296,7 +309,7 @@ const questions = qRaw.map(q => {
 });
 const questionsMeta = qRaw.map(q => ({
   id: qidOf(q), type: q.type, ans: q.ans, ansText: q.ansText || '',
-  topic: q.topic || '', diff: q.diff || 1, course: q.course === 'math1' ? 's1' : (q.course || 'both'),
+  subject: q.subject || 'calculus', topic: q.topic || '', diff: q.diff || 1, course: q.course === 'math1' ? 's1' : (q.course || 'both'),
   q: String(q.q || ''), kp: q.kp || ''
 }));
 const questionStatsMeta = questions.map(q => ({ id: q.id, type: q.type, topic: q.topic, diff: q.diff, course: q.course }));
@@ -312,14 +325,15 @@ function letterOrIntToIndex(a, nOpts) {
   }
   return null;
 }
-const exams = examsRaw.map((e, ei) => ({
+const legacyExams = examsRaw.map((e, ei) => ({
+  id: `exam-legacy-${ei}`, subject: 'calculus', resourceIds: [],
   name: e.name, source: e.source || '', index: ei,
   questions: e.questions.map((q, qi) => {
     const opts = Array.isArray(q.options) ? q.options : [];
     const answerIndex = opts.length ? letterOrIntToIndex(q.answer, opts.length) : null;
     return {
       id: `exam-${ei}-${qi}`,
-      topic: q.topic || '',
+      topic: q.topic || '', subject: 'calculus', resourceIds: [],
       qAst: plainToAst(q.q || '', `exam/${ei}/${qi}`),
       optionsAst: opts.map((o, oi) => plainToAst(o, `exam/${ei}/${qi}/opt${oi}`)),
       answerIndex,
@@ -328,6 +342,19 @@ const exams = examsRaw.map((e, ei) => ({
     };
   })
 }));
+const expandedExams = expandedExamMeta.map((e, ei) => ({
+  ...e, index: legacyExams.length + ei,
+  questions: expandedQuestions.filter(q => q.examId === e.id).map(raw => {
+    const q = questions.find(x => x.id === String(raw.id));
+    if (!q) throw new Error(`真题 ${e.id} 引用了不存在的同源题 ${raw.id}`);
+    return {
+      id: q.id, topic: q.topic, subject: q.subject, kp: q.kp, resourceIds: q.resourceIds,
+      qAst: q.qAst, optionsAst: q.optsAst, answerIndex: q.type === 'choice' && typeof q.ans === 'number' ? q.ans : null,
+      answerAst: q.ansAst, solutionAst: q.expAst, ans: q.ans, ansText: q.ansText
+    };
+  })
+}));
+const exams = [...legacyExams, ...expandedExams];
 
 // ---------------- 6. 原卷与媒体 WebP 独立文件 + SHA-256 清单 ----------------
 const mediaFiles = {};
@@ -358,6 +385,21 @@ const papers = papersRaw.map(p => ({
   text: p.text || '', pageCount: paperPages[p.key]?.length || 0,
   images: (paperPages[p.key] || []).map(x => x.src)
 }));
+
+// V4.3 原始资料：所有本地文件先进入 raw/resources，再复制到 public/media/resources 并登记 SHA-256。
+const resources = expandedResources.map(r => {
+  if (!r.url) return { ...r, bytes: 13070332, sha256: null };
+  const prefix = 'media/resources/';
+  if (!r.url.startsWith(prefix)) throw new Error(`资料路径必须位于 ${prefix}: ${r.url}`);
+  const src = path.join(RAW, 'resources', r.url.slice(prefix.length));
+  if (!fs.existsSync(src)) throw new Error(`资料原件缺失: ${src}`);
+  const buf = fs.readFileSync(src);
+  if (buf.length > 5 * 1024 * 1024) throw new Error(`资料超过热铁盒单文件 5MB 限制: ${r.url}`);
+  const ext = path.extname(src).toLowerCase();
+  const mime = ext === '.pdf' ? 'application/pdf' : ext === '.zip' ? 'application/zip' : ext === '.doc' ? 'application/msword' : 'application/octet-stream';
+  const info = writeMedia(r.url, buf, mime);
+  return { ...r, bytes: info.bytes, sha256: info.sha256 };
+});
 
 // ---------------- 6b. 全新讲义资源体系 v2（42 张精卡 + 3 张整图参考；旧 85 张截图下线） ----------------
 const lecManifest = JSON.parse(fs.readFileSync(path.join(RAW, 'lecture-v2-manifest.json'), 'utf8')).items;
@@ -450,8 +492,8 @@ for (let i = 0; i < 10; i++) {
 
 // ---------------- 7. 其余只读数据（同样把含公式文本离线转为 AST） ----------------
 const treesRaw = loadRaw('TREES');
-const outline = loadRaw('OUTLINE').map(c => ({
-  ...c,
+const outline = [...loadRaw('OUTLINE'), ...expandedOutline()].map(c => ({
+  ...c, subject: c.subject || 'calculus',
   items: (c.items || []).map(it => ({ ...it, kpAst: plainToAst(it.kp || '', 'outline/kp'), howAst: plainToAst(it.how || '', 'outline/how') }))
 }));
 const sys = loadRaw('SYS').map(item => ({
@@ -488,7 +530,7 @@ for (const t of Object.values(treesRaw)) {
   }
 }
 const trees = treesRaw;
-const chapterMeta = loadRaw('CHAPTER_META');
+const chapterMeta = { ...loadRaw('CHAPTER_META'), ...expandedChapterMeta };
 const scopeLabel = loadRaw('SCOPE_LABEL');
 const quotes = loadRaw('MATH_QUOTES');
 const mindmapV2Raw = JSON.parse(fs.readFileSync(path.join(RAW, 'LECTURE_MINDMAPS_V2.json'), 'utf8'));
@@ -546,6 +588,12 @@ const lectureDocs = lectureDocsRaw.map(d => ({
 const coreBundle = {
   version: versionInfo.versionName, generatedAt: new Date().toISOString(), katexVersion: katex.version,
   study, outline, kb, formulaSheet, meta: META, metaAst, sys, trees, treesRich, treesPlain, chapterMeta, scopeLabel, quotes,
+  subjects: [
+    { id: 'calculus', name: '高等数学', short: '高数' },
+    { id: 'linear', name: '线性代数', short: '线代' },
+    { id: 'probability', name: '概率论与数理统计', short: '概率' }
+  ],
+  resources,
   questionsMeta, modName: MOD_NAME
 };
 
@@ -559,7 +607,18 @@ const toc = study[0].sections.map(s => `${s.num} ${s.title}`);
 if (!study[0].sections.some(s => s.id === 'c1s4b' && s.num === '1.5' && s.title.includes('洛必达'))) {
   throw new Error('缺少第一章 1.5 洛必达专节');
 }
-if (questions.length !== 644) throw new Error(`查重后题库题数异常（应为 644）：${questions.length}`);
+if (qDedupBundle.questions.length !== 644) throw new Error(`原高数题库查重后题数异常（应为 644）：${qDedupBundle.questions.length}`);
+if (questions.length !== 644 + expandedQuestions.length) throw new Error(`扩充后题库题数异常：${questions.length}`);
+const uniqueQuestionIds = new Set(questions.map(q => q.id));
+if (uniqueQuestionIds.size !== questions.length) throw new Error('题库存在重复 ID');
+for (const e of expandedExams) if (!e.questions.length) throw new Error(`新增真题卷为空: ${e.id}`);
+for (const q of expandedQuestions) {
+  for (const rid of q.resourceIds || []) if (!resources.some(r => r.id === rid)) throw new Error(`题目 ${q.id} 引用了不存在资料 ${rid}`);
+}
+for (const c of expandedStudy) {
+  const s = c.sections[0];
+  if (!s.defs.length || !s.formulas.length || !s.notes.length || !s.traps.length) throw new Error(`新增章节内容不完整: ${c.id}`);
+}
 if (lectureMaps.length !== 7) throw new Error(`新版思维导图应为 7 讲：${lectureMaps.length}`);
 if (lectureCards.length !== 42) throw new Error(`新版讲义精卡应为 42 张：${lectureCards.length}`);
 
@@ -587,7 +646,9 @@ const report = {
   schemaValidation: 'Ajv draft-07 PASS',
   studyChapter1Toc: toc,
   lhopitalSection: study[0].sections.find(s => s.id === 'c1s4b')?.title,
-  questionsCount: questions.length, examsCount: exams.length, flashCardsCount: flashDeck.length,
+  questionsCount: questions.length, legacyQuestionsCount: qDedupBundle.questions.length, expandedQuestionsCount: expandedQuestions.length,
+  examsCount: exams.length, expandedExamsCount: expandedExams.length, resourcesCount: resources.length, flashCardsCount: flashDeck.length,
+  expandedStudyChapters: expandedStudy.length, expandedKnowledgePoints: expandedOutline().reduce((n, c) => n + c.items.length, 0),
   formulaItemsCount: formulaSheet.reduce((a, g) => a + g.items.length, 0),
   mediaFilesCount: Object.keys(mediaFiles).length,
   paperImagesCount: Object.values(paperPages).reduce((a, arr) => a + arr.length, 0),

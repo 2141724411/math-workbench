@@ -82,7 +82,9 @@ assertCheck('内容管线报告：KaTeX 0 错误 + 裸公式零回退 + Schema �
   if (r.katexErrors !== 0 || r.mathNodesStrictChecked < 10000) throw new Error(`KaTeX 检查异常: ${JSON.stringify(r)}`);
   if (r.bareMathFallbackCount !== 0) throw new Error(`存在未转裸公式回退: ${r.bareMathFallbackCount}`);
   if (r.schemaValidation !== 'Ajv draft-07 PASS') throw new Error('Schema 校验未通过');
-  if (r.questionsCount !== 644) throw new Error(`查重后题库数量异常（应 644）: ${r.questionsCount}`);
+  if (r.legacyQuestionsCount !== 644) throw new Error(`原高数查重后题库数量异常（应 644）: ${r.legacyQuestionsCount}`);
+  if (r.questionsCount !== r.legacyQuestionsCount + r.expandedQuestionsCount || r.expandedQuestionsCount <= 0) throw new Error(`扩充题库数量异常: ${r.questionsCount}`);
+  if (r.examsCount <= 14 || r.resourcesCount < 32 || r.expandedStudyChapters !== 18 || r.expandedKnowledgePoints !== 54) throw new Error(`V4.3 内容数量异常: ${JSON.stringify(r)}`);
   if (r.lectureCardsCount !== 42 || r.lectureMapsCount !== 7) throw new Error(`讲义 v2 资源数量异常: 精卡=${r.lectureCardsCount}, 导图=${r.lectureMapsCount}`);
   if (r.dedupAliasCount !== 10) throw new Error(`dedupAlias 映射数量异常: ${r.dedupAliasCount}`);
   const dd = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/content-pipeline/dedup-report.json'), 'utf8'));
@@ -94,6 +96,39 @@ assertCheck('内容管线报告：KaTeX 0 错误 + 裸公式零回退 + Schema �
     if (!mediaJson.mediaFiles[c.src] || mediaJson.mediaFiles[c.src].mime !== 'image/webp') throw new Error(`精卡 WebP 未登记进 mediaFiles（离线单文件将无法显示）: ${c.src}`);
   }
   return { katexNodes: r.mathNodesStrictChecked, bareConverted: r.bareMathConvertedSpans, bareFallback: r.bareMathFallbackCount, katexErrors: r.katexErrors, questions: r.questionsCount, lectureCards: r.lectureCardsCount, lectureMaps: r.lectureMapsCount };
+});
+
+assertCheck('V4.3 三科内容与资料—题库—真题双向关联', () => {
+  const core = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/content/core.json'), 'utf8'));
+  const qb = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/content/questions.json'), 'utf8'));
+  const eb = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/content/exams.json'), 'utf8'));
+  const qMap = new Map(qb.questions.map(q => [String(q.id), q]));
+  if (qMap.size !== qb.questions.length) throw new Error('题库题目 ID 不唯一');
+  const resourceIds = new Set(core.resources.map(r => r.id));
+  if (resourceIds.size !== core.resources.length || core.resources.filter(r => !r.parentId).length !== 4) throw new Error('资料 ID 或四个资料合集异常');
+  for (const q of qb.questions) for (const rid of q.resourceIds || []) {
+    if (!resourceIds.has(rid)) throw new Error(`题目 ${q.id} 引用了不存在的资料 ${rid}`);
+  }
+  const syncedExams = eb.exams.filter(e => (e.resourceIds || []).length > 0);
+  if (syncedExams.length !== 4) throw new Error(`精选转录卷应为 4 套，实际 ${syncedExams.length}`);
+  let syncedItems = 0;
+  for (const e of syncedExams) {
+    for (const rid of e.resourceIds || []) if (!resourceIds.has(rid)) throw new Error(`试卷 ${e.id} 引用了不存在的资料 ${rid}`);
+    for (const item of e.questions) {
+      const bankQ = qMap.get(String(item.id));
+      if (!bankQ) throw new Error(`真题 ${e.id}/${item.id} 没有题库同 ID 题`);
+      if (JSON.stringify(bankQ.qAst) !== JSON.stringify(item.qAst) || JSON.stringify(bankQ.expAst) !== JSON.stringify(item.solutionAst)) throw new Error(`同源题内容不一致: ${item.id}`);
+      if (!(bankQ.inExams || []).includes(e.name)) throw new Error(`题库题 ${item.id} 缺少反向真题标记`);
+      syncedItems++;
+    }
+  }
+  const addedChapters = core.study.filter(c => c.subject === 'linear' || c.subject === 'probability');
+  if (addedChapters.length !== 18) throw new Error(`线代/概率章节应为 18，实际 ${addedChapters.length}`);
+  for (const c of addedChapters) for (const s of c.sections) {
+    if (!s.defs?.length || !s.formulas?.length || !s.traps?.length || !s.notes?.length) throw new Error(`章节基本知识/公式/陷阱/开悟笔记不完整: ${c.id}`);
+  }
+  if (!qb.flashDeck.some(c => c.subject === 'linear') || !qb.flashDeck.some(c => c.subject === 'probability')) throw new Error('线代或概率闪卡缺失');
+  return { legacyQuestions: 644, totalQuestions: qb.questions.length, syncedExams: syncedExams.length, syncedItems, resources: core.resources.length, addedChapters: addedChapters.length };
 });
 
 // 4. 源码安全审计

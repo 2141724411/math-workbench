@@ -5,6 +5,7 @@ import { MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { QuestionCard } from '../components/QuestionCard';
 import { ImageViewer } from '../components/ImageViewer';
 import { copyText, DIFF_NAMES, fmtDuration, mediaUrl, openExternal } from '../lib/utils';
+import { SubjectTabs } from '../components/SubjectTabs';
 
 const PAGE_SIZE = 24;
 
@@ -12,6 +13,7 @@ export function BankView() {
   useStore();
   const initialTopic = store.viewParams.topic || 'all';
   const [topic, setTopic] = useState<string>(initialTopic);
+  const [subject, setSubject] = useState<string>(store.viewParams.subject || 'all');
   const [diff, setDiff] = useState<number>(0);
   const [type, setType] = useState<string>('all');
   const [course, setCourse] = useState<string>('all');
@@ -28,13 +30,13 @@ export function BankView() {
     return () => clearTimeout(t);
   }, [queryInput]);
 
-  const filterKey = JSON.stringify({ topic, diff, type, course, query, wrongOnly, favOnly, randomId, page });
+  const filterKey = JSON.stringify({ subject, topic, diff, type, course, query, wrongOnly, favOnly, randomId, page });
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const params: any = {
-        topic, diff, type, course, query,
+        subject, topic, diff, type, course, query,
         wrongOnly, favOnly,
         offset: randomId ? 0 : page * PAGE_SIZE,
         limit: randomId ? 1 : PAGE_SIZE
@@ -50,6 +52,7 @@ export function BankView() {
   const items = result.ids.map(id => qMap.get(id)).filter(Boolean) as QuestionItem[];
   const st = store.stats;
   const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+  const visibleModEntries = Object.entries(store.bundles.core.modName).filter(([key]) => subject === 'all' || store.bundles.qb.questions.some(q => q.topic === key && (q.subject || 'calculus') === subject));
 
   function pickRandom() {
     const all = store.bundles.qb.questions;
@@ -61,7 +64,7 @@ export function BankView() {
   return (
     <div data-view-id="bank" class="view-section">
       <div class="page-head">
-        <div><h1>题库练习</h1><div class="sub">644 道精选题（已保守查重）· C++ 内核筛选与判分 · 做错自动进错题本</div></div>
+        <div><h1>题库练习</h1><div class="sub">{store.bundles.qb.questions.length} 道题 · 高数 / 线代 / 概率论 · 原卷同源题共享作答、错题与收藏</div></div>
         <div class="page-head-actions">
           <button class="btn primary sm" onClick={pickRandom}>🎲 随机练一题</button>
           {randomId && <button class="btn sm" onClick={() => setRandomId(null)}>返回列表</button>}
@@ -75,10 +78,11 @@ export function BankView() {
       ]} />
 
       <div class="toolbar-wrap">
+        <SubjectTabs value={subject} onChange={v => { setSubject(v); setTopic('all'); setPage(0); setRandomId(null); }} />
         <input class="input search-input" placeholder="搜索题干、编号或知识点…" value={queryInput} onInput={e => { setQueryInput((e.target as HTMLInputElement).value); setRandomId(null); }} />
         <div class="seg wrap-seg">
-          <button class={topic === 'all' ? 'active' : ''} onClick={() => { setTopic('all'); setPage(0); setRandomId(null); }}>全部</button>
-          {Object.entries(store.bundles.core.modName).map(([k, v]) => <button key={k} class={topic === k ? 'active' : ''} onClick={() => { setTopic(k); setPage(0); setRandomId(null); }}>{v}</button>)}
+          <button class={topic === 'all' ? 'active' : ''} onClick={() => { setTopic('all'); setPage(0); setRandomId(null); }}>全部模块</button>
+          {visibleModEntries.map(([k, v]) => <button key={k} class={topic === k ? 'active' : ''} onClick={() => { setTopic(k); setPage(0); setRandomId(null); }}>{v}</button>)}
         </div>
         <Seg options={[{ value: 0, label: '全部难度' }, { value: 1, label: '基础' }, { value: 2, label: '中等' }, { value: 3, label: '困难' }]} value={diff} onChange={v => { setDiff(Number(v)); setPage(0); }} />
         <Seg options={[{ value: 'all', label: '全部题型' }, { value: 'choice', label: '选择题' }, { value: 'fill', label: '填空题' }, { value: 'solve', label: '解答题' }]} value={type} onChange={v => { setType(String(v)); setPage(0); }} />
@@ -111,24 +115,31 @@ export function ExamView() {
   useStore();
   const exams = store.bundles.eb.exams;
   const [idx, setIdx] = useState<number>(typeof store.viewParams.exam === 'number' ? store.viewParams.exam : -1);
+  const [subject, setSubject] = useState<string>(store.viewParams.subject || 'all');
   const [showAll, setShowAll] = useState(false);
   const [openMap, setOpenMap] = useState<Record<number, boolean>>({});
   const [kw, setKw] = useState('');
+  const questionMap = useMemo(() => new Map(store.bundles.qb.questions.map(q => [q.id, q])), []);
+  const visibleExams = exams.map((e, index) => ({ e, index })).filter(({ e }) => subject === 'all' || (e.subject || 'calculus') === subject);
+  const transcribedCount = exams.filter(e => (e.resourceIds || []).length > 0).length;
 
   if (idx < 0 || !exams[idx]) {
     return (
       <div data-view-id="exam" class="view-section">
-        <div class="page-head"><div><h1>期末真题</h1><div class="sub">14 套期末 / 考研真题精编 · LaTeX 公式经 KaTeX 严检 · 全部答案已修复字母映射</div></div></div>
+        <div class="page-head"><div><h1>期末真题</h1><div class="sub">{exams.length} 套期末 / 考研卷 · 含 {transcribedCount} 套资料精选转录卷 · 同源题共享作答、错题、收藏与笔记</div></div></div>
+        <SubjectTabs value={subject} onChange={v => { setSubject(v); setIdx(-1); setKw(''); }} />
+        <div class="list-count">显示 {visibleExams.length} / {exams.length} 套 · “精选转录”不等同于官方完整原卷，校对状态见资料库</div>
         <div class="exam-grid">
-          {exams.map((e, i) => (
-            <button key={i} class="card exam-card" onClick={() => { setIdx(i); setOpenMap({}); }}>
-              <div class="exam-kind">真题精编 #{i + 1}</div>
+          {visibleExams.map(({ e, index }) => (
+            <button key={e.id || index} class="card exam-card" onClick={() => { setIdx(index); setOpenMap({}); setShowAll(false); }}>
+              <div class="exam-kind">{(e.resourceIds || []).length ? '资料同步 · 精选转录' : '真题精编'} #{index + 1}</div>
               <h3>{e.name}</h3>
               <p class="muted">{e.source || '内置真题库'}</p>
               <div class="exam-foot"><span class="tag accent-tag">{e.questions.length} 道题</span><span class="accent-text">开始练习 →</span></div>
             </button>
           ))}
         </div>
+        {!visibleExams.length && <div class="card empty-box">当前科目暂无试卷。</div>}
       </div>
     );
   }
@@ -138,29 +149,40 @@ export function ExamView() {
   return (
     <div data-view-id="exam" class="view-section">
       <div class="page-head">
-        <div><h1>{paper.name}</h1><div class="sub">{paper.source} · 共 {paper.questions.length} 题 · 字母答案已正确映射为选项下标</div></div>
+        <div><h1>{paper.name}</h1><div class="sub">{paper.source} · 共 {paper.questions.length} 题 · 已转录同源题可直接作答并同步学习记录</div></div>
         <div class="page-head-actions">
           <button class="btn sm" onClick={() => setIdx(-1)}>← 返回套卷列表</button>
           <button class="btn sm" onClick={() => setShowAll(!showAll)}>{showAll ? '收起全部答案' : '显示全部答案'}</button>
           <button class="btn sm" onClick={() => { document.body.classList.add('printing-all'); setTimeout(() => window.print(), 100); }}>打印</button>
         </div>
       </div>
+      <SubjectTabs value={subject} onChange={v => { setSubject(v); setIdx(-1); setKw(''); }} />
       <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
         <input class="input search-input" placeholder="本卷内搜索题干…" value={kw} onInput={e => setKw((e.target as HTMLInputElement).value)} />
-        <select class="select" value={idx} onChange={e => { setIdx(Number((e.target as HTMLSelectElement).value)); setOpenMap({}); }}>
-          {exams.map((ex, i) => <option key={i} value={i}>{ex.name}（{ex.questions.length}题）</option>)}
+        <select class="select" value={idx} onChange={e => { setIdx(Number((e.target as HTMLSelectElement).value)); setOpenMap({}); setShowAll(false); }}>
+          {visibleExams.map(({ e, index }) => <option key={e.id || index} value={index}>{e.name}（{e.questions.length}题）</option>)}
         </select>
       </div>
       {qs.map(({ q, qi }) => {
+        const bankQuestion = questionMap.get(q.id);
+        if (bankQuestion) {
+          return (
+            <div key={q.id} class="exam-linked-question">
+              <div class="exam-linked-bar"><span>本卷第 {qi + 1} 题 · 题库同 ID：{q.id}</span><button class="btn sm" onClick={() => store.navigate('bank', { qid: q.id, subject: bankQuestion.subject || 'calculus' })}>题库同题</button></div>
+              <QuestionCard q={bankQuestion} mode="bank" showAnswer={showAll} hideExamLink extraTags={[`本卷第 ${qi + 1} 题`]} />
+            </div>
+          );
+        }
         const open = showAll || !!openMap[qi];
         return (
-          <div key={qi} class="q-card">
+          <div key={q.id || qi} class="q-card">
             <div class="q-top"><span class="q-id">第 {qi + 1} 题</span><span class="tag">{store.bundles.core.modName[q.topic] || q.topic || '综合'}</span></div>
             <div class="q-text"><Rich nodes={q.qAst} /></div>
             {q.optionsAst.length > 0 && <div class="q-opts static-opts">{q.optionsAst.map((o, oi) => <div key={oi} class="q-opt"><b class="opt-letter">{String.fromCharCode(65 + oi)}</b><span class="opt-body"><Rich nodes={o} /></span></div>)}</div>}
             <div class="q-actions">
               <button class="btn sm" onClick={() => setOpenMap({ ...openMap, [qi]: !openMap[qi] })}>{open ? '收起解析' : '查看答案与解析'}</button>
-              {q.answerIndex != null && <button class={`btn sm ${showAll || openMap[qi] ? 'success-soft' : ''}`} onClick={() => { setOpenMap({ ...openMap, [qi]: true }); }}>定位正确选项</button>}
+              {q.answerIndex != null && <button class={`btn sm ${open ? 'success-soft' : ''}`} onClick={() => { setOpenMap({ ...openMap, [qi]: true }); }}>定位正确选项</button>}
+              {q.topic && <button class="btn sm subtle" onClick={() => store.navigate('kb', { topic: q.topic })}>关联知识</button>}
             </div>
             <div class={`q-ans print-answer ${open ? 'show' : ''}`}>
               <div><b>参考答案：</b>{q.answerIndex != null ? <span class="accent-text" style="font-weight:700">{String.fromCharCode(65 + q.answerIndex)}</span> : <Rich nodes={q.answerAst} />}</div>
@@ -170,6 +192,7 @@ export function ExamView() {
           </div>
         );
       })}
+      {!qs.length && <div class="card empty-box">本卷没有匹配搜索词的题目。</div>}
     </div>
   );
 }
@@ -177,7 +200,7 @@ export function ExamView() {
 function buildMockFromExam(exIndex: number, shuffle: boolean): MockSession {
   const e = store.bundles.eb.exams[exIndex];
   const qs: MockQuestion[] = e.questions.map(q => ({
-    id: q.id, topic: q.topic, qAst: q.qAst,
+    id: q.id, topic: q.topic, subject: q.subject, kp: q.kp, resourceIds: q.resourceIds, qAst: q.qAst,
     optionsAst: q.optionsAst.length ? q.optionsAst : undefined,
     answerIndex: q.answerIndex,
     solutionAst: q.solutionAst, answerAst: q.answerAst,
@@ -196,7 +219,12 @@ export function MockView() {
     return null;
   });
   const [running, setRunning] = useState(false);
-  const [paperIdx, setPaperIdx] = useState(0);
+  const [subject, setSubject] = useState<string>(store.viewParams.subject || 'all');
+  const [paperIdx, setPaperIdx] = useState(() => {
+    const s = store.viewParams.subject || 'all';
+    const first = store.bundles.eb.exams.findIndex(e => s === 'all' || (e.subject || 'calculus') === s);
+    return first >= 0 ? first : 0;
+  });
   const [count, setCount] = useState(20);
   const [mkTopic, setMkTopic] = useState('all');
   const [mkDiff, setMkDiff] = useState(0);
@@ -208,6 +236,8 @@ export function MockView() {
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong' | 'right'>('all');
   const [submitting, setSubmitting] = useState(false);
   const [, setTick] = useState(0);
+  const visibleExamEntries = store.bundles.eb.exams.map((e, index) => ({ e, index })).filter(({ e }) => subject === 'all' || (e.subject || 'calculus') === subject);
+  const visibleMockModules = Object.entries(store.bundles.core.modName).filter(([key]) => subject === 'all' || store.bundles.qb.questions.some(q => q.topic === key && (q.subject || 'calculus') === subject));
 
   const isAnswered = (a?: { sel?: number; text?: string; paperDone?: boolean } | null) =>
     !!a && (typeof a.sel === 'number' || (typeof a.text === 'string' && a.text.trim().length > 0) || a.paperDone === true);
@@ -318,7 +348,7 @@ export function MockView() {
   }
 
   async function generateSmart() {
-    const params: any = { topic: mkTopic, diff: mkDiff, limit: 0 };
+    const params: any = { subject, topic: mkTopic, diff: mkDiff, limit: 0 };
     const poolIds: string[] = (await store.core.call('filterQuestions', params)).ids;
     const allQ = store.bundles.qb.questions.filter(q => poolIds.includes(q.id));
     const choices = allQ.filter(q => q.type === 'choice');
@@ -327,15 +357,16 @@ export function MockView() {
     const nc = Math.min(choices.length, Math.round(count * 0.4));
     const no = Math.min(others.length, count - nc);
     const picked = shuffleArr([...shuffleArr(choices).slice(0, nc), ...shuffleArr(others).slice(0, no)]);
+    if (!picked.length) { store.toast('当前科目与筛选条件下没有可组卷题目', 'info'); return; }
     const qs: MockQuestion[] = picked.map(q => ({
-      id: q.id, topic: q.topic, qAst: q.qAst,
+      id: q.id, topic: q.topic, subject: q.subject, kp: q.kp, resourceIds: q.resourceIds, qAst: q.qAst,
       optionsAst: q.type === 'choice' ? q.optsAst : undefined,
       answerIndex: q.type === 'choice' ? (typeof q.ans === 'number' ? q.ans : null) : null,
       ans: q.ans, ansText: q.ansText, answerAst: q.ansAst, solutionAst: q.expAst
     } as any));
     const order = qs.map((_, i) => i);
     if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    const fresh: MockSession = { name: `智能组卷（${count}题）`, qs, idx: 0, ans: {}, startTs: Date.now(), order };
+    const fresh: MockSession = { name: `智能组卷（${qs.length}题）`, qs, idx: 0, ans: {}, startTs: Date.now(), order };
     setReview(null); setSession(fresh); setRunning(true); persistMockNow(fresh);
   }
 
@@ -505,6 +536,11 @@ export function MockView() {
                   <Rich nodes={q.solutionAst} />
                 </div>
               )}
+              {q.id && <div class="q-source-links">
+                <button class="btn sm subtle" onClick={() => store.navigate('bank', { qid: q.id, subject: q.subject || 'calculus' })}>题库同题</button>
+                {q.topic && <button class="btn sm subtle" onClick={() => store.navigate('kb', { topic: q.topic })}>关联知识</button>}
+                {(q.resourceIds || []).length > 0 && <button class="btn sm subtle" onClick={() => store.navigate('resources', { resource: q.resourceIds![0], subject: q.subject || 'calculus' })}>来源资料</button>}
+              </div>}
             </div>
           );
         })}
@@ -596,6 +632,11 @@ export function MockView() {
   return (
     <div data-view-id="mock" class="view-section">
       <div class="page-head"><div><h1>模拟考场</h1><div class="sub">闭卷考试 · 选项随时可改 · 交卷后查看整张卷子完整对照与解析</div></div></div>
+      <SubjectTabs value={subject} onChange={v => {
+        setSubject(v); setMkTopic('all');
+        const first = store.bundles.eb.exams.findIndex(e => v === 'all' || (e.subject || 'calculus') === v);
+        setPaperIdx(first >= 0 ? first : 0);
+      }} />
       <div class="settings-col">
         {store.state.mocklast && store.state.mocklast.snapshot?.qs?.length ? (
           <div class="card resume-card" data-last-review="true">
@@ -615,18 +656,18 @@ export function MockView() {
         )}
         <div class="card">
           <h3>📄 真题整卷模考</h3>
-          <p class="muted" style="margin-bottom:12px">共 {store.bundles.eb.exams.length} 套试卷可选。闭卷作答期间可自由改选选项、不显示答案，交卷后统一出分并展示整张卷子。</p>
+          <p class="muted" style="margin-bottom:12px">全站共 {store.bundles.eb.exams.length} 套，当前科目显示 {visibleExamEntries.length} 套。闭卷作答期间可自由改选选项、不显示答案，交卷后统一出分并展示整张卷子。</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <select class="select grow" value={paperIdx} onChange={e => setPaperIdx(Number((e.target as HTMLSelectElement).value))}>
-              {store.bundles.eb.exams.map((e, i) => <option key={i} value={i}>{e.name}（{e.questions.length} 题）</option>)}
+              {visibleExamEntries.map(({ e, index }) => <option key={e.id || index} value={index}>{e.name}（{e.questions.length} 题）</option>)}
             </select>
             <label class="checkbox-label"><input type="checkbox" checked={shuffle} onChange={e => setShuffle((e.target as HTMLInputElement).checked)} /> 打乱顺序</label>
-            <button class="btn primary" onClick={() => { const fresh = buildMockFromExam(paperIdx, shuffle); setReview(null); setSession(fresh); setRunning(true); persistMockNow(fresh); }}>⏱ 开始模考</button>
+            <button class="btn primary" disabled={!visibleExamEntries.length} onClick={() => { if (!store.bundles.eb.exams[paperIdx]) return; const fresh = buildMockFromExam(paperIdx, shuffle); setReview(null); setSession(fresh); setRunning(true); persistMockNow(fresh); }}>⏱ 开始模考</button>
           </div>
         </div>
 
         <div class="card">
-          <h3>🎲 智能组卷（C++ 筛选 + 题库 644 题）</h3>
+          <h3>🎲 智能组卷（C++ 筛选 + 题库 {store.bundles.qb.questions.length} 题）</h3>
           <p class="muted" style="margin:6px 0 12px">约 40% 选择题 + 60% 填空/解答题。闭卷作答、交卷评分后可整卷复盘、一键收录错题。</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <select class="select" value={count} onChange={e => setCount(Number((e.target as HTMLSelectElement).value))}>
@@ -634,7 +675,7 @@ export function MockView() {
             </select>
             <select class="select" value={mkTopic} onChange={e => setMkTopic((e.target as HTMLSelectElement).value)}>
               <option value="all">全部模块</option>
-              {Object.entries(store.bundles.core.modName).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {visibleMockModules.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <select class="select" value={mkDiff} onChange={e => setMkDiff(Number((e.target as HTMLSelectElement).value))}>
               <option value={0}>全部难度</option><option value={1}>基础</option><option value={2}>中等</option><option value={3}>困难</option>
@@ -678,7 +719,7 @@ export function PapersView() {
   return (
     <div data-view-id="papers" class="view-section">
       <div class="page-head">
-        <div><h1>真题原卷</h1><div class="sub">14 份真题/模拟卷 · 原卷高清 WebP · 支持适应宽度/整页/100% 原图缩放与拖拽平移</div></div>
+        <div><h1>真题原卷</h1><div class="sub">{papers.length} 份真题/模拟卷 · 原卷高清 WebP · 支持适应宽度/整页/100% 原图缩放与拖拽平移</div></div>
         <div class="page-head-actions">
           <Seg options={[{ value: 'img', label: '原卷图片' }, { value: 'text', label: '提取文本' }]} value={mode} onChange={v => setMode(v as any)} />
         </div>

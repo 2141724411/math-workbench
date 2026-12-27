@@ -23,21 +23,30 @@ export interface StudySection {
   notes?: Inline[][];
   links?: { label: string; url: string }[];
 }
-export interface StudyChapter { id: string; chapter: string; scope: string; intro: Inline[]; sections: StudySection[] }
-export interface OutlineChapter { ch: string; brief: string; items: { kp: string; req: string; how: string; lv: number; kpAst?: Inline[]; howAst?: Inline[] }[] }
-export interface KbChapter { ch: string; brief: Inline[]; secs: { t: string; blocks: Block[] }[] }
-export interface FormulaGroup { group: string; focus: string; items: { id: string; group: number; groupName: string; name: string; tex: string; note: Inline[] }[] }
+export type SubjectId = 'calculus' | 'linear' | 'probability';
+export interface SubjectMeta { id: SubjectId; name: string; short: string }
+export interface ResourceItem {
+  id: string; parentId?: string; subject: SubjectId; kind: string; title: string; originalName: string;
+  sourceUrl?: string; url: string | null; topics: string[]; status: string; note: string; examIds: string[];
+  bytes?: number; sha256?: string | null;
+}
+
+export interface StudyChapter { id: string; chapter: string; scope: string; subject?: SubjectId; intro: Inline[]; sections: StudySection[] }
+export interface OutlineChapter { id?: string; subject?: SubjectId; ch: string; brief: string; items: { kp: string; req: string; how: string; lv: number; kpAst?: Inline[]; howAst?: Inline[] }[] }
+export interface KbChapter { id?: string; subject?: SubjectId; ch: string; brief: Inline[]; secs: { id?: string; topic?: string | null; t: string; blocks: Block[] }[] }
+export interface FormulaGroup { group: string; subject?: SubjectId; focus: string; items: { id: string; group: number; groupName: string; name: string; tex: string; note: Inline[] }[] }
 export interface QuestionItem {
-  id: string; type: string; topic: string; kp: string; diff: number; course: string; src: string;
+  id: string; type: string; topic: string; subject?: SubjectId; kp: string; diff: number; course: string; src: string;
   sid: string | null; text: string | null; ans: number | string | string[] | null; ansText: string | null;
+  resourceIds?: string[]; verification?: string;
   qAst: Inline[]; optsAst: Inline[][]; expAst: Inline[]; ansAst: Inline[]; hasMulti: boolean;
   inExams?: string[]; mergedSources?: string[];
 }
 export interface ExamPaperItem {
-  id: string; topic: string; qAst: Inline[]; optionsAst: Inline[][]; answerIndex: number | null;
-  answerAst: Inline[]; solutionAst: Inline[];
+  id: string; topic: string; subject?: SubjectId; kp?: string; resourceIds?: string[]; qAst: Inline[]; optionsAst: Inline[][]; answerIndex: number | null;
+  answerAst: Inline[]; solutionAst: Inline[]; ans?: number | string | string[] | null; ansText?: string | null;
 }
-export interface ExamPaper { name: string; source: string; index: number; questions: ExamPaperItem[] }
+export interface ExamPaper { id?: string; subject?: SubjectId; resourceIds?: string[]; name: string; source: string; index: number; questions: ExamPaperItem[] }
 export interface PaperMeta { key: string; name: string; kind: string; source: string; text: string; pageCount: number; images: string[] }
 export interface LectureShot { i: number; n: number; g: string; src: string; sha256: string; bytes: number }
 export interface MindNode { t: string; d?: string; scope?: string; topic?: string; q?: string; cards?: string[]; c?: MindNode[] }
@@ -51,6 +60,7 @@ export interface TreeDef { name: string; desc: string; nodes: TreeNode[]; edges:
 export interface CoreBundle {
   version: string; katexVersion: string;
   study: StudyChapter[]; outline: OutlineChapter[]; kb: KbChapter[]; formulaSheet: FormulaGroup[];
+  subjects: SubjectMeta[]; resources: ResourceItem[];
   meta: Record<string, { p?: string; c?: string[]; tr?: string[] }>;
   metaAst?: Record<string, { p?: Inline[]; c?: Inline[][]; tr?: Inline[][] }>;
   treesRich?: Record<string, Inline[]>;
@@ -60,11 +70,11 @@ export interface CoreBundle {
   chapterMeta: Record<string, { short: string; topic: string }>;
   scopeLabel: Record<string, string>;
   quotes: { q: string; by: string; tag: string }[];
-  questionsMeta: { id: string; type: string; ans: unknown; topic: string; diff: number; course: string; q: string; kp: string }[];
+  questionsMeta: { id: string; type: string; ans: unknown; subject?: SubjectId; topic: string; diff: number; course: string; q: string; kp: string }[];
   modName: Record<string, string>;
 }
 export interface QuestionsBundle { questions: QuestionItem[]; multiSolAst: Record<string, Inline[]>; flashDeck: FlashCard[]; dedupAlias?: Record<string, string>; inExams?: Record<string, string[]> }
-export interface FlashCard { id: string; group: string; kind: 'formula' | 'concept'; title: string; tex?: string; note?: Inline[]; points?: Inline[][] }
+export interface FlashCard { id: string; group: string; subject?: SubjectId; kind: 'formula' | 'concept'; title: string; tex?: string; note?: Inline[]; points?: Inline[][] }
 export interface ExamsBundle { exams: ExamPaper[] }
 export interface MapsBundle { lectureMaps: LectureMap[]; lectureDocs: LectureDoc[]; lectureCards: LectureCard[]; lectureSections: LectureSection[]; mindmapRich?: Record<string, Inline[]> }
 export interface MediaBundle {
@@ -105,7 +115,7 @@ export interface MockReview {
   snapshot: { name: string; qs: MockQuestion[]; ans: Record<number, MockAnswerEntry>; order?: number[] };
 }
 export interface MockQuestion {
-  id?: string; topic?: string; qAst: Inline[]; optionsAst?: Inline[][];
+  id?: string; topic?: string; subject?: SubjectId; kp?: string; resourceIds?: string[]; qAst: Inline[]; optionsAst?: Inline[][];
   answerIndex?: number | null; ans?: unknown; ansText?: string | null; correctLabel?: string;
   solutionAst: Inline[];
   answerAst?: Inline[];

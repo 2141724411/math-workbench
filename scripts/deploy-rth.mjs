@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const UA = 'Mozilla/5.0 (linux) RTHHostHelper/4.2.0';
+const UA = 'Mozilla/5.0 (linux) RTHHostHelper/4.3.0';
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 // 与官方 CLI 一致：站点/文件/规则接口在 backendOverseas（回退 backendOverseasFallback），verification 在主节点
 const BASES = [
@@ -127,7 +127,9 @@ function isSkippedFile(rel) {
   const base = path.basename(rel);
   if (base.startsWith('.')) return true;
   if (rel.split('/').some((seg) => seg.startsWith('.'))) return true;
-  return /\.(apk|exe)$/i.test(rel); // 遵守平台规则：不上传安装包
+  // 热铁盒拒绝直接上传 doc / zip（返回“此网站不支持该文件类型”）；
+  // 资料页对这些格式回退到 WorkBuddy 原始资料包，离线单文件版仍内嵌原件。
+  return /\.(apk|exe|doc|zip)$/i.test(base); // 遵守平台规则：不上传安装包与不支持的文档/压缩包
 }
 
 function collectFiles(dir) {
@@ -197,6 +199,10 @@ async function uploadFiles() {
     batchBytes += bytes;
   }
   await flushBatch();
+  if (process.env.RTH_TEXT_ONLY === '1') {
+    console.log('[rth] RTH_TEXT_ONLY=1：仅更新文本文件，保留远端现有二进制文件不变。');
+    return;
+  }
 
   // 2) 二进制文件：先按 CLI 规范发 delete 清掉旧同名文件，再上传新内容
   const delBatchSize = 80;

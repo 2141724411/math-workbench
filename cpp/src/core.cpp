@@ -14,7 +14,12 @@ namespace {
 const char* kLevelNames[5] = {"新卡", "见过", "熟悉", "熟练", "已掌握"};
 const std::pair<const char*, const char*> kModules[] = {
     {"limit", "极限"}, {"deriv", "微分"}, {"integral", "积分"}, {"ode", "微分方程"},
-    {"apply", "应用"}, {"vector", "向量几何"}, {"mdiff", "多元微分"}, {"mint", "多元积分"}, {"series", "级数"}
+    {"apply", "应用"}, {"vector", "向量几何"}, {"mdiff", "多元微分"}, {"mint", "多元积分"}, {"series", "级数"},
+    {"la_det", "行列式"}, {"la_matrix", "矩阵运算"}, {"la_rank", "逆矩阵与秩"}, {"la_vector", "向量相关"},
+    {"la_system", "线性方程组"}, {"la_eigen", "特征值"}, {"la_diag", "相似对角化"}, {"la_quadratic", "二次型"},
+    {"pr_event", "事件概率"}, {"pr_condition", "条件概率"}, {"pr_random", "随机变量"}, {"pr_distribution", "常见分布"},
+    {"pr_joint", "二维变量"}, {"pr_numeric", "数字特征"}, {"pr_limit", "极限定理"}, {"pr_sample", "抽样分布"},
+    {"pr_estimate", "参数估计"}, {"pr_test", "假设检验"}
 };
 const std::set<std::string> kReasons = {"calc", "concept", "read", "idea", "care", "time"};
 
@@ -536,6 +541,7 @@ json Engine::migrateLegacy(const json& params) {
 json Engine::filterQuestions(const json& p) {
     if (!p.is_object()) throw DomainError("INVALID_PARAMS", "filterQuestions 参数须为对象");
     std::string topic = p.value("topic", std::string{"all"});
+    std::string subject = p.value("subject", std::string{"all"});
     std::string type = p.value("type", std::string{"all"});
     std::string course = p.value("course", std::string{"all"});
     int diff = p.value("diff", 0);
@@ -549,6 +555,7 @@ json Engine::filterQuestions(const json& p) {
     std::vector<std::string> candidates;
     auto accept = [&](const json& q, const std::string& id) {
         if (topic != "all" && q.value("topic", std::string{}) != topic) return;
+        if (subject != "all" && q.value("subject", std::string{"calculus"}) != subject) return;
         if (diff != 0 && q.value("diff", 0) != diff) return;
         if (type != "all" && q.value("type", std::string{}) != type) return;
         std::string qc = q.value("course", std::string{"both"});
@@ -700,6 +707,12 @@ json Engine::finishMock(const json& p) {
             if (g.value("selfPending", false)) row["selfPending"] = true;
             per.push_back(row);
         } else per.push_back({{"index", i}, {"ok", false}, {"unanswered", true}});
+        // 精选转录卷/智能组卷与题库共享题目 ID：已完成的客观题写回同一作答、错题记录。
+        // 旧 exam-* 题和未答/待自评题不写题库；主观题在 selfGradeMock 后再记录。
+        if (answered && !g.value("selfPending", false) && it.contains("id")) {
+            std::string id = it["id"].is_string() ? it["id"].get<std::string>() : (it["id"].is_number_integer() ? std::to_string(it["id"].get<int64_t>()) : std::string{});
+            if (!id.empty() && qById_.count(id)) recordAnswerImpl(id, ok, "mock", nowMs(p));
+        }
     }
     int total = static_cast<int>(items.size());
     int score = static_cast<int>(std::lround(100.0 * correct / total));
@@ -907,6 +920,16 @@ json Engine::call(const std::string& method, const json& params) {
             state_.mockhist.back().value("paper", std::string{}) == state_.mocklast.value("paper", std::string{})) {
             state_.mockhist.back()["correct"] = correct;
             state_.mockhist.back()["score"] = score;
+        }
+        // 纸面作答完成自评后，若是题库同源题则同步同一 ID 的作答与错题状态。
+        if (state_.mocklast.contains("snapshot") && state_.mocklast["snapshot"].is_object() &&
+            state_.mocklast["snapshot"].contains("qs") && state_.mocklast["snapshot"]["qs"].is_array() &&
+            idx < static_cast<int>(state_.mocklast["snapshot"]["qs"].size())) {
+            const json& q = state_.mocklast["snapshot"]["qs"][idx];
+            if (q.is_object() && q.contains("id")) {
+                std::string id = q["id"].is_string() ? q["id"].get<std::string>() : (q["id"].is_number_integer() ? std::to_string(q["id"].get<int64_t>()) : std::string{});
+                if (!id.empty() && qById_.count(id)) recordAnswerImpl(id, p["ok"].get<bool>(), "mock", nowMs(p));
+            }
         }
         bump();
         return state_.mocklast;

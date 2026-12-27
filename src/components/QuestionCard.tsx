@@ -4,8 +4,9 @@ import { store } from '../store';
 import { Rich } from './ui';
 import { DIFF_NAMES, REASON_NAMES } from '../lib/utils';
 
-export function QuestionCard({ q, mode = 'bank', extraTags = [] }: { q: QuestionItem; mode?: 'bank' | 'wrong'; extraTags?: string[] }) {
+export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = false, hideExamLink = false }: { q: QuestionItem; mode?: 'bank' | 'wrong'; extraTags?: string[]; showAnswer?: boolean; hideExamLink?: boolean }) {
   const [revealed, setRevealed] = useState(false);
+  const answerVisible = revealed || showAnswer;
   const [selResult, setSelResult] = useState<{ ok: boolean; correctIndex: number; chosen: number } | null>(null);
   const [fillText, setFillText] = useState('');
   const [judgeResult, setJudgeResult] = useState<{ ok: boolean } | null>(null);
@@ -24,6 +25,8 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [] }: { q: Question
   const reason = store.state.reasons[q.id]?.r;
   const wrongHit = store.state.wronghits[q.id] || 0;
   const correctIdx = q.type === 'choice' ? (typeof q.ans === 'number' ? q.ans : -1) : -1;
+  const linkedExam = store.bundles.eb.exams.find(e => e.questions.some(qq => qq.id === q.id));
+  const primaryResource = (q.resourceIds || [])[0];
 
   async function choose(idx: number) {
     try {
@@ -122,7 +125,7 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [] }: { q: Question
       {!noteOpen && note && <div class="my-note">📝 {note}</div>}
 
       <div class="q-actions">
-        <button type="button" class="btn sm" onClick={() => setRevealed(!revealed)}>{revealed ? '收起答案' : '显示答案'}</button>
+        {!showAnswer && <button type="button" class="btn sm" onClick={() => setRevealed(!revealed)}>{revealed ? '收起答案' : '显示答案'}</button>}
         {q.type !== 'choice' && (
           <>
             <button type="button" class="btn sm" onClick={() => selfGrade(true)}>✓ 我答对了</button>
@@ -133,6 +136,9 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [] }: { q: Question
           <button type="button" class="btn sm purple-text" onClick={() => { setAltOpen(!altOpen); if (!revealed) setRevealed(true); }}>{altOpen ? '收起解法二' : '💡 解法二'}</button>
         )}
         <button type="button" class={`btn sm subtle ${reason ? 'has-reason' : ''}`} onClick={() => { const el = document.getElementById(`rp-${q.id}`); if (el) el.classList.toggle('open'); }}>🏷 {reason ? REASON_NAMES[reason] : '错因'}</button>
+        {q.topic && <button type="button" class="btn sm subtle" onClick={() => store.navigate('kb', { topic: q.topic })}>关联知识</button>}
+        {primaryResource && <button type="button" class="btn sm subtle" onClick={() => store.navigate('resources', { resource: primaryResource, subject: q.subject || 'calculus' })}>来源资料{(q.resourceIds || []).length > 1 ? `（${q.resourceIds!.length}）` : ''}</button>}
+        {!hideExamLink && linkedExam && <button type="button" class="btn sm subtle" onClick={() => store.navigate('exam', { exam: linkedExam.index, subject: linkedExam.subject || 'calculus' })}>同步真题</button>}
       </div>
 
       <div id={`rp-${q.id}`} class={`reason-pick ${judgeResult && !judgeResult.ok ? 'open' : ''}`}>
@@ -142,7 +148,7 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [] }: { q: Question
         ))}
       </div>
 
-      {revealed && (
+      {answerVisible && (
         <div class="q-ans show">
           <div><b>答案：</b>{correctLabel()}{selResult && <span class={`ans-badge ${selResult.ok ? 'ok' : 'bad'}`}>{selResult.ok ? '回答正确' : '回答错误'}</span>}{judgeResult && !selResult && <span class={`ans-badge ${judgeResult.ok ? 'ok' : 'bad'}`}>{judgeResult.ok ? '自评：已掌握' : '自评：需巩固'}</span>}</div>
           <div style="margin-top:8px"><b>解析：</b><Rich nodes={q.expAst} /></div>

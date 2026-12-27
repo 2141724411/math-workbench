@@ -844,3 +844,30 @@ i.heat-sq.heat-lv0 { background: #cbd5e1 !important; }
   .iv-toolbar { gap: 4px; padding: 8px 6px; }
   .iv-toolbar .btn { padding: 4px 8px; font-size: 12px; }
 }
+
+/* V4.3 三科扩充与统一资料库 */
+.subject-tabs { margin: 4px 0 16px; }
+.subject-tabs button { white-space: nowrap; }
+.resource-filter-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.resource-filter-row .search-input { flex: 1 1 280px; }
+.resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.resource-card { min-width: 0; padding: 17px; border-top: 3px solid var(--accent); transition: border-color .18s, box-shadow .18s; }
+.resource-card.is-highlighted { border-color: var(--accent-2); box-shadow: 0 0 0 3px var(--pink-dim); }
+.resource-card-top { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 9px; }
+.resource-card h3 { margin: 0 0 7px; color: var(--tx-1); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.resource-card p { line-height: 1.7; }
+.resource-parent { color: var(--tx-2); font-size: 12px; margin-bottom: 5px; }
+.resource-file-name { color: var(--tx-3); font-size: 11.5px; overflow-wrap: anywhere; }
+.resource-status { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--tx-2); font-size: 12px; margin: 10px 0; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
+.resource-links { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
+.q-source-links { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 9px; }
+.exam-linked-question { margin-bottom: 14px; }
+.exam-linked-question .q-card { margin-bottom: 0; }
+.exam-linked-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); color: var(--tx-2); font-size: 12px; }
+@media (max-width: 900px) { .resource-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .resource-card { padding: 14px; }
+  .resource-filter-row .select { width: 100%; }
+  .subject-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+}

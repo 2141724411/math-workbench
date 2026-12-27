@@ -31,7 +31,7 @@ int main() {
     json qs = json::array({
         {{"id", 1}, {"type", "choice"}, {"ans", 1}, {"topic", "limit"}, {"diff", 1}, {"course", "both"}, {"q", "sin3x/x"}, {"kp", "极限"}},
         {{"id", 2}, {"type", "choice"}, {"ans", 0}, {"topic", "limit"}, {"diff", 2}, {"course", "s1"}, {"q", "e 极限"}, {"kp", "重要极限"}},
-        {{"id", 3}, {"type", "fill"}, {"ans", json::array({"1/2", "0.5"})}, {"topic", "integral"}, {"diff", 2}, {"course", "both"}, {"q", "积分"}, {"kp", "定积分"}}
+        {{"id", 3}, {"type", "fill"}, {"ans", json::array({"1/2", "0.5"})}, {"subject", "probability"}, {"topic", "integral"}, {"diff", 2}, {"course", "both"}, {"q", "积分"}, {"kp", "定积分"}}
     });
     assert(call(h, "setContent", {{"questions", qs}})["count"] == 3);
 
@@ -39,6 +39,9 @@ int main() {
     assert(call(h, "filterQuestions", {{"course", "s1"}})["total"] == 3);
     assert(call(h, "filterQuestions", {{"course", "s1"}, {"topic", "limit"}})["total"] == 2);
     assert(call(h, "filterQuestions", {{"query", "积分"}})["total"] == 1);
+    assert(call(h, "filterQuestions", {{"subject", "probability"}})["total"] == 1);
+    assert(call(h, "filterQuestions", {{"subject", "calculus"}})["total"] == 2);
+    assert(call(h, "filterQuestions", {{"subject", "all"}})["total"] == 3);
 
     // Bank vs wrong review semantics
     auto r1 = call(h, "recordAnswer", {{"id", "1"}, {"ok", false}, {"nowMs", 1735000000000LL}});
@@ -95,9 +98,10 @@ int main() {
     assert(mr2["score"] == 0 && mr2["correct"] == 0);
     assert(mr2["perQuestion"][0]["ok"] == false && mr2["perQuestion"][0].value("selfPending", false) == false);
     assert(mr2["perQuestion"][1]["selfPending"] == true);
+    assert(call(h, "getState")["records"]["1"]["ok"] == false); // 真题/模考与题库使用同一 id，作答记录同步
     int wrongBeforeAdd = call(h, "getState")["wrong"].size();
     size_t recordsBeforeAdd = call(h, "getState")["records"].size();
-    auto addRes = call(h, "addMockWrong", {{"ids", json::array({"1", "999999-nonexistent", "1"})}});
+    auto addRes = call(h, "addMockWrong", {{"ids", json::array({"1", "3", "999999-nonexistent", "1"})}}); // #1 已在交卷时同步，#3 为新增，#1 重复与无效 ID 忽略
     assert(addRes["added"] == 1 && call(h, "getState")["records"].size() == recordsBeforeAdd);
     auto stAfterAdd = call(h, "getState");
     bool foundWrong1 = false; for (const auto& w : stAfterAdd["wrong"]) if (w.get<std::string>() == "1") foundWrong1 = true;
@@ -105,6 +109,7 @@ int main() {
     (void)wrongBeforeAdd;
     auto sg = call(h, "selfGradeMock", {{"index", 1}, {"ok", true}});
     assert(sg["correct"] == 1 && sg["score"] == 50 && sg["perQuestion"][1]["selfPending"] == false);
+    assert(call(h, "getState")["records"]["2"]["ok"] == true); // 主观题自评后同步题库同 ID 记录
     assert(call(h, "getState")["mockhist"].back()["score"] == 50);
     // 快照导出再导入后 mocklast 仍在
     auto exported = call(h, "exportBackup");

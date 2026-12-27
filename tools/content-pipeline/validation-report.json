@@ -1,8 +1,8 @@
 {
   "katexVersion": "0.19.1",
-  "mathNodesStrictChecked": 13008,
+  "mathNodesStrictChecked": 14808,
   "katexErrors": 0,
-  "bareMathConvertedSpans": 8411,
+  "bareMathConvertedSpans": 8431,
   "bareMathFallbackCount": 0,
   "schemaValidation": "Ajv draft-07 PASS",
   "studyChapter1Toc": [
@@ -19,22 +19,28 @@
     "1.11 第一章易错点十条与期末自测（AI 补解）"
   ],
   "lhopitalSection": "洛必达法则：条件、七种未定式与使用节奏",
-  "questionsCount": 644,
-  "examsCount": 14,
-  "flashCardsCount": 255,
-  "formulaItemsCount": 67,
-  "mediaFilesCount": 94,
+  "questionsCount": 711,
+  "legacyQuestionsCount": 644,
+  "expandedQuestionsCount": 67,
+  "examsCount": 18,
+  "expandedExamsCount": 4,
+  "resourcesCount": 32,
+  "flashCardsCount": 345,
+  "expandedStudyChapters": 18,
+  "expandedKnowledgePoints": 54,
+  "formulaItemsCount": 121,
+  "mediaFilesCount": 125,
   "paperImagesCount": 40,
   "lectureCardsCount": 42,
   "lectureMapsCount": 7,
   "dedupAliasCount": 10,
   "mindmapRichCount": 109,
   "bundleBytes": {
-    "core": 1019588,
-    "questions": 844110,
-    "exams": 88908,
+    "core": 1292373,
+    "questions": 995471,
+    "exams": 124719,
     "maps": 273301,
-    "media": 141456
+    "media": 146483
   },
-  "mediaTotalBytes": 18901820
+  "mediaTotalBytes": 36034549
 }

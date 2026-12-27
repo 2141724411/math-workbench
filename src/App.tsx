@@ -5,11 +5,12 @@ import { StudyView, OutlineView, KbView, FormulaView } from './views/StudyViews'
 import { BankView, ExamView, MockView, PapersView } from './views/PracticeViews';
 import { FlashView, CollectionView, MapsView, TreeView } from './views/MemoryViews';
 import { AboutView, SettingsView } from './views/SystemViews';
+import { ResourceView } from './views/ResourceView';
 import { PURE_VIEWS, copyText, openExternal, plainInlineText } from './lib/utils';
 
 const VIEW_COMP: Record<ViewId, any> = {
   study: StudyView, outline: OutlineView, kb: KbView, formula: FormulaView,
-  bank: BankView, exam: ExamView, mock: MockView, papers: PapersView,
+  bank: BankView, exam: ExamView, mock: MockView, papers: PapersView, resources: ResourceView,
   maps: MapsView, flash: FlashView, collection: CollectionView, tree: TreeView,
   about: AboutView, settings: SettingsView
 };
@@ -71,21 +72,21 @@ function IntroOverlay() {
   if (!s.introOpen) return null;
   return (
     <div class="intro-backdrop">
-      <div class="intro-card" role="dialog" aria-modal="true" aria-label="认识高数工作台">
+      <div class="intro-card" role="dialog" aria-modal="true" aria-label="认识数学工作台">
         <button class="intro-close" onClick={() => s.closeIntro()} aria-label="关闭介绍">×</button>
         <div class="intro-hero">
           <BrandLogo size={64} />
           <div>
             <div class="intro-kicker">BECAUSE OF PASSION · MATHEMATICS</div>
             <h1>因为热爱 · 所以数学</h1>
-            <p class="muted">考研高数工作台 V4.2 · 三件套基础层 + Django 云端同步</p>
+            <p class="muted">数学工作台 V4.3 · 高数 / 线代 / 概率论 · 三件套基础层 + 云端同步</p>
           </div>
         </div>
         <p class="intro-motto">「数学的本质在于它的自由。」 希望这个安静、全离线、没有广告的小工具，能陪你把一道道坎迈过去。</p>
         <div class="guide-grid">
           <div class="guide-item"><b>1 · 自学课堂与洛必达</b><p>第一章已细讲技巧的适用性与多变性，新增 <b>1.5 洛必达法则</b> 专节（七种未定式、失效信号、一题多法）。</p></div>
-          <div class="guide-item"><b>2 · 刷题与错题闭环</b><p>644 道精选题（已去重）由 C++ 内核判分，普通模式答错自动进错题本；错题重练连对 2 次自动移出，支持笔记与错因标签。</p></div>
-          <div class="guide-item"><b>3 · 闪卡与模拟考</b><p>255 张公式/概念闪卡按间隔重复升级；模拟考场支持真题整卷与智能组卷，进度自动保存，刷新不丢。</p></div>
+          <div class="guide-item"><b>2 · 三科知识与刷题闭环</b><p>{s.bundles.qb.questions.length} 道题由 C++ 内核判分；高数、线代、概率论共享错题、收藏和笔记记录，资料与真题同源同步。</p></div>
+          <div class="guide-item"><b>3 · 闪卡与模拟考</b><p>{s.bundles.qb.flashDeck.length} 张公式/概念闪卡按间隔重复升级；模拟考场支持真题整卷与智能组卷，进度自动保存，刷新不丢。</p></div>
           <div class="guide-item"><b>4 · 数据安全与离线</b><p>IndexedDB 持久化 + 本地镜像双写，完整兼容旧版 <code>v2_*</code> 数据并支持导出/导入 JSON 备份。</p></div>
         </div>
         <div class="intro-community">
@@ -136,6 +137,18 @@ export function App() {
   const dark = document.documentElement.dataset.theme === 'dark';
   const wrongCount = s.state.wrong.length;
   const kbCount = s.bundles.core.kb.reduce((sum: number, c: any) => sum + c.secs.length, 0);
+  const outlineCount = s.bundles.core.outline.reduce((sum: number, c: any) => sum + c.items.length, 0);
+  const badgeFor = (v: typeof VIEWS[number]) => {
+    if (v.id === 'collection') return wrongCount ? String(wrongCount) : '';
+    if (pure) return '';
+    if (v.id === 'kb') return String(kbCount);
+    if (v.id === 'outline') return String(outlineCount);
+    if (v.id === 'bank') return String(s.bundles.qb.questions.length);
+    if (v.id === 'exam') return String(s.bundles.eb.exams.length);
+    if (v.id === 'papers') return String(s.bundles.media.papers.length);
+    if (v.id === 'resources') return String(s.bundles.core.resources.length);
+    return v.badge || '';
+  };
 
   let groupCounter = -1;
   return (
@@ -151,7 +164,7 @@ export function App() {
       <aside class={`sidebar ${s.mobileNavOpen ? 'open' : ''}`}>
         <div class="sidebar-brand" onClick={() => s.navigate(pure ? 'kb' : 'study')}>
           <BrandLogo size={38} />
-          <div class="sb-text"><b>高数工作台</b><small>CALCULUS WORKSPACE</small></div>
+          <div class="sb-text"><b>数学工作台</b><small>MATHEMATICS WORKSPACE</small></div>
           <button class="icon-btn sb-close" onClick={e => { e.stopPropagation(); s.mobileNavOpen = false; window.dispatchEvent(new Event('v4-force-render')); }}>×</button>
         </div>
         <nav class="sidebar-nav">
@@ -159,7 +172,7 @@ export function App() {
             <div key={g.name} class="nav-group">
               <div class="nav-group-title">{g.name}</div>
               {g.items.map(v => {
-                const badge = v.id === 'collection' ? (wrongCount ? String(wrongCount) : '') : v.id === 'kb' ? (pure ? '' : String(kbCount)) : (pure ? '' : v.badge || '');
+                const badge = badgeFor(v);
                 return (
                   <button key={v.id} class={`nav-item ${s.view === v.id ? 'active' : ''}`} data-nav={v.id} onClick={() => s.navigate(v.id)} title={v.label}>
                     <Icon name={v.icon} size={18} />
@@ -188,11 +201,11 @@ export function App() {
       <div class="main-column">
         <header class="topbar">
           <button class="icon-btn menu-btn" onClick={() => { s.mobileNavOpen = !s.mobileNavOpen; window.dispatchEvent(new Event('v4-force-render')); }} aria-label="打开菜单"><Icon name="menu" /></button>
-          <div class="breadcrumb"><span class="crumb-home">高数工作台</span><span class="sep">/</span><b>{currentMeta.label}</b></div>
+          <div class="breadcrumb"><span class="crumb-home">数学工作台</span><span class="sep">/</span><b>{currentMeta.label}</b></div>
           <GlobalSearch />
           <div class="topbar-actions">
             <button class="btn top-btn" onClick={() => s.setSetting('theme', dark ? 'light' : 'dark')}><Icon name={dark ? 'sun' : 'moon'} size={16} /> <span class="top-label">{dark ? '浅色' : '深色'}</span></button>
-            <button class="btn top-btn" onClick={async () => { if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '因为热爱·所以数学 高数工作台', text: `高数学习利器，QQ群 ${QQ_GROUP}`, url: location.href }); return; } catch {} } const ok = await copyText(`${location.origin}${location.pathname} · QQ群 ${QQ_GROUP}`); s.toast(ok ? '链接与群号已复制' : '当前环境请手动复制地址栏'); }}><Icon name="share" size={16} /> <span class="top-label">分享</span></button>
+            <button class="btn top-btn" onClick={async () => { if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '因为热爱·所以数学 数学工作台', text: `高数学习利器，QQ群 ${QQ_GROUP}`, url: location.href }); return; } catch {} } const ok = await copyText(`${location.origin}${location.pathname} · QQ群 ${QQ_GROUP}`); s.toast(ok ? '链接与群号已复制' : '当前环境请手动复制地址栏'); }}><Icon name="share" size={16} /> <span class="top-label">分享</span></button>
             <button class="btn top-btn" onClick={() => s.exportData()}><Icon name="download" size={16} /> <span class="top-label">导出</span></button>
           </div>
         </header>
@@ -212,18 +225,18 @@ export function App() {
         <footer class="status-footer">
           <div class="sf-left">
             <span class="offline-dot" /> <span>本地离线内核就绪</span>
-            <span class="sf-sep">·</span><span>掌握 {st ? s.stats.masteredCount : 0}/134</span>
-            <span class="sf-sep">·</span><span>已练 {s.stats.done}/644</span>
+            <span class="sf-sep">·</span><span>掌握 {st ? s.stats.masteredCount : 0}/{outlineCount}</span>
+            <span class="sf-sep">·</span><span>已练 {s.stats.done}/{s.stats.totalQ}</span>
           </div>
           <div class="sf-right">
             <button class="link-btn" onClick={async () => { await copyText(QQ_GROUP); s.toast(`QQ 群 ${QQ_GROUP} 已复制`); }}>QQ 群 {QQ_GROUP}</button>
-            <span class="sf-sep">·</span><span>数学一 · 全纲</span><span class="sf-sep">·</span><span>作者 · 文森特（李汶泽）</span>
+            <span class="sf-sep">·</span><span>高数 · 线代 · 概率</span><span class="sf-sep">·</span><span>作者 · 文森特（李汶泽）</span>
           </div>
         </footer>
       </div>
 
       <nav class="bottom-nav" aria-label="移动端导航">
-        {(pure ? (['kb', 'bank'] as ViewId[]) : (['study', 'bank', 'collection', 'flash', 'about'] as ViewId[])).map(id => {
+        {(pure ? (['kb', 'bank'] as ViewId[]) : (['study', 'bank', 'resources', 'collection', 'about'] as ViewId[])).map(id => {
           const m = VIEWS.find(v => v.id === id)!;
           const short4 = id === 'about' ? '更多功能' : m.label;
           return <button key={id} class={s.view === id ? 'active' : ''} onClick={() => s.navigate(id)}><Icon name={m.icon} size={20} /><span>{short4}</span></button>;
