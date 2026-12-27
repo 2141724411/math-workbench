@@ -393,11 +393,7 @@ try {
     // 弹窗优先于页面返回
     await goView('bank');
     await page.waitForTimeout(400);
-    if (await page.locator('[data-testid="m-focus-bar"]').count()) {
-      await page.locator('[data-testid="m-focus-toggle"]').click();
-      await page.waitForTimeout(600);
-    }
-    await page.locator('button:has-text("清空刷题进度")').first().click();
+    await page.getByRole('button', { name: '清空进度', exact: true }).first().click();
     await page.waitForSelector('.modal-backdrop', { state: 'visible', timeout: 5000 });
     const viewBeforeModalBack = await page.evaluate(() => window.__v4Route?.view);
     await page.evaluate(() => window.__v4Back());
