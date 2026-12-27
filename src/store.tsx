@@ -150,6 +150,16 @@ class AppStore {
 
   private listeners = new Set<() => void>();
   private saveTimer: any = null;
+  // v4.5：以浏览器 history.state 为事实来源的路由栈（指针式内存镜像，back/forward 双向对齐）
+  private routeSeq = 1;
+  private currentSeq = 1;
+  private navTrail: { seq: number; view: ViewId; params: Record<string, any>; root: boolean }[] = [];
+  private navTrailIndex = 0;
+  private skipNextHashFor: string | null = null;
+  private scrollPositions = new Map<number, number>();
+  private backInFlight = false;
+  private backLockTimer: any = null;
+  private routeBound = false;
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -183,11 +193,10 @@ class AppStore {
         persistSnapshot(this.state);
       }
       this.applySettings();
-      const h = parseViewHash(location.hash, VIEWS.map(v => v.id));
-      if (h) { const r = resolveRoute(h); this.view = (r.legacy ? r.view : h) as ViewId; if (r.legacy) this.viewParams = { legacyView: r.legacy }; }
+      this.applyInitialRouteFromHash();
       if (this.state.settings.pure && !PURE_VIEWS.includes(this.view)) this.view = 'kb';
       this.introOpen = !this.state.settings.introSeen;
-      window.addEventListener('hashchange', () => this.onHashChange());
+      this.setupRouteHistory();
       window.addEventListener('beforeunload', () => persistSyncFallback(this.state));
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistSnapshot(this.state); else if (this.oidcStatus === 'authenticated') flushOutboxWithBackoff().catch(() => {}); });
       this.setupBackBridge();
@@ -222,53 +231,168 @@ class AppStore {
     }, 30000);
   }
 
-  private onHashChange() {
+  private applyInitialRouteFromHash() {
     const h = parseViewHash(location.hash, VIEWS.map(v => v.id));
-    if (!h) return;
-    const r = resolveRoute(h);
-    const nextView = (r.legacy ? r.view : h) as ViewId;
-    if (nextView !== this.view) {
-      if (this.state.settings.pure && !PURE_VIEWS.includes(nextView)) return;
-      this.view = nextView;
+    if (h) {
+      const r = resolveRoute(h);
+      this.view = (r.legacy ? r.view : h) as ViewId;
       this.viewParams = r.legacy ? { legacyView: r.legacy } : {};
-      this.mobileNavOpen = false;
-      this.emit();
     }
+  }
+
+  private setupRouteHistory() {
+    if (this.routeBound) return;
+    this.routeBound = true;
+    const seq = 1;
+    this.routeSeq = seq; this.currentSeq = seq;
+    this.navTrail = [{ seq, view: this.view, params: { ...this.viewParams }, root: true }];
+    this.navTrailIndex = 0;
+    try {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      history.replaceState({ mwRoute: 1, seq, view: this.view, params: this.viewParams, navDepth: 0, root: true }, '', location.href);
+    } catch { /* ignore */ }
+    window.addEventListener('popstate', (e: PopStateEvent) => this.onPopState(e.state));
+    window.addEventListener('hashchange', () => this.onHashChange());
+    window.addEventListener('scroll', () => { this.scrollPositions.set(this.currentSeq, this.readScrollTop()); }, { passive: true });
+  }
+
+  private readScrollTop(): number {
+    return window.scrollY || document.documentElement.scrollTop || (document.body ? document.body.scrollTop : 0) || 0;
+  }
+
+  private restoreScroll(seq: number) {
+    const y = this.scrollPositions.get(seq) ?? 0;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        try { window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior }); } catch { window.scrollTo(0, y); }
+      });
+    });
+  }
+
+  private syncTrailToSeq(seq: number, rootFlag: boolean) {
+    let idx = this.navTrail.findIndex(e => e.seq === seq);
+    if (idx < 0) {
+      this.navTrail.push({ seq, view: this.view, params: { ...this.viewParams }, root: rootFlag });
+      idx = this.navTrail.length - 1;
+    }
+    this.navTrailIndex = idx;
+  }
+
+  private onPopState(st: any) {
+    this.backInFlight = false;
+    if (this.backLockTimer) { clearTimeout(this.backLockTimer); this.backLockTimer = null; }
+    // 若本次 history traversal 还伴随 hashchange，标记由紧随其后的 hashchange 消费并跳过，防止连退两页
+    this.skipNextHashFor = location.hash;
+
+    if (st && st.mwRoute === 1 && typeof st.seq === 'number') {
+      const nextView = ((VIEWS as any[]).some(v => v.id === st.view) ? st.view : this.view) as ViewId;
+      if (this.state?.settings?.pure && !PURE_VIEWS.includes(nextView)) return;
+      this.view = nextView;
+      this.viewParams = st.params ? { ...st.params } : {};
+      this.currentSeq = st.seq;
+      this.mobileNavOpen = false;
+      this.syncTrailToSeq(st.seq, !!st.root);
+      this.emit();
+      this.restoreScroll(st.seq);
+      return;
+    }
+    // 外部脚本直接修改 location.hash 产生的新历史条目（history.state 为 null）
+    this.onExternalHashEntry();
+  }
+
+  private onHashChange() {
+    if (this.skipNextHashFor !== null) {
+      const skip = this.skipNextHashFor;
+      this.skipNextHashFor = null;
+      if (skip === location.hash) return;
+    }
+    this.onExternalHashEntry();
+  }
+
+  private onExternalHashEntry() {
+    const h = parseViewHash(location.hash, VIEWS.map(v => v.id));
+    let nextView: ViewId = this.state?.settings?.pure ? 'kb' : 'study';
+    let nextParams: Record<string, any> = {};
+    if (h) {
+      const r = resolveRoute(h);
+      nextView = (r.legacy ? r.view : h) as ViewId;
+      nextParams = r.legacy ? { legacyView: r.legacy } : {};
+    }
+    if (this.state?.settings?.pure && !PURE_VIEWS.includes(nextView)) return;
+    this.view = nextView;
+    this.viewParams = nextParams;
+    const seq = ++this.routeSeq;
+    this.currentSeq = seq;
+    this.mobileNavOpen = false;
+    try {
+      history.replaceState({ mwRoute: 1, seq, view: nextView, params: nextParams, navDepth: this.navTrailIndex + 1, root: false }, '', location.href);
+    } catch { /* ignore */ }
+    this.navTrail = this.navTrail.slice(0, this.navTrailIndex + 1);
+    this.navTrail.push({ seq, view: nextView, params: { ...nextParams }, root: false });
+    if (this.navTrail.length > 60) this.navTrail.shift();
+    this.navTrailIndex = this.navTrail.length - 1;
+    this.emit();
+  }
+
+  /** 统一返回核心：弹窗/介绍/抽屉优先，其次按浏览器历史回退，最后回主界面（原生壳与网页 goBack 共用） */
+  private backCore(): boolean {
+    if (this.modal) { this.closeModal(); return true; }
+    if (this.introOpen) { this.closeIntro(); return true; }
+    if (this.mobileNavOpen) { this.mobileNavOpen = false; this.emit(); return true; }
+    if (this.backInFlight) return true;
+
+    const cur = this.navTrail[this.navTrailIndex];
+    if (cur && !cur.root) {
+      this.scrollPositions.set(this.currentSeq, this.readScrollTop());
+      this.backInFlight = true;
+      this.backLockTimer = setTimeout(() => { this.backInFlight = false; }, 800);
+      history.back();
+      return true;
+    }
+
+    const home: ViewId = this.state?.settings?.pure ? 'kb' : 'study';
+    if (this.view !== home) {
+      this.navTrail = [{ seq: this.currentSeq, view: home, params: {}, root: true }];
+      this.navTrailIndex = 0;
+      this.applyRoute(home, {}, false, true);
+      return true;
+    }
+    return false;
   }
 
   private setupBackBridge() {
-    window.__v4Back = () => {
-      if (this.modal) { this.closeModal(); return true; }
-      if (this.introOpen) { this.closeIntro(); return true; }
-      if (this.mobileNavOpen) { this.mobileNavOpen = false; this.emit(); return true; }
-      if (this.navStack.length > 0) {
-        const prev = this.navStack.pop()!;
-        // V5.1：返回时同步 hash（用 replaceState 而不是 pushState，避免再压一条历史），
-        // 否则地址栏停在旧页面，之后点导航/切 hash 会因 hash 没变而不触发页面切换。
-        this.applyRoute(prev.view, prev.params, false, true);
-        return true;
-      }
-      const home: ViewId = this.state?.settings?.pure ? 'kb' : 'study';
-      if (this.view !== home) { this.applyRoute(home, {}, false, true); return true; }
-      return false;
-    };
+    window.__v4Back = () => this.backCore();
   }
 
   private applyRoute(view: ViewId, params: Record<string, any>, pushHash: boolean, replaceHash = false) {
-    this.view = view; this.viewParams = params || {}; this.mobileNavOpen = false;
+    const nextParams = params || {};
+    this.view = view; this.viewParams = nextParams; this.mobileNavOpen = false;
     if (pushHash) {
+      this.scrollPositions.set(this.currentSeq, this.readScrollTop());
+      this.navTrail = this.navTrail.slice(0, this.navTrailIndex + 1);
+      const seq = ++this.routeSeq;
       const target = buildViewHash(view);
-      if (location.hash !== target) {
-        try { history.pushState(null, '', target); } catch { location.hash = target; }
-      }
-    } else if (replaceHash) {
+      try {
+        history.pushState({ mwRoute: 1, seq, view, params: nextParams, navDepth: this.navTrail.length, root: false }, '', target);
+      } catch { try { location.hash = target; } catch { /* ignore */ } }
+      this.currentSeq = seq;
+      this.navTrail.push({ seq, view, params: { ...nextParams }, root: false });
+      if (this.navTrail.length > 60) this.navTrail.shift();
+      this.navTrailIndex = this.navTrail.length - 1;
+      this.emit();
+      try { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); } catch { window.scrollTo(0, 0); }
+      return;
+    }
+    if (replaceHash) {
       const target = buildViewHash(view);
-      if (location.hash !== target) {
-        try { history.replaceState(null, '', target); } catch { /* ignore */ }
-      }
+      const curRoot = this.navTrail[this.navTrailIndex]?.root ?? true;
+      try { history.replaceState({ mwRoute: 1, seq: this.currentSeq, view, params: nextParams, navDepth: this.navTrailIndex, root: curRoot }, '', target); } catch { /* ignore */ }
+      if (this.navTrail[this.navTrailIndex]) this.navTrail[this.navTrailIndex] = { ...this.navTrail[this.navTrailIndex], view, params: { ...nextParams } };
+      this.emit();
+      try { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); } catch { window.scrollTo(0, 0); }
+      return;
     }
     this.emit();
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }
 
   navigate(view: ViewId | string, params: Record<string, any> = {}) {
@@ -281,9 +405,10 @@ class AppStore {
       this.toast('纯净专注模式已开启，仅开放知识库与题库练习', 'info');
       view = 'kb'; params = {};
     }
-    if (view !== this.view || JSON.stringify(params) !== JSON.stringify(this.viewParams)) {
-      this.navStack.push({ view: this.view, params: this.viewParams });
-      if (this.navStack.length > 60) this.navStack.shift();
+    // 重复点击当前所在入口不再压历史（App 习惯：回到顶部）
+    if (view === this.view && JSON.stringify(params) === JSON.stringify(this.viewParams)) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { window.scrollTo(0, 0); }
+      return;
     }
     this.applyRoute(view as ViewId, params, true);
   }

@@ -1,0 +1,249 @@
+/* ==========================================================================
+   v4.5 版本专用样式（独立文件，不改动原 styles.css）
+   - 桌面：html:not(.mw-mobile) .desk-classic（回归 v4.4 分组侧栏与布局，全部业务视图样式复用原样式）
+   - 手机：html.mw-mobile 软件级质感升级（安全区、触控热区、卡片、公式防溢出、动效克制）
+   - 安装组件：安装横幅、图文分流引导弹窗、示意图与复制反馈
+   ========================================================================== */
+
+/* ---------- 一、桌面 v4.5 经典壳（v4.4 视觉体系，原 1–880 行样式原生生效） ---------- */
+html:not(.mw-mobile) .desk-classic .classic-version-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  letter-spacing: .2px;
+}
+html:not(.mw-mobile) .desk-classic .sidebar-nav .nav-item {
+  width: calc(100% - 12px);
+  margin: 1px 6px;
+  min-height: 38px;
+  border-radius: 8px;
+}
+html:not(.mw-mobile) .desk-classic .sidebar-nav .nav-group {
+  margin-bottom: 8px;
+}
+html:not(.mw-mobile) .desk-classic .sidebar-nav .nav-badge {
+  margin-left: auto;
+}
+html:not(.mw-mobile) .desk-classic .main-content {
+  max-width: 1260px;
+}
+
+/* ---------- 二、安装链路反馈与引导弹窗 ---------- */
+.m-install-btn[disabled] { opacity: .65; cursor: progress; }
+.m-install-inline-note,
+.m-entry-notice {
+  margin: -4px 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--accent-dim);
+  color: var(--tx-1);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.m-guide-notice {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-dim);
+  color: var(--tx-1);
+  font-size: 13px;
+  line-height: 1.6;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.m-guide-diagrams {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 4px;
+}
+.m-dia-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--tx-1);
+}
+.m-dia-card svg { flex: 0 0 46%; width: 46% !important; }
+.m-dia-card small { font-size: 12px; color: var(--tx-1); font-weight: 600; line-height: 1.4; }
+.m-dia-caption { display: block; color: var(--tx-3); font-size: 11px; margin: 2px 0 10px; }
+.m-guide-cards { display: flex; flex-direction: column; gap: 8px; }
+.m-guide-card {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+.m-guide-card.is-current {
+  background: var(--panel);
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px rgba(2, 136, 209, .10);
+}
+.m-guide-card-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.m-guide-card-title b { font-size: 13.5px; color: var(--tx-1); }
+.m-guide-current-badge {
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.m-guide-card p { margin: 4px 0 0; font-size: 12.5px; color: var(--tx-2); line-height: 1.6; }
+.m-copy-feedback { margin: 10px 0 0; font-size: 12.5px; color: var(--accent); font-weight: 600; line-height: 1.5; }
+.m-copy-input { width: 100%; margin-top: 8px; font-size: 13px; }
+.m-sheet-actions { position: sticky; bottom: 0; background: var(--panel); padding-top: 6px; }
+.m-sheet-actions .btn.primary { min-height: 44px; }
+.m-sheet-action-row { display: flex; gap: 8px; margin-top: 8px; }
+.m-sheet-action-row > * { flex: 1; min-height: 44px; }
+
+/* ---------- 三、手机端软件级焕新（仅 html.mw-mobile，桌面完全不受影响） ---------- */
+html.mw-mobile {
+  --m-card-radius: 18px;
+  --m-ease: cubic-bezier(.2, .8, .2, 1);
+}
+html.mw-mobile,
+html.mw-mobile body {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+html.mw-mobile body {
+  background: var(--bg);
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+html.mw-mobile .app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+html.mw-mobile .main-column {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* 顶栏（高度保持 52px 原几何尺寸，保证吸顶二级 tab 与切题条定位严丝合缝） */
+html.mw-mobile .topbar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
+}
+html.mw-mobile .m-back-btn {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  margin-left: -6px;
+  background: var(--panel-2);
+  color: var(--tx-1);
+  font-size: 20px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color .15s ease, transform .12s ease;
+}
+html.mw-mobile .m-back-btn:active { transform: scale(.94); background: var(--accent-dim); }
+html.mw-mobile .topbar:has(.m-back-btn) .global-search { display: none; }
+html.mw-mobile .topbar:has(.m-back-btn) .breadcrumb { flex: 1; min-width: 0; }
+
+/* 底部四栏：尺寸不变（与切题条 bottom: 62px 对齐），提升选中态与按压手感 */
+html.mw-mobile .bottom-nav {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 20px rgba(15, 23, 42, .05);
+}
+html.mw-mobile .bottom-nav button {
+  transition: background-color .16s var(--m-ease), color .16s var(--m-ease), transform .12s var(--m-ease);
+}
+html.mw-mobile .bottom-nav button:active { transform: scale(.95); }
+html.mw-mobile .bottom-nav button.active {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 800;
+}
+
+/* 内容容器与触控热区 */
+html.mw-mobile .main-content {
+  min-width: 0;
+  overflow-x: clip;
+  padding: 12px 12px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+html.mw-mobile .card { min-width: 0; border-color: var(--border); }
+html.mw-mobile .page-head h1 { letter-spacing: -.2px; font-weight: 800; }
+html.mw-mobile .btn { transition: background-color .16s ease, transform .12s ease, border-color .16s ease; }
+html.mw-mobile .btn:not(:disabled):active { transform: scale(.98); }
+html.mw-mobile .btn.xs { min-height: 36px; }
+
+/* 一题一屏刷题页 */
+html.mw-mobile .v5-mobile-bank.is-focus { padding-bottom: 76px; }
+html.mw-mobile .q-card {
+  border-radius: var(--m-card-radius);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, .05);
+  border: 1px solid var(--border);
+  padding: 16px 14px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+html.mw-mobile .q-text { font-size: 15.5px; line-height: 1.75; color: var(--tx-1); }
+html.mw-mobile .q-opts { gap: 10px; }
+html.mw-mobile .q-opt {
+  min-height: 50px;
+  width: 100%;
+  text-align: left;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  transition: background-color .16s var(--m-ease), border-color .16s var(--m-ease), transform .12s var(--m-ease);
+}
+html.mw-mobile .q-opt:active { transform: scale(.99); }
+html.mw-mobile .m-focus-bar {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 20px rgba(15, 40, 70, .06);
+}
+html.mw-mobile .m-focus-btn { min-height: 44px; border-radius: 12px; }
+html.mw-mobile .m-focus-btn:not(:disabled):active { background: var(--accent-dim); }
+
+/* 长公式与宽表格内部滚动，绝不撑破卡片或页面 */
+html.mw-mobile .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+html.mw-mobile .katex-display > .katex { white-space: nowrap; }
+html.mw-mobile table { max-width: 100%; }
+html.mw-mobile .study-content, html.mw-mobile .kb-body, html.mw-mobile .view-section { min-width: 0; overflow-wrap: break-word; }
+
+/* 弹窗与空态加载态细节 */
+html.mw-mobile .m-sheet { border-radius: 22px 22px 0 0; }
+html.mw-mobile .v5-skeleton .sk-line, html.mw-mobile .v5-skeleton .sk-block { border-radius: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.mw-mobile *,
+  html.mw-mobile *::before,
+  html.mw-mobile *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* 保持桌面打开 mobile.html 的 430px 机框预览不被通用规则覆盖 */
+html.mw-mobile.mw-mobile-only .app-shell { max-width: 430px; }

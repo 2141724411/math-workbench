@@ -20,20 +20,20 @@ try {
   if (await page.locator('.intro-actions .btn.primary').count()) await page.locator('.intro-actions .btn.primary').first().click();
   await page.waitForTimeout(400);
 
-  // 1) 一级入口 = 4
-  const hubs = await page.locator('.sidebar .v5-hub-link').allInnerTexts();
-  check('主导航恰好 4 个一级入口（学习/练习/分析/我的）', hubs.length === 4 && hubs.map(s => s.trim()).join('') === '学习练习分析我的', hubs);
-  const tabs = await page.locator('.main-content .v5-hub-tabs .v5-hub-tab').allInnerTexts();
-  check('学习入口内二级页签包含公式速查与视频讲解', tabs.includes('公式速查') && tabs.includes('视频讲解'), tabs);
+  // 1) v4.5 桌面回归经典分组侧栏（原 V5 四 hub 规则按用户要求替换）
+  const hubs = await page.locator('.sidebar .nav-group-title').allInnerTexts();
+  check('桌面侧栏为经典分组（含学习空间/训练/系统）', ['学习空间','训练','系统'].every(g => hubs.map(s=>s.trim()).includes(g)), hubs);
+  const tabs = await page.locator('.sidebar .nav-item .nav-label').allInnerTexts();
+  check('经典侧栏直达公式速查与视频讲解', tabs.map(s=>s.trim()).includes('公式速查') && tabs.map(s=>s.trim()).includes('视频讲解'), tabs);
 
   // 2) 首页学习路径 5 步
   const pathSteps = await page.locator('.v5-path-step').evaluateAll(els => els.map(e => e.dataset.step));
   check('学习路径可见 5 步（知识点→例题→练习→错题→推荐）', pathSteps.join(',') === 'knowledge,example,practice,wrong,recommend', pathSteps);
 
   // 3) 3 次点击可达：学习 → 公式 → 公式页
-  await page.locator('.main-content .v5-hub-tab').filter({ hasText: '公式速查' }).first().click();
+  await page.locator('.sidebar .nav-item[data-nav="formula"]').first().click();
   await page.waitForTimeout(600);
-  check('3 次点击内可达公式速查', await page.evaluate(() => window.__v4Route?.view === 'formula'));
+  check('经典侧栏 1 次点击直达公式速查', await page.evaluate(() => window.__v4Route?.view === 'formula'));
   // 4) 旧 hash 兼容
   for (const [hash, view] of [['#/kb', 'kb'], ['#/bank', 'bank'], ['#/collection', 'collection'], ['#/about', 'about']]) {
     await page.goto(`http://127.0.0.1:${port}/${hash}`, { waitUntil: 'load' });

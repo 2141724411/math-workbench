@@ -1,6 +1,6 @@
 // V5.2 手机端网页专属专项 E2E：
 // 手机自动进专属壳 / 底部 4 Tab / 无侧栏 / 一题一屏 + 滑动切题 + 不练已做 / 筛选折叠 / 列表切换 /
-// 安装卡片可关闭记忆 / 左边缘右滑返回 / mobile.html 桌面机框预览 / manifest 与 SW 预缓存
+// 安装卡片可关闭记忆 / 顶栏显式返回（替代旧边缘手势） / mobile.html 桌面机框预览 / manifest 与 SW 预缓存
 import { chromium } from 'playwright-core';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -59,6 +59,7 @@ try {
       tabsText: bn.map(x => x.textContent.trim()).join('|')
     };
   });
+  check('手机访问主站统一落到规范入口 mobile.html', /\/mobile\.html$/.test(new URL(page.url()).pathname), page.url());
   check('手机访问主站自动进入手机专属壳（html.mw-mobile，无侧栏/汉堡/底栏状态条）', /mw-mobile/.test(shell.cls) && shell.sidebarHidden && shell.menuHidden && shell.footerHidden, shell);
   check('底部 4 Tab 固定在可视区且单项高度 ≥ 44px', shell.bnCount === 4 && shell.bnVisible, shell);
   check('应用栏紧凑（≤60px）且搜索框 16px 防 iOS 缩放', shell.topbarH >= 48 && shell.topbarH <= 60 && shell.searchFont >= 16, { h: shell.topbarH, font: shell.searchFont });
@@ -156,19 +157,29 @@ try {
   await page.waitForTimeout(800);
   check('再切回单题模式：恢复 1 题且偏好为 1', (await page.locator('.question-list .q-card').count()) === 1 && (await page.evaluate(() => localStorage.getItem('mw_mobile_focus'))) === '1');
 
-  // ========== 3. 左边缘右滑返回 ==========
-  await page.evaluate(() => document.querySelector('[data-hub="learn"]').click());
+  // ========== 3. 返回交互：旧屏幕边缘手势不再劫持返回，顶栏显式返回按钮生效（v4.5 规则变更） ==========
+  await page.evaluate(() => document.querySelector('[data-hub="learn"]')?.click());
   await page.waitForFunction(() => window.__v4Route?.view === 'study', null, { timeout: 8000 });
-  await page.evaluate(() => document.querySelector('[data-hub="practice"]').click());
+  await page.evaluate(() => document.querySelector('[data-hub="practice"]')?.click());
   await page.waitForFunction(() => window.__v4Route?.view === 'bank', null, { timeout: 8000 });
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(500);
+  // 屏幕最左侧模拟滑动：不再触发返回（与安卓系统边缘返回手势解耦）
   await page.evaluate(() => {
     const mk = (type, x) => new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [new Touch({ identifier: 2, target: document.body, clientX: x, clientY: 400 })], changedTouches: [new Touch({ identifier: 2, target: document.body, clientX: x, clientY: 400 })] });
     window.dispatchEvent(mk('touchstart', 12)); window.dispatchEvent(mk('touchend', 130));
   });
-  await page.waitForTimeout(500);
-  const backView = await page.evaluate(() => window.__v4Route?.view);
-  check('左边缘右滑返回上一视图（题库 → 学习）', backView === 'study', backView);
+  await page.waitForTimeout(300);
+  const afterEdgeSwipe = await page.evaluate(() => window.__v4Route?.view);
+  check('屏幕左缘滑动不再劫持应用返回（保持当前视图）', afterEdgeSwipe === 'bank', afterEdgeSwipe);
+  // 从二级视图（公式速查）顶栏出现显式返回按钮，点击返回上一页
+  await page.evaluate(() => document.querySelector('[data-nav="formula"]')?.click());
+  await page.waitForFunction(() => window.__v4Route?.view === 'formula', null, { timeout: 8000 });
+  await page.waitForTimeout(400);
+  const backBtnCount = await page.locator('[data-testid="m-back-btn"]').count();
+  check('手机二级视图顶栏提供显式返回按钮', backBtnCount === 1, backBtnCount);
+  await page.locator('[data-testid="m-back-btn"]').click();
+  await page.waitForFunction(() => window.__v4Route?.view === 'bank', null, { timeout: 8000 });
+  check('顶栏返回按钮返回上一视图（公式速查 → 题库）', (await page.evaluate(() => window.__v4Route?.view)) === 'bank');
 
   // ========== 4. 手机壳下主要视图无横向溢出 ==========
   const views = ['kb', 'formula', 'resources', 'exam', 'analysis', 'collection', 'settings', 'about'];
@@ -245,5 +256,6 @@ try {
 }
 const pass = results.filter(r => r.ok).length;
 console.log(`\nV5.2 手机端网页专属 E2E：${pass}/${results.length}`);
+fs.mkdirSync(path.join(ROOT, 'artifacts'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'artifacts', 'v52-mobile-e2e-report.json'), JSON.stringify({ pass: pass === results.length, results, timestamp: new Date().toISOString() }, null, 2));
 process.exit(pass === results.length ? 0 : 1);
