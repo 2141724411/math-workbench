@@ -54,3 +54,17 @@ export function todayLocalStr(d = new Date()): string {
 export function plainInlineText(nodes: { t: string; v?: string; tex?: string }[]): string {
   return (nodes || []).map(n => n.t === 'text' ? n.v : n.t === 'math' ? n.tex : ' ').join('');
 }
+
+/** V5 一级入口 → 该入口下的默认二级视图；用于把旧 view id 归一化 */
+export const V5_HUB_DEFAULT: Record<string, string> = { learn: 'study', practice: 'bank', analysis: 'analysis', me: 'settings' };
+/** 新视图 → 其所属一级入口下的默认页签视图（用于纯菜单展示时判断选中状态） */
+export const V5_HUB_TABS: Record<string, string[]> = {
+  learn: ['study', 'kb', 'formula', 'videos', 'resources', 'outline', 'maps', 'tree'],
+  practice: ['bank', 'exam', 'mock', 'papers', 'flash'],
+  analysis: ['analysis', 'weak', 'collection', 'favorites', 'recommend', 'review'],
+  me: ['settings', 'about']
+};
+export function v5HubOf(view: string): string {
+  for (const [h, list] of Object.entries(V5_HUB_TABS)) if (list.includes(view)) return h;
+  return 'learn';
+}

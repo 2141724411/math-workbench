@@ -1,19 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { store, useStore, VIEWS, type ViewId } from './store';
+import { V5HubTabs, V5HubNav, V5BottomNav, LearningPath } from './components/V5Nav';
 import { BrandLogo, Icon, ModalHost, ToastHost, Rich } from './components/ui';
+import { LAZY_VIEWS } from './components/LazyView';
 import { StudyView, OutlineView, KbView, FormulaView } from './views/StudyViews';
 import { BankView, ExamView, MockView, PapersView } from './views/PracticeViews';
 import { FlashView, CollectionView, MapsView, TreeView } from './views/MemoryViews';
 import { AboutView, SettingsView } from './views/SystemViews';
 import { ResourceView } from './views/ResourceView';
+import { VideoView, AnalysisView, WeakView, FavoritesView, RecommendView, ReviewView } from './views/V5Views';
 import { PURE_VIEWS, copyText, openExternal, plainInlineText } from './lib/utils';
 
-const VIEW_COMP: Record<ViewId, any> = {
-  study: StudyView, outline: OutlineView, kb: KbView, formula: FormulaView,
-  bank: BankView, exam: ExamView, mock: MockView, papers: PapersView, resources: ResourceView,
-  maps: MapsView, flash: FlashView, collection: CollectionView, tree: TreeView,
-  about: AboutView, settings: SettingsView
+declare const __SINGLE_FILE__: boolean;
+// 离线单文件必须静态打包全部视图（file:// 无法加载额外 chunk）；Web 走路由懒加载
+const STATIC_VIEWS: Record<string, any> = {
+  study: StudyView, outline: OutlineView, kb: KbView, formula: FormulaView, videos: VideoView,
+  bank: BankView, exam: ExamView, mock: MockView, papers: PapersView, flash: FlashView,
+  collection: CollectionView, maps: MapsView, tree: TreeView, resources: ResourceView,
+  about: AboutView, settings: SettingsView, analysis: AnalysisView, weak: WeakView,
+  favorites: FavoritesView, recommend: RecommendView, review: ReviewView, me: SettingsView
 };
+const VIEW_COMP: Record<string, any> = __SINGLE_FILE__ ? STATIC_VIEWS : { ...LAZY_VIEWS };
 
 const AUTHOR_QQ = '2720389941';
 const QQ_GROUP = '2154084624';
@@ -79,7 +86,7 @@ function IntroOverlay() {
           <div>
             <div class="intro-kicker">BECAUSE OF PASSION · MATHEMATICS</div>
             <h1>因为热爱 · 所以数学</h1>
-            <p class="muted">数学工作台 V4.4 · 高数 / 线代 / 概率论 · 三件套基础层 + 云端同步</p>
+            <p class="muted">数学工作台 V5.0 · 高数 / 线代 / 概率论 · 三件套基础层 + 云端同步</p>
           </div>
         </div>
         <p class="intro-motto">「数学的本质在于它的自由。」 希望这个安静、全离线、没有广告的小工具，能陪你把一道道坎迈过去。</p>
@@ -124,15 +131,8 @@ export function App() {
 
   const st = s.state.settings;
   const pure = st.pure;
-  const allowedViews = pure ? VIEWS.filter(v => PURE_VIEWS.includes(v.id)) : VIEWS;
-  const groups: { name: string; items: typeof VIEWS }[] = [];
-  allowedViews.forEach(v => {
-    const g = groups.find(x => x.name === v.group);
-    if (g) g.items.push(v); else groups.push({ name: v.group, items: [v] });
-  });
-
   const currentMeta = VIEWS.find(v => v.id === s.view) || VIEWS[0];
-  const ViewComp = VIEW_COMP[s.view] || StudyView;
+  const ViewComp = VIEW_COMP[s.view] || VIEW_COMP.study;
   const routeKey = `${s.view}:${JSON.stringify(s.viewParams)}`;
   const dark = document.documentElement.dataset.theme === 'dark';
   const wrongCount = s.state.wrong.length;
@@ -168,21 +168,15 @@ export function App() {
           <button class="icon-btn sb-close" onClick={e => { e.stopPropagation(); s.mobileNavOpen = false; window.dispatchEvent(new Event('v4-force-render')); }}>×</button>
         </div>
         <nav class="sidebar-nav">
-          {groups.map(g => (
-            <div key={g.name} class="nav-group">
-              <div class="nav-group-title">{g.name}</div>
-              {g.items.map(v => {
-                const badge = badgeFor(v);
-                return (
-                  <button key={v.id} class={`nav-item ${s.view === v.id ? 'active' : ''}`} data-nav={v.id} onClick={() => s.navigate(v.id)} title={v.label}>
-                    <Icon name={v.icon} size={18} />
-                    <span class="nav-label">{v.label}</span>
-                    {badge && <span class="nav-badge">{badge}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+          <V5HubTabs variant="side" />
+          <div class="nav-group">
+            <div class="nav-group-title">主导航</div>
+            <V5HubNav />
+          </div>
+          <div class="nav-group v5-side-tabs">
+            <div class="nav-group-title">快捷入口</div>
+            <V5HubTabs variant="main" />
+          </div>
         </nav>
         <div class="sidebar-bottom">
           <button class="btn sm full-btn" onClick={() => s.openIntro()}>认识工作台 / 加 QQ 群</button>
@@ -219,7 +213,8 @@ export function App() {
         )}
 
         <main class="main-content" id="main-content">
-          <ViewComp key={routeKey} />
+          <V5HubTabs />
+          {__SINGLE_FILE__ && ViewComp ? (() => { const C = ViewComp; return <C />; })() : (ViewComp ? <ViewComp viewKey={routeKey} /> : null)}
         </main>
 
         <footer class="status-footer">
@@ -235,13 +230,7 @@ export function App() {
         </footer>
       </div>
 
-      <nav class="bottom-nav" aria-label="移动端导航">
-        {(pure ? (['kb', 'bank'] as ViewId[]) : (['study', 'bank', 'resources', 'collection', 'about'] as ViewId[])).map(id => {
-          const m = VIEWS.find(v => v.id === id)!;
-          const short4 = id === 'about' ? '更多功能' : m.label;
-          return <button key={id} class={s.view === id ? 'active' : ''} onClick={() => s.navigate(id)}><Icon name={m.icon} size={20} /><span>{short4}</span></button>;
-        })}
-      </nav>
+      <V5BottomNav />
 
       <IntroOverlay />
       <ModalHost />

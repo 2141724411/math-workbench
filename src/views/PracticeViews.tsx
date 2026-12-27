@@ -5,6 +5,7 @@ import { MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { QuestionCard } from '../components/QuestionCard';
 import { ImageViewer } from '../components/ImageViewer';
 import { copyText, DIFF_NAMES, fmtDuration, mediaUrl, openExternal } from '../lib/utils';
+import { recordHint } from '../lib/progressStore';
 import { SubjectTabs } from '../components/SubjectTabs';
 
 const PAGE_SIZE = 24;

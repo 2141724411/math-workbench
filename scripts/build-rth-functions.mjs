@@ -194,6 +194,7 @@ export const targets = [
   { rel: 'auth/logout.node.js', handler: 'logout' },
   { rel: 'api/sync/status.node.js', handler: 'syncStatus' },
   { rel: 'api/sync/state.node.js', handler: 'syncState' },
+  { rel: 'api/sync/events.node.js', handler: 'syncEvents' },
 ];
 
 export const callbackBridgeHtml = `<!DOCTYPE html>

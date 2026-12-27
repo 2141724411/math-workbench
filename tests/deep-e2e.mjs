@@ -142,20 +142,11 @@ try {
     // ===== 4. 模拟考场：闭卷随时改选项 + 不自动跳题 + 整卷复盘 + 刷新回看 =====
     const beforeMock = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('v4_state_backup') || '{}').records || {}).length);
 
-    // 侧栏 15 项全部为 4 个汉字，折叠窄栏仍显示文字
-    const navLabels = await page.locator('.sidebar .nav-item .nav-label').allInnerTexts();
-    const allFour = navLabels.length === 15 && navLabels.every(t => [...t.trim()].length === 4);
-    check('侧栏 15 个入口标签全部统一为 4 个字', allFour, navLabels);
-    await page.evaluate(() => document.querySelector('.app-shell')?.classList.add('sidebar-collapsed'));
-    await page.waitForTimeout(150);
-    const collapsedVis = await page.evaluate(() => {
-      const items = [...document.querySelectorAll('.sidebar .nav-item')];
-      return {
-        flexDir: items[0] ? getComputedStyle(items[0]).flexDirection : '',
-        labelsVisible: items.every(el => { const l = el.querySelector('.nav-label'); const cs = getComputedStyle(l); return cs.display !== 'none' && l.getBoundingClientRect().height > 5; })
-      };
-    });
-    check('桌面折叠窄栏为「图标在上 + 4 字在下」且文字不被隐藏', collapsedVis.flexDir === 'column' && collapsedVis.labelsVisible, collapsedVis);
+    // V5：一级入口收敛为 4 个（学习/练习/分析/我的），桌面主区域二级页签全部 2–4 字
+    const hubLabels = await page.locator('.sidebar .v5-hub-link').allInnerTexts();
+    check('V5 侧栏一级入口为 4 个（学习/练习/分析/我的）', hubLabels.length === 4 && hubLabels.map(t => t.trim()).join('') === '学习练习分析我的', hubLabels);
+    const tabLabels = await page.locator('.main-content .v5-hub-tabs .v5-hub-tab').allInnerTexts();
+    check('桌面二级页签紧凑可读（每项 ≤ 4 字）', tabLabels.length >= 5 && tabLabels.every(t => { const n = [...t.trim()].length; return n >= 2 && n <= 4; }), tabLabels);
     await page.evaluate(() => document.querySelector('.app-shell')?.classList.remove('sidebar-collapsed'));
 
     await page.evaluate(() => document.querySelector('[data-nav="mock"]')?.click());
@@ -470,16 +461,16 @@ try {
     await page.locator('.menu-btn').first().click({ force: true });
     await page.waitForTimeout(350);
     const drawerLabels = await page.evaluate(() => {
-      const items = [...document.querySelectorAll('.sidebar.open .nav-item')];
+      const items = [...document.querySelectorAll('.sidebar.open .v5-hub-link')];
       return {
         open: !!document.querySelector('.sidebar.open'),
         count: items.length,
-        visible4: items.every(el => { const l = el.querySelector('.nav-label'); const cs = getComputedStyle(l); return cs.display !== 'none' && l.getBoundingClientRect().width > 30 && [...(l.textContent || '').trim()].length === 4; })
+        visible: items.every(el => { const r = el.getBoundingClientRect(); return r.width > 30 && r.height >= 44; })
       };
     });
-    check('手机抽屉即使带 sidebar-collapsed 也显示全部 15 个「图标+4字」入口', drawerLabels.open && drawerLabels.count === 15 && drawerLabels.visible4, drawerLabels);
-    const bnLabels = await page.locator('.bottom-nav button span').allInnerTexts();
-    check('手机底部 Tab 全部统一为 4 字', bnLabels.length === 5 && bnLabels.every(t => [...t.trim()].length === 4), bnLabels);
+    check('手机抽屉显示 4 个一级入口且触控高度 ≥ 44px', drawerLabels.open && drawerLabels.count === 4 && drawerLabels.visible, drawerLabels);
+    const bnLabels = await page.locator('.bottom-nav [data-hub] span').allInnerTexts();
+    check('手机底部 Tab 为 4 个一级入口（学习/练习/分析/我的）', bnLabels.length === 4 && bnLabels.map(t => t.trim()).join('') === '学习练习分析我的', bnLabels);
     await page.screenshot({ path: path.join(SHOTS, 'mobile-drawer-4char-labels.png') });
     await ctx.close();
   }

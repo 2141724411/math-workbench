@@ -1,0 +1,11 @@
+export const ERROR_CODES: string[];
+export const MAX_BATCH: number;
+export const MAX_EVENT_BYTES: number;
+export function ok<T = any>(data: T, meta?: Record<string, any>): { ok: true; data: T; meta: Record<string, any> };
+export function fail(code: string, message: string, details?: unknown): { ok: false; error: { code: string; message: string; details?: unknown } };
+export function validateAttemptEvent(ev: any): { ok: true; ev: any } | { ok: false; message: string };
+export function validateHintEvent(ev: any): { ok: true; ev: any } | { ok: false; message: string };
+export function validateActivityEvent(ev: any): { ok: true; ev: any } | { ok: false; message: string };
+export function validateOutbox(payload: any): { ok: true; items: any[] } | { ok: false; message: string };
+export function aggregateDaily(events: any[]): Record<string, { attempts: number; correct: number; hints: number; seconds: number }>;
+export function weaknessScore(input: { attempts?: number; correct?: number; activeWrong?: number; daysSinceLast?: number; weight?: number }): number;

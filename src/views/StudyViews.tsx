@@ -4,6 +4,10 @@ import { Blocks, MathTex, Progress, Rich, Seg, StatRow } from '../components/ui'
 import { SCOPE_LABELS, copyText, plainInlineText } from '../lib/utils';
 import { SubjectTabs } from '../components/SubjectTabs';
 import { ImageViewer } from '../components/ImageViewer';
+import { SymbolHelp } from '../components/SymbolHelp';
+import { DerivationStepper } from './V5Views';
+import { FunctionPlot } from '../components/plot/FunctionPlot';
+import { LearningPath } from '../components/V5Nav';
 
 /** 打开《高数不挂科（上）》原书对应页（页码为书内印刷页码，1 起） */
 function openBukeBookAt(page: number) {
@@ -44,11 +48,19 @@ export function StudyView() {
     store.act('setSetting', { key: 'chapter', value: chapters[i].id }, true);
   }
 
+  // V5：当前章节关联的交互推导与视频（按 kpId 前缀或章节模块匹配）
+  const allDerivations = (store.bundles as any).derivations?.items || [];
+  const sectionKpIds = (sec as any).kpIds || [];
+  const relatedDerivations = allDerivations.filter((d: any) => sectionKpIds.some((k: string) => d.kpId === k || d.kpId.startsWith(k + '.') || k.startsWith(d.kpId + '.')) || d.kpId.includes((sec as any).topic || '__none__'));
+  const videos = (store.bundles as any).videos?.items || [];
+  const relatedVideos = videos.filter((v: any) => sectionKpIds.some((k: string) => v.kpId === k || v.kpId.startsWith(k + '.') || k.startsWith(v.kpId + '.')));
+
   const visibleTopics = new Set(chapters.flatMap(c => c.sections.map(s => s.selfTest).filter(Boolean)));
   const weak = [...st.moduleStats].filter(m => m.total > 0 && (subject === 'all' || visibleTopics.has(m.topic))).sort((a, b) => a.rate - b.rate || b.total - a.total).slice(0, 3);
 
   return (
     <div data-view-id="study" class="view-section">
+      <LearningPath />
       <div class="page-head">
         <div>
           <h1>{ch.chapter}</h1>
@@ -142,11 +154,30 @@ export function StudyView() {
                 {sec.formulas.map((f, i) => (
                   <div key={i} class="card formula-box">
                     <MathTex tex={f.tex} display />
+                    {f.symbols && f.symbols.length > 0 && <SymbolHelp symbols={f.symbols} />}
                     {f.note.length > 0 && <div class="formula-note">💡 <Rich nodes={f.note} /></div>}
                   </div>
                 ))}
               </div>
             </>
+          )}
+
+          {relatedDerivations.length > 0 && (
+            <>
+              <div class="section-caption">交互推导 · 一步一步看懂</div>
+              {relatedDerivations.map((d: any) => <div class="card"><DerivationStepper derivation={d} /></div>)}
+            </>
+          )}
+
+          {relatedVideos.length > 0 && (
+            <div class="card video-entry-card">
+              <div class="card-label">视频讲解</div>
+              <div class="video-row">
+                {relatedVideos.map((v: any) => (
+                  <a key={v.id} class={`btn sm ${v.status === 'invalid' ? 'is-invalid' : ''}`} href={v.status === 'invalid' ? undefined : v.url} target="_blank" rel="noopener noreferrer">{v.status === 'invalid' ? '视频已失效' : '↗ ' + v.title}</a>
+                ))}
+              </div>
+            </div>
           )}
 
           {sec.examples.length > 0 && (
@@ -308,6 +339,12 @@ export function KbView() {
   });
   const activeIdx = Math.min(secIdx, ch.secs.length - 1);
   const sec = ch.secs[activeIdx];
+  const kbDerivations = (store.bundles as any).derivations?.items || [];
+  const kbKp = `${ch.id || ''}:${sec.t}`;
+  // 用章节标题/内容关键词匹配推导与动态图（知识库章节没有 kpId 字段）
+  const matchText = (s: string) => sec.t.includes(s) || JSON.stringify(sec.blocks).includes(s);
+  const relatedDerivations = kbDerivations.filter((d: any) => /极限|泰勒|导数定义|换元/.test(d.title) && (matchText('极限') || matchText('泰勒') || matchText('导数') || matchText('换元') || matchText('极坐标')));
+  const showPlot = matchText('极限') || matchText('导数') || matchText('积分') || matchText('函数') || matchText('泰勒');
   const mk = `${globalChIdx}-${activeIdx}`;
   const m = meta[mk];
   const mAst = store.bundles.core.metaAst?.[mk];
@@ -346,6 +383,18 @@ export function KbView() {
             <hr class="divider" />
             <Blocks blocks={sec.blocks} />
           </div>
+          {showPlot && (
+            <div class="card" style="margin-top:12px">
+              <div class="card-label">动态图像 · 拖动参数看变化</div>
+              <FunctionPlot compact />
+            </div>
+          )}
+          {relatedDerivations.length > 0 && (
+            <div class="card" style="margin-top:12px">
+              <div class="card-label">交互推导 · 一步一步看懂</div>
+              {relatedDerivations.slice(0, 2).map((d: any) => <DerivationStepper key={d.id} derivation={d} />)}
+            </div>
+          )}
           {m && (
             <div class="meta-grid">
               {m.p && <div class="card meta-card pre"><div class="card-label">前置基础</div><div style="font-size:13.5px">{mAst?.p?.length ? <Rich nodes={mAst.p} /> : m.p}</div></div>}
@@ -412,6 +461,7 @@ export function FormulaView() {
           <div key={`${it.id}-${i}`} class="card formula-sheet-card">
             <div class="fsc-head"><b>{it.name}</b><span class="tag">{it.group}</span></div>
             <MathTex tex={it.tex} display />
+            {(it as any).symbols && (it as any).symbols.length > 0 && <SymbolHelp symbols={(it as any).symbols} />}
             {it.note.length > 0 && <div class="formula-note"><Rich nodes={it.note} /></div>}
             <div style="display:flex;justify-content:flex-end;margin-top:8px">
               <button class="btn xs" onClick={async () => { const ok = await copyText(it.tex); store.toast(ok ? '已复制 LaTeX 源码' : '复制失败'); }}>复制 LaTeX</button>

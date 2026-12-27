@@ -134,12 +134,15 @@ async function fetchJson<T>(path: string): Promise<T> {
 
 export async function loadBundles(): Promise<Bundles> {
   if (window.__V4_CONTENT_BUNDLES__) return window.__V4_CONTENT_BUNDLES__;
-  const [core, qb, eb, mb, media] = await Promise.all([
+  const [core, qb, eb, mb, media, videos, derivations, kp] = await Promise.all([
     fetchJson<Bundles['core']>('./content/core.json'),
     fetchJson<Bundles['qb']>('./content/questions.json'),
     fetchJson<Bundles['eb']>('./content/exams.json'),
     fetchJson<Bundles['mb']>('./content/maps.json'),
-    fetchJson<Bundles['media']>('./content/media.json')
+    fetchJson<Bundles['media']>('./content/media.json'),
+    fetchJson<any>('./content/videos.json').catch(() => ({ version: 1, items: [] })),
+    fetchJson<any>('./content/derivations.json').catch(() => ({ version: 1, items: [] })),
+    fetchJson<any>('./content/kp.json').catch(() => ({ version: 1, items: [] }))
   ]);
-  return { core, qb, eb, mb, media };
+  return { core, qb, eb, mb, media, videos, derivations, kp };
 }

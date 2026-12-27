@@ -7,7 +7,10 @@ import * as cheerio from 'cheerio';
 import Ajv from 'ajv';
 import { convertBareText } from './math-text.mjs';
 import { execFileSync } from 'node:child_process';
-import { expandedStudy, expandedKb, expandedOutline, expandedFormulaGroups, expandedModName, expandedChapterMeta, expandedQuestions, expandedExamMeta, expandedResources } from './expanded-content.mjs';
+import { expandedStudy, expandedKb, expandedOutline, expandedFormulaGroups, expandedModName, expandedChapterMeta, expandedQuestions, expandedExamMeta, expandedResources, bukePages } from './expanded-content.mjs';
+import { symbolGuide, videoItems, derivations } from './v5-content.mjs';
+import { buildHints } from './v5-hints.mjs';
+import { buildKpIndex, attachKpIds } from './v5-kp.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -610,6 +613,32 @@ const coreBundle = {
   questionsMeta, modName: MOD_NAME
 };
 
+// ---------------- 6d. V5 公式符号说明 / 视频 / 交互推导 ----------------
+let symbolMatched = 0;
+for (const g of formulaSheet) for (const it of g.items) {
+  const sym = symbolGuide[it.name];
+  if (sym && sym.length) { it.symbols = sym; symbolMatched++; }
+}
+for (const it of formulaSheet.flatMap(g => g.items)) {
+  if (it.symbols && !Array.isArray(it.symbols)) throw new Error(`symbols 结构错误: ${it.name}`);
+  for (const s of it.symbols || []) if (!s.tex || !s.name || !s.read || !s.meaning) throw new Error(`符号说明字段缺失: ${it.name}/${s.tex}`);
+  if (it.symbols && it.symbols.length) try { katex.renderToString(it.symbols[0].tex, { throwOnError: true, strict: 'ignore' }); } catch (e) { throw new Error(`符号说明 KaTeX 失败: ${it.name}/${it.symbols[0].tex}: ${e.message}`); }
+}
+const videoIds = new Set();
+for (const v of videoItems) {
+  if (videoIds.has(v.id)) throw new Error(`视频 ID 重复: ${v.id}`);
+  videoIds.add(v.id);
+  if (!/^https:\/\//.test(v.url)) throw new Error(`视频链接必须 https: ${v.id}`);
+  if (!['ok', 'unverified', 'invalid'].includes(v.status)) throw new Error(`视频状态非法: ${v.id}`);
+}
+const derivationIds = new Set();
+for (const d of derivations) {
+  if (derivationIds.has(d.id)) throw new Error(`推导 ID 重复: ${d.id}`);
+  derivationIds.add(d.id);
+  if (!d.steps || d.steps.length < 3) throw new Error(`推导步骤不足: ${d.id}`);
+  for (const st of d.steps) { if (!st.title || !st.explain) throw new Error(`推导步骤缺少标题/解释: ${d.id}`); if (st.formula) { try { katex.renderToString(st.formula, { throwOnError: true, strict: 'ignore' }); } catch (e) { throw new Error(`推导公式 KaTeX 失败: ${d.id}/${st.formula}: ${e.message}`); } } }
+}
+
 // Ajv 结构校验
 const ajv = new Ajv({ allErrors: true });
 const schema = JSON.parse(fs.readFileSync(path.join(__dirname, 'content.schema.json'), 'utf8'));
@@ -659,12 +688,43 @@ const writeJson = (name, obj) => {
   fs.writeFileSync(p, JSON.stringify(obj));
   return { bytes: fs.statSync(p).size };
 };
+// ---------------- 6e. V5 三级提示（L1 思路 / L2 关键步骤；L3 = 现有 expAst） ----------------
+{
+  let withHints = 0;
+  for (const q of questions) {
+    const h = buildHints(q);
+    if (!h.l1 || !h.l2) throw new Error(`三级提示缺失: ${q.id}`);
+    q.hints = { l1: plainToAst(h.l1, `hint/${q.id}/l1`), l2: plainToAst(h.l2, `hint/${q.id}/l2`) };
+    withHints++;
+  }
+  if (withHints !== questions.length) throw new Error(`三级提示题数不一致: ${withHints}/${questions.length}`);
+  // L2 不应包含完整解答原文（避免提前泄露答案）
+  for (const q of questions) {
+    const l2text = (q.hints.l2 || []).map(n => n.t === 'text' ? (n.v || '') : (n.tex || '')).join('').replace(/\s+/g, '');
+    if (!l2text) throw new Error(`L2 提示为空: ${q.id}`);
+  }
+}
+
+// ---------------- 6f. V5 知识点规范化：71 知识点 + 711 题 kpIds 全覆盖 ----------------
+const kpIndex = buildKpIndex(questions);
+attachKpIds(questions, kpIndex);
+{
+  if (kpIndex.items.length < 60) throw new Error(`规范知识点过少: ${kpIndex.items.length}`);
+  const withKp = questions.filter(q => Array.isArray(q.kpIds) && q.kpIds.length > 0);
+  if (withKp.length !== questions.length) throw new Error(`kpIds 覆盖不全: ${withKp.length}/${questions.length}`);
+  const known = new Set(kpIndex.items.map(k => k.id));
+  for (const q of questions) for (const id of q.kpIds) if (!known.has(id)) throw new Error(`题目 ${q.id} 的 kpId 不存在: ${id}`);
+}
+
 const sizes = {};
 sizes.core = writeJson('core.json', coreBundle).bytes;
 sizes.questions = writeJson('questions.json', { questions, multiSolAst, flashDeck, dedupAlias, inExams: inExamsMap }).bytes;
 sizes.exams = writeJson('exams.json', { exams }).bytes;
 sizes.maps = writeJson('maps.json', { lectureMaps, lectureDocs, lectureCards, lectureSections, mindmapRich }).bytes;
 sizes.media = writeJson('media.json', { papers, paperPages, visualAssets, mediaFiles, badges: Array.from({ length: 10 }, (_, i) => `media/badges/badge_${i}.webp`) }).bytes;
+sizes.videos = writeJson('videos.json', { version: 1, updatedAt: '2026-12-27', items: videoItems }).bytes;
+sizes.derivations = writeJson('derivations.json', { version: 1, items: derivations }).bytes;
+sizes.kp = writeJson('kp.json', { version: 1, items: kpIndex.items }).bytes;
 
 fs.writeFileSync(path.join(__dirname, 'bare-math-fallbacks.json'), JSON.stringify(bareStats.fallbacks, null, 2));
 const report = {

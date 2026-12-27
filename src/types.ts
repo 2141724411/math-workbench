@@ -16,7 +16,7 @@ export interface StudySection {
   id: string; num: string; title: string; scope: string;
   why: Inline[];
   defs: { t: string; tAst?: Inline[]; c: Inline[] }[];
-  formulas: { tex: string; note: Inline[] }[];
+  formulas: { tex: string; note: Inline[]; symbols?: SymbolInfo[] }[];
   examples: { title: string; titleAst?: Inline[]; steps: Inline[][]; ans: Inline[]; tip: Inline[] }[];
   traps: Inline[][];
   selfTest: string | null;
@@ -45,6 +45,10 @@ export interface QuestionItem {
   resourceIds?: string[]; verification?: string;
   qAst: Inline[]; optsAst: Inline[][]; expAst: Inline[]; ansAst: Inline[]; hasMulti: boolean;
   inExams?: string[]; mergedSources?: string[];
+  /** V5 三级提示前两级（第三级为完整解析 expAst） */
+  hints?: { l1: Inline[]; l2: Inline[] };
+  /** V5 规范知识点 ID */
+  kpIds?: string[];
 }
 export interface ExamPaperItem {
   id: string; topic: string; subject?: SubjectId; kp?: string; resourceIds?: string[]; qAst: Inline[]; optionsAst: Inline[][]; answerIndex: number | null;
@@ -60,6 +64,15 @@ export interface LectureCard { id: string; seq: number; lecture: number; lecture
 export interface LectureDoc { id: string; title: string; tag: string; color: string; items: Inline[][] }
 export interface TreeNode { id: string; label: string; sub: string; x: number; y: number; type: string }
 export interface TreeDef { name: string; desc: string; nodes: TreeNode[]; edges: { from: string; to: string; label?: string }[] }
+
+export interface SymbolInfo { tex: string; name: string; read: string; meaning: string }
+export interface VideoItem { id: string; kpId: string; title: string; url: string; provider: string; kind: 'video' | 'search'; status: 'ok' | 'unverified' | 'invalid'; checkedAt?: string; note?: string }
+export interface VideoBundle { version: number; updatedAt?: string; items: VideoItem[] }
+export interface DerivationStep { title: string; formula?: string; explain: string; symbols?: SymbolInfo[]; highlight?: string }
+export interface Derivation { id: string; kpId: string; title: string; steps: DerivationStep[] }
+export interface DerivationBundle { version: number; items: Derivation[] }
+export interface KpNode { id: string; subject: SubjectId; name: string; parentId: string | null; chapterId: string; module: string; aliases: string[]; examWeight: number; summary?: string }
+export interface KpBundle { version: number; items: KpNode[] }
 
 export interface CoreBundle {
   version: string; katexVersion: string;
@@ -87,7 +100,7 @@ export interface MediaBundle {
   mediaFiles: Record<string, { bytes: number; sha256: string; mime: string }>;
   badges: string[];
 }
-export interface Bundles { core: CoreBundle; qb: QuestionsBundle; eb: ExamsBundle; mb: MapsBundle; media: MediaBundle }
+export interface Bundles { core: CoreBundle; qb: QuestionsBundle; eb: ExamsBundle; mb: MapsBundle; media: MediaBundle; videos?: VideoBundle; derivations?: DerivationBundle; kp?: KpBundle }
 
 export interface AppSettings {
   examDate: string; theme: 'light' | 'dark' | 'system'; pure: boolean; chapter: string;

@@ -62,7 +62,12 @@ const ICON_PATHS: Record<string, ComponentChildren> = {
   download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></>,
   arrowLeft: <path d="M19 12H5M12 19l-7-7 7-7"/>,
   star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>,
-  check: <path d="M20 6L9 17l-5-5"/>
+  check: <path d="M20 6L9 17l-5-5"/>,
+  chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></>,
+  play: <><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></>,
+  target: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></>,
+  spark: <><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></>,
+  path: <><circle cx="5" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 7l3 3M14 13l3 3"/></>
 };
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
@@ -73,13 +78,25 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   );
 }
 
+// KaTeX 渲染结果缓存（同一个公式在列表/切页时反复出现，避免重复解析）
+const TEX_CACHE = new Map<string, string>();
+const TEX_CACHE_MAX = 1500;
+function renderTexCached(tex: string, display: boolean): string {
+  const key = (display ? 'D:' : 'I:') + tex;
+  const hit = TEX_CACHE.get(key);
+  if (hit !== undefined) return hit;
+  let html = '';
+  try { html = katex.renderToString(tex, { throwOnError: false, strict: 'ignore', displayMode: display, trust: false }); } catch { html = ''; }
+  if (TEX_CACHE.size >= TEX_CACHE_MAX) TEX_CACHE.delete(TEX_CACHE.keys().next().value as string);
+  TEX_CACHE.set(key, html);
+  return html;
+}
+
 export function MathTex({ tex, display = false, className = '' }: { tex: string; display?: boolean; className?: string }) {
   const enabled = store.state?.settings?.formulaOn !== false;
   const html = useMemo(() => {
     if (!enabled) return '';
-    try {
-      return katex.renderToString(tex, { throwOnError: false, strict: 'ignore', displayMode: !!display, trust: false });
-    } catch { return ''; }
+    return renderTexCached(tex, !!display);
   }, [tex, display, enabled]);
   if (!enabled || !html) return <span class={`math-fallback ${className}`} data-tex={tex}>{tex}</span>;
   const Tag = display ? 'div' : 'span';

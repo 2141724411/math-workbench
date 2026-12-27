@@ -3,6 +3,7 @@ import type { QuestionItem } from '../types';
 import { store } from '../store';
 import { Rich } from './ui';
 import { DIFF_NAMES, REASON_NAMES } from '../lib/utils';
+import { recordHint, recordAttempt } from '../lib/progressStore';
 
 export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = false, hideExamLink = false }: { q: QuestionItem; mode?: 'bank' | 'wrong'; extraTags?: string[]; showAnswer?: boolean; hideExamLink?: boolean }) {
   const [revealed, setRevealed] = useState(false);
@@ -13,11 +14,15 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState(store.state?.notes?.[q.id] || '');
   const [altOpen, setAltOpen] = useState(false);
+  // V5 三级提示：hintLevel 0=未解锁 1=思路 2=关键步骤 3=完整解答（作答后自动解锁 3）
+  const [hintLevel, setHintLevel] = useState(0);
 
   useEffect(() => {
     setNoteDraft(store.state?.notes?.[q.id] || '');
     setRevealed(false); setSelResult(null); setJudgeResult(null); setFillText('');
+    setHintLevel(0);
   }, [q.id]);
+  const showHints = mode === 'bank' || mode === 'wrong';
 
   const rec = store.state.records[q.id];
   const isFav = store.state.fav.includes(q.id);
@@ -33,6 +38,8 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
       const res = await store.act<any>('submitAnswer', { id: q.id, choice: idx, mode });
       setSelResult({ ok: !!res.ok, correctIndex: res.correctIndex, chosen: idx });
       setRevealed(true);
+      setHintLevel(3);
+      recordAttempt({ questionId: q.id, kp: q.kp || '', kpIds: q.kpIds || [], subject: q.subject || 'calculus', mode, isCorrect: !!res.ok, elapsedMs: null, hintLevel: Math.max(hintLevel, 0) }).catch(() => {});
       store.toast(res.ok ? '✓ 答对了' : (mode === 'wrong' ? '✗ 答错了，连对计数清零' : '✗ 答错了，已收入错题本'), res.ok ? 'ok' : 'err');
     } catch { /* store 已提示 */ }
   }
@@ -43,6 +50,8 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
       const res = await store.act<any>('submitAnswer', { id: q.id, text: fillText.trim(), mode });
       setJudgeResult({ ok: !!res.ok });
       setRevealed(true);
+      setHintLevel(3);
+      recordAttempt({ questionId: q.id, kp: q.kp || '', kpIds: q.kpIds || [], subject: q.subject || 'calculus', mode, isCorrect: !!res.ok, elapsedMs: null, hintLevel }).catch(() => {});
       store.toast(res.ok ? '✓ 填空正确！' : '✗ 答案不一致，可对照解析', res.ok ? 'ok' : 'err');
     } catch {}
   }
@@ -52,6 +61,8 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
       const res = await store.act<any>('submitAnswer', { id: q.id, ok, mode });
       setJudgeResult({ ok: !!res.ok });
       setRevealed(true);
+      setHintLevel(3);
+      recordAttempt({ questionId: q.id, kp: q.kp || '', kpIds: q.kpIds || [], subject: q.subject || 'calculus', mode, isCorrect: ok, elapsedMs: null, hintLevel }).catch(() => {});
       store.toast(ok ? '已记为答对' : '已记入错题，稍后再练', ok ? 'ok' : 'info');
     } catch {}
   }
@@ -124,8 +135,22 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
       )}
       {!noteOpen && note && <div class="my-note">📝 {note}</div>}
 
+      {showHints && q.hints && (
+        <div class="q-hints" data-hints-for={q.id}>
+          <button type="button" class={`btn sm ${hintLevel >= 1 ? 'primary' : ''}`} aria-expanded={hintLevel >= 1} onClick={() => { setHintLevel(l => Math.max(l, 1)); if (hintLevel < 1) recordHint(q.id, 1); }}>💡 思路提示</button>
+          <button type="button" class={`btn sm ${hintLevel >= 2 ? 'primary' : ''}`} disabled={hintLevel < 1} aria-expanded={hintLevel >= 2} onClick={() => { setHintLevel(l => Math.max(l, 2)); if (hintLevel < 2) recordHint(q.id, 2); }}>🧭 关键步骤</button>
+          <button type="button" class={`btn sm ${hintLevel >= 3 ? 'primary' : ''}`} disabled={hintLevel < 2} onClick={() => { setHintLevel(3); setRevealed(true); recordHint(q.id, 3); }}>📖 完整解答</button>
+        </div>
+      )}
+      {showHints && q.hints && hintLevel >= 1 && (
+        <div class="hint-box" data-hint-level="1"><b>思路提示：</b><Rich nodes={q.hints.l1} /></div>
+      )}
+      {showHints && q.hints && hintLevel >= 2 && (
+        <div class="hint-box" data-hint-level="2"><b>关键步骤：</b><Rich nodes={q.hints.l2} /></div>
+      )}
+
       <div class="q-actions">
-        {!showAnswer && <button type="button" class="btn sm" onClick={() => setRevealed(!revealed)}>{revealed ? '收起答案' : '显示答案'}</button>}
+        {!showAnswer && !showHints && <button type="button" class="btn sm" onClick={() => { setRevealed(!revealed); if (!revealed) recordHint(q.id, 3); }}>{revealed ? '收起答案' : '显示答案'}</button>}
         {q.type !== 'choice' && (
           <>
             <button type="button" class="btn sm" onClick={() => selfGrade(true)}>✓ 我答对了</button>

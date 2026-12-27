@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const UA = 'Mozilla/5.0 (linux) RTHHostHelper/4.4.0';
+const UA = 'Mozilla/5.0 (linux) RTHHostHelper/5.0.0';
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 // 与官方 CLI 一致：站点/文件/规则接口在 backendOverseas（回退 backendOverseasFallback），verification 在主节点
 const BASES = [

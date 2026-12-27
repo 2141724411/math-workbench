@@ -192,5 +192,15 @@ const pass = results.every(r => r.ok);
 const report = { timestamp: new Date().toISOString(), skipAndroid: SKIP_ANDROID, pass, results };
 fs.writeFileSync(path.join(ART, 'verify-all-report.json'), JSON.stringify(report, null, 2));
 fs.writeFileSync(path.join(ART, 'verify-all.log'), currentLog);
+
+
+// ---------- V5.0 专项 ----------
+assertCheck('V5 契约单测（事件校验/聚合/路由映射/薄弱分）', () => {
+  const r = spawnSync('node', ['tests/v5-contract.test.mjs'], { cwd: ROOT, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(r.stdout + r.stderr);
+  return { passed: true };
+});
+
 console.log(`\n========== V4.0 总验收：${pass ? '全部通过' : '存在失败项'}（${results.filter(r => r.ok).length}/${results.length}） ==========`);
 process.exit(pass ? 0 : 1);
+

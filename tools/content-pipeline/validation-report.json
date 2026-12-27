@@ -1,8 +1,8 @@
 {
   "katexVersion": "0.19.1",
-  "mathNodesStrictChecked": 14808,
+  "mathNodesStrictChecked": 14943,
   "katexErrors": 0,
-  "bareMathConvertedSpans": 8431,
+  "bareMathConvertedSpans": 8566,
   "bareMathFallbackCount": 0,
   "schemaValidation": "Ajv draft-07 PASS",
   "studyChapter1Toc": [
@@ -36,11 +36,14 @@
   "dedupAliasCount": 10,
   "mindmapRichCount": 109,
   "bundleBytes": {
-    "core": 1299543,
-    "questions": 995471,
+    "core": 1307247,
+    "questions": 1196602,
     "exams": 124719,
     "maps": 273301,
-    "media": 156605
+    "media": 156605,
+    "videos": 4375,
+    "derivations": 5411,
+    "kp": 24267
   },
   "mediaTotalBytes": 44326203
 }

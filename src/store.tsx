@@ -9,15 +9,24 @@ import { PURE_VIEWS, downloadJson } from './lib/utils';
 import { readMigrationReport } from './core/persistence';
 import { API_ENDPOINTS } from './lib/oidc';
 import { parseViewHash, buildViewHash } from './core/vanilla/hash-route.mjs';
+import { resolveRoute } from './core/vanilla/v5-route.mjs';
 import { probeCloud, backupToCloud as apiCloudBackup, restoreFromCloud as apiCloudRestore } from './lib/cloudSync';
+import { flushOutboxWithBackoff } from './lib/progressSync';
+import { addStudySeconds } from './lib/progressStore';
 
 export type ViewId =
+  | 'learn' | 'practice' | 'analysis' | 'me'
+  | 'videos' | 'weak' | 'favorites' | 'recommend' | 'review'
   | 'study' | 'outline' | 'kb' | 'formula' | 'resources' | 'bank' | 'exam' | 'mock' | 'papers'
   | 'maps' | 'flash' | 'collection' | 'tree' | 'about' | 'settings';
 
 export interface ViewMeta { id: ViewId; label: string; icon: string; group: string; badge?: string }
 
 export const VIEWS: ViewMeta[] = [
+  { id: 'learn', label: '学习', icon: 'book', group: '主导航' },
+  { id: 'practice', label: '练习', icon: 'pen', group: '主导航' },
+  { id: 'analysis', label: '分析', icon: 'chart', group: '主导航' },
+  { id: 'me', label: '我的', icon: 'heart', group: '主导航' },
   { id: 'study', label: '自学课堂', icon: 'book', group: '学习空间' },
   { id: 'outline', label: '考点梳理', icon: 'list', group: '学习空间' },
   { id: 'kb', label: '知识手册', icon: 'book2', group: '学习空间' },
@@ -32,8 +41,73 @@ export const VIEWS: ViewMeta[] = [
   { id: 'collection', label: '错题收藏', icon: 'bookmark', group: '训练' },
   { id: 'tree', label: '解题导图', icon: 'tree', group: '系统' },
   { id: 'about', label: '关于我们', icon: 'heart', group: '系统' },
-  { id: 'settings', label: '设置备份', icon: 'settings', group: '系统' }
+  { id: 'settings', label: '设置备份', icon: 'settings', group: '系统' },
+  { id: 'videos', label: '视频讲解', icon: 'play', group: '学习' },
+  { id: 'weak', label: '薄弱点', icon: 'target', group: '分析' },
+  { id: 'favorites', label: '我的收藏', icon: 'star', group: '分析' },
+  { id: 'recommend', label: '推荐练习', icon: 'spark', group: '分析' },
+  { id: 'review', label: '复习计划', icon: 'clock', group: '分析' }
 ];
+
+/** 4 个一级入口 */
+export const MAIN_NAV: { id: ViewId; label: string; icon: string }[] = [
+  { id: 'learn', label: '学习', icon: 'book' },
+  { id: 'practice', label: '练习', icon: 'pen' },
+  { id: 'me', label: '我的', icon: 'heart' }
+];
+
+/** V5 一级入口与二级页签 */
+export const VIEW_TABS: Record<string, { id: string; label: string; view: ViewId }[]> = {
+  learn: [
+    { id: 'course', label: '课程', view: 'study' },
+    { id: 'kb', label: '知识手册', view: 'kb' },
+    { id: 'formula', label: '公式速查', view: 'formula' },
+    { id: 'video', label: '视频讲解', view: 'videos' },
+    { id: 'resources', label: '资料', view: 'resources' },
+    { id: 'outline', label: '考点清单', view: 'outline' },
+    { id: 'maps', label: '讲义导图', view: 'maps' },
+    { id: 'tree', label: '解题导图', view: 'tree' }
+  ],
+  practice: [
+    { id: 'bank', label: '题库', view: 'bank' },
+    { id: 'exam', label: '真题', view: 'exam' },
+    { id: 'mock', label: '模考', view: 'mock' },
+    { id: 'papers', label: '原卷', view: 'papers' },
+    { id: 'flash', label: '闪卡', view: 'flash' }
+  ],
+  analysis: [
+    { id: 'overview', label: '概览', view: 'analysis' },
+    { id: 'weak', label: '薄弱点', view: 'weak' },
+    { id: 'wrong', label: '错题本', view: 'collection' },
+    { id: 'fav', label: '收藏', view: 'favorites' },
+    { id: 'recommend', label: '推荐练习', view: 'recommend' },
+    { id: 'review', label: '复习计划', view: 'review' }
+  ],
+  me: [
+    { id: 'account', label: '账号与同步', view: 'settings' },
+    { id: 'appearance', label: '外观与专注', view: 'settings' },
+    { id: 'backup', label: '数据与备份', view: 'settings' },
+    { id: 'about', label: '关于', view: 'about' }
+  ]
+};
+
+/** 新一级入口下的默认二级视图 */
+export const HUB_DEFAULT: Record<string, ViewId> = { learn: 'study', practice: 'bank', analysis: 'analysis', me: 'settings' };
+
+const LEGACY_ALIAS: Record<string, ViewId> = {
+  study: 'learn', kb: 'learn', formula: 'learn', resources: 'learn', outline: 'learn', maps: 'learn', tree: 'learn', videos: 'learn',
+  bank: 'practice', exam: 'practice', mock: 'practice', papers: 'practice', flash: 'practice',
+  collection: 'analysis', analysis: 'analysis', weak: 'analysis', favorites: 'analysis', recommend: 'analysis', review: 'analysis',
+  settings: 'me', about: 'me'
+};
+
+/** 把旧 hash / 旧 ViewId 映射到 V5 一级入口（保留原始目标到 viewParams.legacyView） */
+export function toV5View(id: string): { view: ViewId; legacy?: string } {
+  if (HUB_DEFAULT[id]) return { view: id as ViewId };
+  const hub = LEGACY_ALIAS[id];
+  if (hub) return { view: hub, legacy: id };
+  return { view: 'learn', legacy: id };
+}
 
 export interface ModalSpec {
   title: string;
@@ -110,12 +184,12 @@ class AppStore {
       }
       this.applySettings();
       const h = parseViewHash(location.hash, VIEWS.map(v => v.id));
-      if (h) this.view = h;
+      if (h) { const r = resolveRoute(h); this.view = (r.legacy ? r.view : h) as ViewId; if (r.legacy) this.viewParams = { legacyView: r.legacy }; }
       if (this.state.settings.pure && !PURE_VIEWS.includes(this.view)) this.view = 'kb';
       this.introOpen = !this.state.settings.introSeen;
       window.addEventListener('hashchange', () => this.onHashChange());
       window.addEventListener('beforeunload', () => persistSyncFallback(this.state));
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistSnapshot(this.state); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistSnapshot(this.state); else if (this.oidcStatus === 'authenticated') flushOutboxWithBackoff().catch(() => {}); });
       this.setupBackBridge();
       this.ready = true;
       (window as any).__V4_READY__ = true;
@@ -124,6 +198,8 @@ class AppStore {
       if (legacyMockReset) setTimeout(() => this.toast('旧版学习记录已迁移；进行中的旧版模考卷已重置，请重新开考', 'info'), 500);
       this.setupServiceWorker();
       this.refreshOidc();
+      // 学习时长心跳：页面可见且近 30 秒有交互才计，每 30 秒累计一次
+      this.startStudyHeartbeat();
     } catch (e: any) {
       this.fatalError = String(e?.message || e);
       this.ready = false;
@@ -132,11 +208,30 @@ class AppStore {
     }
   }
 
+  private lastInteractAt = Date.now();
+  private heartbeatStarted = false;
+  private startStudyHeartbeat() {
+    if (this.heartbeatStarted) return;
+    this.heartbeatStarted = true;
+    const mark = () => { this.lastInteractAt = Date.now(); };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => window.addEventListener(ev, mark, { passive: true }));
+    setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() - this.lastInteractAt > 30000) return;
+      addStudySeconds(30).catch(() => {});
+    }, 30000);
+  }
+
   private onHashChange() {
     const h = parseViewHash(location.hash, VIEWS.map(v => v.id));
-    if (h && h !== this.view) {
-      if (this.state.settings.pure && !PURE_VIEWS.includes(h)) return;
-      this.view = h; this.viewParams = {}; this.mobileNavOpen = false;
+    if (!h) return;
+    const r = resolveRoute(h);
+    const nextView = (r.legacy ? r.view : h) as ViewId;
+    if (nextView !== this.view) {
+      if (this.state.settings.pure && !PURE_VIEWS.includes(nextView)) return;
+      this.view = nextView;
+      this.viewParams = r.legacy ? { legacyView: r.legacy } : {};
+      this.mobileNavOpen = false;
       this.emit();
     }
   }
@@ -169,8 +264,13 @@ class AppStore {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }
 
-  navigate(view: ViewId, params: Record<string, any> = {}) {
-    if (this.state.settings.pure && !PURE_VIEWS.includes(view)) {
+  navigate(view: ViewId | string, params: Record<string, any> = {}) {
+    if (!(VIEWS as any[]).some(v => v.id === view)) {
+      const r = resolveRoute(String(view));
+      view = r.view as ViewId;
+      params = { ...params };
+    }
+    if (this.state.settings.pure && !PURE_VIEWS.includes(view as string)) {
       this.toast('纯净专注模式已开启，仅开放知识库与题库练习', 'info');
       view = 'kb'; params = {};
     }
@@ -178,7 +278,7 @@ class AppStore {
       this.navStack.push({ view: this.view, params: this.viewParams });
       if (this.navStack.length > 60) this.navStack.shift();
     }
-    this.applyRoute(view, params, true);
+    this.applyRoute(view as ViewId, params, true);
   }
 
   goBack() {
@@ -274,6 +374,8 @@ class AppStore {
       this.oidcStatus = 'unavailable'; this.oidcUser = null; this.oidcError = String(e?.message || e);
     }
     await this.refreshCloud();
+    // 登录后自动把本地暂存的学习事件补传到云端
+    if (this.oidcStatus === 'authenticated') flushOutboxWithBackoff().catch(() => {});
     this.emit();
   }
 
@@ -325,6 +427,17 @@ class AppStore {
     try { await fetch(API_ENDPOINTS.logout, { method: 'POST', credentials: 'include' }); } catch {}
     this.oidcStatus = 'anonymous'; this.oidcUser = null; this.cloudLoggedIn = false; this.emit();
     this.toast('已退出 E时代通行证 登录');
+  }
+
+  /** 手动触发本地事件上传（未登录时静默跳过并提示本地已保存） */
+  async syncProgressNow(showToast = true) {
+    const r = await flushOutboxWithBackoff();
+    if (showToast) {
+      if (r.skipped) this.toast('未登录：学习记录已保存在本机，登录后会自动同步', 'info');
+      else if (r.error && r.uploaded === 0) this.toast('同步暂时失败，记录已保存在本机', 'info');
+      else this.toast(r.uploaded ? `已上传 ${r.uploaded} 条学习记录` : '学习记录已是最新');
+    }
+    return r;
   }
 
   async exportData() {

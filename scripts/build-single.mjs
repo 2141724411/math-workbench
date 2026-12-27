@@ -27,7 +27,10 @@ const bundles = {
   qb: rdJson(path.join(contentDir, 'questions.json')),
   eb: rdJson(path.join(contentDir, 'exams.json')),
   mb: rdJson(path.join(contentDir, 'maps.json')),
-  media: rdJson(path.join(contentDir, 'media.json'))
+  media: rdJson(path.join(contentDir, 'media.json')),
+  videos: rdJson(path.join(contentDir, 'videos.json')),
+  derivations: rdJson(path.join(contentDir, 'derivations.json')),
+  kp: rdJson(path.join(contentDir, 'kp.json'))
 };
 const mediaMap = {};
 for (const rel of Object.keys(bundles.media.mediaFiles)) {
@@ -60,7 +63,7 @@ if (!entryCount) throw new Error('单文件构建未找到入口 JS');
 
 const html = $.html();
 const outDir = path.join(ROOT, 'dist-single');
-const pkgVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).versionName || '4.4.0';
+const pkgVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).versionName || '5.0.0';
 const outName = `高数工作台_v${pkgVer}_离线单文件.html`;
 fs.writeFileSync(path.join(outDir, outName), html);
 // 顺便输出便于验证的固定名副本

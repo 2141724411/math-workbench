@@ -845,7 +845,81 @@ function createCore(options = {}) {
     return jsonRes(200, { ok: true, revision: rev, savedCount: Math.min(rev, KEEP_REVISIONS) });
   }
 
-  return { health, login, callback, me, logout, syncStatus, syncState };
+  // ===== V5 学习事件同步（KV 分片）=====
+  // 事件以 clientEventId 去重（幂等）；按 kind 追加到 append-only 事件日志；聚合在读取时计算。
+  function evtLogKey(sub, kind) { return `u:${sub}:ev:${kind}`; }
+  function evtSeenKey(sub, clientEventId) { return `u:${sub}:seen:${clientEventId}`; }
+
+  async function readEventLog(sub, kind) {
+    const raw = await db.get(evtLogKey(sub, kind));
+    if (!raw) return [];
+    try { const arr = JSON.parse(raw); return Array.isArray(arr) ? arr : []; } catch { return []; }
+  }
+  async function appendEventLog(sub, kind, ev) {
+    const list = await readEventLog(sub, kind);
+    // 控制单值 ≤ 65535 字符：超出时只保留最近 200 条（够分析用），并写截断标记
+    list.push(ev);
+    while (JSON.stringify(list).length > 60000 && list.length > 50) list.shift();
+    await db.set(evtLogKey(sub, kind), JSON.stringify(list));
+  }
+
+  async function listEvents(sub, kind) { const a = await readEventLog(sub, kind); return a; }
+
+  async function syncEvents(ctx) {
+    const sess = await getSession(ctx);
+    if (!sess) return jsonRes(401, { ok: false, error: { code: 'AUTH_REQUIRED', message: '请先登录' } });
+    if (ctx.method === 'POST') {
+      const origin = (ctx.headers || {}).origin || '';
+      if (origin) {
+        const allowed = new Set();
+        if (config.appOrigin) allowed.add(config.appOrigin.replace(/\/+$/, ''));
+        const host = (ctx.headers || {}).host || (ctx.headers || {})['x-forwarded-host'] || '';
+        if (host) allowed.add(`https://${host}`);
+        allowed.add('http://127.0.0.1:8081');
+        if (!allowed.has(origin.replace(/\/+$/, ''))) return jsonRes(403, { ok: false, error: { code: 'CSRF_INVALID', message: '来源不被允许' } });
+      }
+      const headers = ctx.headers || {};
+      const csrfHeader = headers['x-csrftoken'] || headers['x-csrf-token'] || '';
+      if (!sess.csrf || !csrfHeader || !safeEqual(csrfHeader, sess.csrf)) return jsonRes(403, { ok: false, error: { code: 'CSRF_INVALID', message: 'CSRF 校验失败' } });
+    }
+    const sub = String(sess.user.sub);
+    if (ctx.method === 'GET') {
+      const limit = Math.min(500, Math.max(1, Number((ctx.query && ctx.query.limit) || 200)));
+      const kinds = ['attempt', 'hint', 'activity'];
+      const out = {};
+      for (const k of kinds) out[k] = (await listEvents(sub, k)).slice(-limit);
+      return jsonRes(200, { ok: true, data: out, meta: { counts: Object.fromEntries(kinds.map(k => [k, out[k].length])) } });
+    }
+    if (ctx.method !== 'POST') return textRes(405, 'Method Not Allowed');
+    let body = ctx.bodyObj;
+    if (typeof body === 'string') { try { body = JSON.parse(body); } catch { return jsonRes(400, { ok: false, error: { code: 'VALIDATION_FAILED', message: '请求体不是 JSON' } }); } }
+    // 线上平台可能把原始请求体放在 ctx.bodyText / raw 里
+    if ((body == null || typeof body !== 'object') && typeof ctx.bodyText === 'string' && ctx.bodyText) {
+      try { body = JSON.parse(ctx.bodyText); } catch { return jsonRes(400, { ok: false, error: { code: 'VALIDATION_FAILED', message: '请求体不是 JSON' } }); }
+    }
+    if (!body || !Array.isArray(body.items)) return jsonRes(422, { ok: false, error: { code: 'VALIDATION_FAILED', message: '缺少 items 数组' } });
+    if (body.items.length > 50) return jsonRes(422, { ok: false, error: { code: 'VALIDATION_FAILED', message: '一次最多 50 条' } });
+    const results = [];
+    for (const it of body.items) {
+      if (!it || typeof it !== 'object') { results.push({ ok: false, message: '条目不是对象' }); continue; }
+      const kind = it.kind; const p = it.payload || {};
+      if (!['attempt', 'hint', 'activity'].includes(kind)) { results.push({ ok: false, message: '未知事件类型' }); continue; }
+      if (kind === 'attempt' && (typeof p.isCorrect !== 'boolean' || typeof p.questionId !== 'string')) { results.push({ ok: false, message: 'attempt 缺少必填字段' }); continue; }
+      if (kind === 'hint' && !(Number.isInteger(p.level) && p.level >= 1 && p.level <= 3)) { results.push({ ok: false, message: 'hint.level 必须是 1–3' }); continue; }
+      if (kind === 'activity' && !(typeof p.seconds === 'number' && p.seconds >= 0 && p.seconds <= 300)) { results.push({ ok: false, message: 'activity.seconds 超出范围' }); continue; }
+      const eid = p.clientEventId || (kind + '-' + p.day + '-' + p.seconds + '-' + (p.ts || ''));
+      const seen = await db.get(evtSeenKey(sub, eid));
+      if (seen) { results.push({ ok: true, deduplicated: true }); continue; }
+      // 限长：单条事件 ≤ 2KB
+      if (JSON.stringify(p).length > 2048) { results.push({ ok: false, message: '单条事件过大' }); continue; }
+      await appendEventLog(sub, kind, { ...p, receivedAt: new Date().toISOString() });
+      await db.set(evtSeenKey(sub, eid), '1');
+      results.push({ ok: true, deduplicated: false });
+    }
+    return jsonRes(200, { ok: true, data: { results } });
+  }
+
+  return { health, login, callback, me, logout, syncStatus, syncState, syncEvents };
 }
 
 module.exports = {

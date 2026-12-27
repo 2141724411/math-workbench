@@ -84,3 +84,47 @@ class SyncApiTests(TestCase):
         tok = self._csrf(self.c)
         self.assertEqual(self.c.put('/api/sync/state', data='[1,2,3]', content_type='application/json', HTTP_X_CSRFTOKEN=tok).status_code, 400)
         self.assertEqual(self.c.put('/api/sync/state', data='not-json', content_type='application/json', HTTP_X_CSRFTOKEN=tok).status_code, 400)
+
+
+class V5EventsApiTests(TestCase):
+    def setUp(self):
+        self.c = Client(enforce_csrf_checks=True)
+
+    def _csrf(self):
+        return self.c.get('/auth/me').cookies['csrftoken'].value
+
+    def test_events_requires_login(self):
+        r = self.c.get('/api/sync/events')
+        self.assertEqual(r.status_code, 401)
+        self.assertEqual(r.json()['error']['code'], 'AUTH_REQUIRED')
+
+    def test_events_roundtrip_and_idempotency(self):
+        _login_session(self.c, 'u1')
+        token = self._csrf()
+        body = {'items': [
+            {'kind': 'attempt', 'payload': {'clientEventId': 'evt-0001', 'questionId': 'la1-q01', 'kp': '行列式', 'subject': 'linear', 'mode': 'bank', 'isCorrect': True, 'elapsedMs': 4200, 'hintLevel': 1, 'occurredAt': '2026-12-27T10:00:00Z'}},
+            {'kind': 'hint', 'payload': {'clientEventId': 'hint-0001', 'questionId': 'la1-q01', 'level': 1, 'occurredAt': '2026-12-27T10:00:01Z'}},
+            {'kind': 'activity', 'payload': {'day': '2026-12-27', 'seconds': 30}},
+        ]}
+        r = self.c.post('/api/sync/events', data=json.dumps(body), content_type='application/json', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(r.json()['data']['results']), 3)
+        self.assertTrue(all(x['ok'] for x in r.json()['data']['results']))
+        # 重复提交 → 去重
+        r2 = self.c.post('/api/sync/events', data=json.dumps(body), content_type='application/json', HTTP_X_CSRFTOKEN=token)
+        self.assertTrue(r2.json()['data']['results'][0]['deduplicated'])
+        # 读回
+        g = self.c.get('/api/sync/events')
+        self.assertEqual(len(g.json()['data']['attempt']), 1)
+        self.assertEqual(len(g.json()['data']['hint']), 1)
+
+    def test_events_validation(self):
+        _login_session(self.c, 'u1')
+        token = self._csrf()
+        bad = {'items': [{'kind': 'attempt', 'payload': {'clientEventId': 'bad1', 'questionId': 'x', 'isCorrect': 'yes'}}]}
+        r = self.c.post('/api/sync/events', data=json.dumps(bad), content_type='application/json', HTTP_X_CSRFTOKEN=token)
+        res = r.json()['data']['results'][0]
+        self.assertFalse(res['ok'])
+        too_many = {'items': [{'kind': 'activity', 'payload': {'day': '2026-12-27', 'seconds': 1}}] * 51}
+        r2 = self.c.post('/api/sync/events', data=json.dumps(too_many), content_type='application/json', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(r2.status_code, 422)

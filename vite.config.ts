@@ -23,7 +23,11 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 5000,
     rollupOptions: {
       output: {
-        manualChunks: undefined
+        // Web 模式：KaTeX 单独成块、视图按路由分包；单文件模式必须全部内联进一个入口（file:// 读不到额外 chunk）
+        manualChunks: mode === 'single' ? undefined : (id) => {
+          if (id.includes('node_modules/katex')) return 'katex';
+          return undefined;
+        }
       }
     }
   }

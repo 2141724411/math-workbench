@@ -234,7 +234,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rth-fn-'));
 const entries = writeRthFunctions(tmpDir, { appOrigin: ORIGIN, redirectUri: REDIRECT_URI, clientId: CLIENT_ID });
 const codeOf = (rel) => fs.readFileSync(path.join(tmpDir, rel), 'utf8');
 
-assert.equal(entries.length, 7);
+assert.equal(entries.length, 8);
 for (const e of entries) {
   assert.ok(!fs.readFileSync(e, 'utf8').includes(CLIENT_SECRET), '生成产物不得包含 secret');
 }
@@ -554,6 +554,36 @@ await test('Core 17 纯 JS SHA-256 与 BigInt RS256 和 Node 标准库交叉验�
   }
 });
 
+// ---------------- V5 syncEvents（VM 沙箱 + 生成的 api/sync/events.node.js） ----------------
+await test('VM V5 events：登录后写入/幂等去重/读回', async () => {
+  // 复用 VM 01-03 之后 mainJar 中的会话（前面测试已登录并准备了 csrf）
+  const me = await vmReq('auth/me.node.js', { headers: { cookie: Object.entries(mainJar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ') } });
+  if (me.statusCode !== 200) { console.log('  (跳过：前序登录态未就绪)'); return; }
+  const csrf = JSON.parse(me.body).csrfToken;
+  const jar = { ...mainJar };
+  const body = JSON.stringify({ items: [
+    { kind: 'attempt', payload: { clientEventId: 'vm-evt-1', questionId: '1', isCorrect: true, elapsedMs: 100, hintLevel: 1, occurredAt: '2026-12-27T10:00:00Z' } },
+    { kind: 'hint', payload: { clientEventId: 'vm-hint-1', questionId: '1', level: 1, occurredAt: '2026-12-27T10:00:01Z' } },
+    { kind: 'activity', payload: { day: '2026-12-27', seconds: 30 } },
+  ] });
+  const r = await vmReq('api/sync/events.node.js', { method: 'POST', url: '/api/sync/events', headers: { 'x-csrftoken': csrf, 'content-type': 'application/json' }, jar, body });
+  assert.equal(r.statusCode, 200);
+  const d = JSON.parse(r.body);
+  assert.equal(d.ok, true);
+  assert.equal(d.data.results.filter(x => x.ok).length, 3);
+  const r2 = await vmReq('api/sync/events.node.js', { method: 'POST', url: '/api/sync/events', headers: { 'x-csrftoken': csrf, 'content-type': 'application/json' }, jar, body: JSON.stringify({ items: [{ kind: 'attempt', payload: { clientEventId: 'vm-evt-1', questionId: '1', isCorrect: true } }] }) });
+  assert.equal(JSON.parse(r2.body).data.results[0].deduplicated, true);
+  const g = await vmReq('api/sync/events.node.js', { url: '/api/sync/events', jar });
+  assert.equal(g.statusCode, 200);
+  const gd = JSON.parse(g.body);
+  assert.equal(gd.data.attempt.length, 1);
+  assert.equal(gd.data.hint.length, 1);
+  // 未登录
+  const anon = await vmReq('api/sync/events.node.js', { url: '/api/sync/events' });
+  assert.equal(anon.statusCode, 401);
+});
+
 fs.rmSync(tmpDir, { recursive: true, force: true });
 console.log(`\nRTH cloud functions tests: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
+

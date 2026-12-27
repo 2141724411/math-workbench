@@ -3,6 +3,7 @@ import { store, useStore } from '../store';
 import { Blocks, Icon, MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
 import { QuestionCard } from '../components/QuestionCard';
 import { ImageViewer } from '../components/ImageViewer';
+import { PanZoom } from '../components/PanZoom';
 import { SubjectTabs } from '../components/SubjectTabs';
 import { LEVEL_NAMES, REASON_NAMES, mediaUrl } from '../lib/utils';
 import type { FlashCard, Inline, LectureCard, MindNode, QuestionItem } from '../types';
@@ -618,15 +619,20 @@ export function MapsView() {
           </div>
 
           <div class="mm-tree-stage card">
-            {viewMode === 'cards' ? (
-              <div class="mm-roots">
-                {(lm.tree.c || []).map((n, i) => renderNode(n, `${i}`, 1))}
-              </div>
-            ) : (
-              <ol class="mm-ol-root">
-                {(lm.tree.c || []).map((n, i) => renderOutlineNode(n, `${i}`, 1, i))}
-              </ol>
-            )}
+            <div class="v5-map-zoom">
+              <PanZoom label="讲义导图" height={460}>
+                {viewMode === 'cards' ? (
+                  <div class="mm-roots" style="width:100%">
+                    {(lm.tree.c || []).map((n, i) => renderNode(n, `${i}`, 1))}
+                  </div>
+                ) : (
+                  <ol class="mm-ol-root" style="width:100%">
+                    {(lm.tree.c || []).map((n, i) => renderOutlineNode(n, `${i}`, 1, i))}
+                  </ol>
+                )}
+              </PanZoom>
+            </div>
+
           </div>
         </div>
       )}
@@ -772,7 +778,7 @@ export function TreeView() {
       </div>
       <p class="muted" style="margin-bottom:12px">{tree.desc}</p>
       <div class="card tree-stage-card">
-        <div class="svg-scroll">
+        <PanZoom label="解题决策流程图" height={460}>
           <svg viewBox={`0 0 ${W} ${H}`} width={Math.min(W, 1400)} height={H * Math.min(1, 1400 / W)} class="tree-svg" style={{ minWidth: '640px' }}>
             <defs>
               <marker id="tree-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -802,7 +808,7 @@ export function TreeView() {
               );
             })}
           </svg>
-        </div>
+        </PanZoom>
         {sel && (
           <div class="tree-detail">
             <div><b>{store.bundles.core.treesRich?.[sel.label] ? <Rich nodes={store.bundles.core.treesRich![sel.label]} /> : sel.label}</b> <span class="tag">{sel.type === 'cond' ? '判断分支' : sel.type === 'act' ? '执行步骤' : '起点/汇合'}</span></div>
