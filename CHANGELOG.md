@@ -1,5 +1,6 @@
 # 发展事件历史
 
+> **2026-12-27 · V4.2 热铁盒（Retinbox）全栈支持**：新增 `server-rth/` 与 `scripts/build-rth-functions.mjs`，支持把 E时代通行证 OIDC 登录与云端学习备份部署到热铁盒自研云函数沙箱（纯 JS SHA-256、原生 BigInt 实现 RS256 PKCS#1 v1.5 验签、`getRandomValues` 安全随机数，零 Buffer/零第三方库依赖；Client Secret 存 KV 运行时读取；备份按字符/字节双上限分片、保留 10 版）。前端新增构建期 `VITE_OIDC_FILE_SUFFIX` 支持云函数后缀直连，以及无后缀 `/auth/callback` 静态桥接页方案。官方 CLI 分批补丁完成部署上线（APK 与 `schemaVersion=4` 不变）。
 > **2026-12-27 · V4.2.0（网页版直接更新上线）**：按「HTML+CSS+JS 三件套 → 前端框架加速器（React 同生态 Preact）→ 后端 Django」的顺序做**微分重构**（小步抽离原生纯函数基础层 → 框架薄壳调用 → Python Django 接管登录与云端备份），不推倒重写，直接合并 `main` 上线。APK 仍为 v4.0.0（`versionCode=40002`、`schemaVersion=4` 不变，学习记录不受影响）。
 
 ---

@@ -36,3 +36,6 @@ server-django/staticfiles/
 .env.*
 !.env.example
 server-rth/.secrets.json
+
+dist-rth/
+dist-rth-setup/

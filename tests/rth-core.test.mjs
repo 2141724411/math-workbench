@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createCore, chunkString, rsaJwkToPkcs1Pem, safeNext } from '../server-rth/core.cjs';
+import { createCore, chunkString, rsaJwkToPkcs1Pem, safeNext, sha256Bytes, utf8ToBytes, verifyRs256WithJwk } from '../server-rth/core.cjs';
 import { writeRthFunctions, buildEntry } from '../scripts/build-rth-functions.mjs';
 import { buildEnvelope, unwrapEnvelope } from '../src/core/vanilla/backup-envelope.mjs';
 
@@ -177,13 +177,15 @@ async function runEntryVm(code, { method = 'GET', url = '/', headers = {}, body,
     res,
     Database: dbFactory,
     fetch: fetchImpl,
+    // 精确模拟线上实测的热铁盒沙箱：无 Buffer、无 TextEncoder、require('crypto') 仅有 getRandomValues 与 randomUUID
     require: (name) => {
-      if (name === 'crypto') return crypto;
-      if (name === 'querystring') return querystring;
-      throw new Error('forbidden require: ' + name);
+      if (name === 'crypto') return { getRandomValues: (arr) => crypto.getRandomValues(arr), randomUUID: () => crypto.randomUUID() };
+      throw new Error('unsupported require in simulated RTH: ' + name);
     },
-    Buffer,
-    process: { env: {} },
+    Buffer: undefined,
+    TextEncoder: undefined,
+    TextDecoder: undefined,
+    process: undefined,
     console: { log: () => { consoleLogCalled = true; }, error: () => {} },
     encodeURIComponent,
     decodeURIComponent,
@@ -198,7 +200,6 @@ async function runEntryVm(code, { method = 'GET', url = '/', headers = {}, body,
     Set,
     RegExp,
     Error,
-    Buffer,
   };
   vm.runInNewContext(code, sandbox, { timeout: 20000 });
   // 轮询等待 vm 内 async IIFE 完成
@@ -529,6 +530,24 @@ await test('Core 16 chunkString 边界：空串与纯 emoji 不切断代理对',
   const chunks = chunkString(emo, 15000, 48000);
   assert.equal(chunks.join(''), emo);
   for (const c of chunks) assert.ok(Buffer.byteLength(c, 'utf8') <= 48000);
+});
+
+await test('Core 17 纯 JS SHA-256 与 BigInt RS256 和 Node 标准库交叉验证', () => {
+  const vectors = ['', 'abc', '因为热爱所以数学'.repeat(50), 'a'.repeat(55), 'a'.repeat(56), 'a'.repeat(63), 'a'.repeat(64), 'a'.repeat(65)];
+  for (const v of vectors) {
+    const expected = crypto.createHash('sha256').update(v, 'utf8').digest('hex');
+    const gotHex = Array.from(sha256Bytes(utf8ToBytes(v))).map((b) => b.toString(16).padStart(2, '0')).join('');
+    assert.equal(gotHex, expected, 'SHA256 mismatch len=' + v.length);
+  }
+  for (let i = 0; i < 20; i++) {
+    const jwt = signJwt({ sub: 'cross' + i, n: i * 99991, t: '测试' + i });
+    const [h, p, s] = jwt.split('.');
+    const input = utf8ToBytes(h + '.' + p);
+    const sig = new Uint8Array(Buffer.from(s, 'base64url'));
+    assert.equal(verifyRs256WithJwk(jwk, input, sig), true);
+    const bad = new Uint8Array(sig); bad[10] ^= 1;
+    assert.equal(verifyRs256WithJwk(jwk, input, bad), false);
+  }
 });
 
 fs.rmSync(tmpDir, { recursive: true, force: true });

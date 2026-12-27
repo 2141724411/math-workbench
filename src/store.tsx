@@ -7,7 +7,7 @@ import { loadInitialState, persistSnapshot, persistSyncFallback } from './core/p
 import type { AppState, AppSettings, Bundles, StatsResult } from './types';
 import { PURE_VIEWS, downloadJson } from './lib/utils';
 import { readMigrationReport } from './core/persistence';
-import { OIDC_API_BASE } from './lib/oidc';
+import { API_ENDPOINTS } from './lib/oidc';
 import { parseViewHash, buildViewHash } from './core/vanilla/hash-route.mjs';
 import { probeCloud, backupToCloud as apiCloudBackup, restoreFromCloud as apiCloudRestore } from './lib/cloudSync';
 
@@ -259,7 +259,7 @@ class AppStore {
   // ---- E时代通行证 OIDC 登录（可选；后端未部署时静默降级，不影响本地功能） ----
   async refreshOidc() {
     try {
-      const r = await fetch(`${OIDC_API_BASE}/auth/me`, { credentials: 'include', headers: { Accept: 'application/json' } });
+      const r = await fetch(API_ENDPOINTS.me, { credentials: 'include', headers: { Accept: 'application/json' } });
       if (r.status === 401) {
         this.oidcStatus = 'anonymous'; this.oidcUser = null; this.oidcError = '';
       } else if (r.ok) {
@@ -317,11 +317,11 @@ class AppStore {
   }
 
   startOidcLogin() {
-    location.href = `${OIDC_API_BASE}/auth/login`;
+    location.href = API_ENDPOINTS.login;
   }
 
   async oidcLogout() {
-    try { await fetch(`${OIDC_API_BASE}/auth/logout`, { method: 'POST', credentials: 'include' }); } catch {}
+    try { await fetch(API_ENDPOINTS.logout, { method: 'POST', credentials: 'include' }); } catch {}
     this.oidcStatus = 'anonymous'; this.oidcUser = null; this.cloudLoggedIn = false; this.emit();
     this.toast('已退出 E时代通行证 登录');
   }

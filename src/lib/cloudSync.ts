@@ -1,6 +1,6 @@
 // 云端学习数据备份客户端（对接 server-django 的 /api/sync/*）
 // 纯静态托管（GitHub Pages）或旧 Node 后端没有 /api/sync 时：probeCloud 返回 supported:false，界面不显示云同步按钮。
-import { OIDC_API_BASE } from './oidc';
+import { API_ENDPOINTS } from './oidc';
 import { buildEnvelope, unwrapEnvelope } from '../core/vanilla/backup-envelope.mjs';
 
 export interface CloudStatus {
@@ -11,7 +11,7 @@ export interface CloudStatus {
 
 export async function probeCloud(): Promise<CloudStatus> {
   try {
-    const r = await fetch(`${OIDC_API_BASE}/api/sync/status`, {
+    const r = await fetch(API_ENDPOINTS.syncStatus, {
       credentials: 'include',
       headers: { Accept: 'application/json' },
     });
@@ -26,7 +26,7 @@ export async function probeCloud(): Promise<CloudStatus> {
 }
 
 async function csrfTokenFromMe(): Promise<string> {
-  const r = await fetch(`${OIDC_API_BASE}/auth/me`, { credentials: 'include', headers: { Accept: 'application/json' } });
+  const r = await fetch(API_ENDPOINTS.me, { credentials: 'include', headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error(`登录状态已失效（HTTP ${r.status}）`);
   const d = await r.json();
   if (!d?.csrfToken) throw new Error('后端未返回 csrfToken');
@@ -37,7 +37,7 @@ export async function backupToCloud(getBackup: () => Promise<Record<string, unkn
   const token = await csrfTokenFromMe();
   const raw = await getBackup();
   const body = buildEnvelope(raw, appVersion);
-  const r = await fetch(`${OIDC_API_BASE}/api/sync/state`, {
+  const r = await fetch(API_ENDPOINTS.syncState, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
@@ -49,7 +49,7 @@ export async function backupToCloud(getBackup: () => Promise<Record<string, unkn
 }
 
 export async function restoreFromCloud(): Promise<{ data: Record<string, unknown>; revision: number }> {
-  const r = await fetch(`${OIDC_API_BASE}/api/sync/state`, { credentials: 'include', headers: { Accept: 'application/json' } });
+  const r = await fetch(API_ENDPOINTS.syncState, { credentials: 'include', headers: { Accept: 'application/json' } });
   const d = await r.json().catch(() => null);
   if (r.status === 404) throw new Error('云端还没有备份，先点「云端备份」');
   if (!r.ok) throw new Error(d?.error ? String(d.error) : `HTTP ${r.status}`);

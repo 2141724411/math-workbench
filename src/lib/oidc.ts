@@ -10,6 +10,7 @@
 //   - 未配置登录服务时按钮不会报错，只是提示"未接入"（静默降级，不影响离线学习）。
 
 declare const __OIDC_API_BASE__: string | undefined;
+declare const __OIDC_FILE_SUFFIX__: string | undefined;
 
 export interface OidcUser {
   sub: string;
@@ -26,18 +27,25 @@ export interface OidcState {
 
 // 构建期注入；同源部署时为 ''（相对路径 /auth/*）
 export const OIDC_API_BASE: string = typeof __OIDC_API_BASE__ === 'string' ? __OIDC_API_BASE__ : '';
+export const OIDC_FILE_SUFFIX: string = typeof __OIDC_FILE_SUFFIX__ === 'string' ? __OIDC_FILE_SUFFIX__ : '';
 
-const LOGIN_URL = `${OIDC_API_BASE}/auth/login`;
-const ME_URL = `${OIDC_API_BASE}/auth/me`;
-const LOGOUT_URL = `${OIDC_API_BASE}/auth/logout`;
+const SUFFIX = OIDC_FILE_SUFFIX;
+
+export const API_ENDPOINTS = {
+  login: `${OIDC_API_BASE}/auth/login${SUFFIX}`,
+  me: `${OIDC_API_BASE}/auth/me${SUFFIX}`,
+  logout: `${OIDC_API_BASE}/auth/logout${SUFFIX}`,
+  syncStatus: `${OIDC_API_BASE}/api/sync/status${SUFFIX}`,
+  syncState: `${OIDC_API_BASE}/api/sync/state${SUFFIX}`,
+} as const;
 
 export function loginUrl(): string {
-  return LOGIN_URL;
+  return API_ENDPOINTS.login;
 }
 
 export async function fetchMe(): Promise<OidcState> {
   try {
-    const r = await fetch(ME_URL, { credentials: 'include', headers: { Accept: 'application/json' } });
+    const r = await fetch(API_ENDPOINTS.me, { credentials: 'include', headers: { Accept: 'application/json' } });
     if (r.status === 401) return { status: 'anonymous', user: null };
     if (!r.ok) return { status: 'unavailable', user: null, detail: `HTTP ${r.status}` };
     const data = await r.json();
@@ -53,7 +61,7 @@ export async function fetchMe(): Promise<OidcState> {
 
 export async function logout(): Promise<boolean> {
   try {
-    const r = await fetch(LOGOUT_URL, { method: 'POST', credentials: 'include' });
+    const r = await fetch(API_ENDPOINTS.logout, { method: 'POST', credentials: 'include' });
     return r.ok || r.status === 204;
   } catch {
     return false;
@@ -61,5 +69,5 @@ export async function logout(): Promise<boolean> {
 }
 
 export function goLogin(): void {
-  location.href = LOGIN_URL;
+  location.href = API_ENDPOINTS.login;
 }

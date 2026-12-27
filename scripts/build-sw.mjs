@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const DIST = path.join(ROOT, 'dist');
+const DIST = process.env.SW_DIST_DIR ? path.resolve(process.env.SW_DIST_DIR) : path.join(ROOT, 'dist');
 const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).versionName;
 
 function walk(dir) {
