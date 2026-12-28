@@ -285,6 +285,7 @@ function RichHl({ nodes, kw }: { nodes: Inline[]; kw?: string }) {
         if (n.t === 'math') return <MathTex key={i} tex={n.tex} display={n.display} />;
         if (n.t === 'br') return <br key={i} />;
         if (n.t === 'link') return <a key={i} class="kb-link" href={n.href} target="_blank" rel="noopener noreferrer">{n.text}</a>;
+        if (n.t === 'img') return null;
         const text = n.v;
         if (!q || !text.toLowerCase().includes(q)) {
           return <span key={i} style={{ fontWeight: n.b ? 600 : undefined, fontStyle: n.i ? 'italic' : undefined }}>{text}</span>;

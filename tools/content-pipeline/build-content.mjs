@@ -11,6 +11,7 @@ import { expandedStudy, expandedKb, expandedOutline, expandedFormulaGroups, expa
 import { symbolGuide, videoItems, derivations } from './v5-content.mjs';
 import { buildHints } from './v5-hints.mjs';
 import { buildKpIndex, attachKpIds, matchKbSectionKpIds } from './v5-kp.mjs';
+import { sh750Questions, sh750Meta } from './sh750-content.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -285,7 +286,7 @@ try {
   throw new Error('题库查重门禁未通过（存在未人工裁决的高相似候选题对），已停止构建。请先裁决 dedup-decisions.json。\n' + String(err.stderr || err.stdout || err.message));
 }
 const qDedupBundle = loadRaw('QUESTIONS_DEDUP');
-const qRaw = [...qDedupBundle.questions, ...expandedQuestions];
+const qRaw = [...qDedupBundle.questions, ...expandedQuestions, ...sh750Questions];
 const dedupAlias = qDedupBundle.dedupAlias || {};
 const inExamsMap = qDedupBundle.inExams || {};
 const multiSolRaw = loadRaw('MULTI_SOL_DEDUP');
@@ -303,10 +304,10 @@ const questions = qRaw.map(q => {
     resourceIds: q.resourceIds || [], verification: q.verification || '',
     ans: q.ans, ansText: q.ansText || null,
     inExams: q.examId ? [expandedExamMeta.find(e => e.id === q.examId)?.name || q.examId] : (inExamsMap[id] || []),
-    qAst: plainToAst(q.q, `q/${id}`),
-    optsAst: (q.opts || []).map((o, i) => plainToAst(o, `q/${id}/opt${i}`)),
-    expAst: plainToAst(q.exp || '', `q/${id}/exp`),
-    ansAst: q.ans != null && typeof q.ans !== 'number' ? plainToAst(String(q.ans), `q/${id}/ans`) : (q.ansText ? plainToAst(String(q.ansText), `q/${id}/ansText`) : []),
+    qAst: q.qAst || plainToAst(q.q, `q/${id}`),
+    optsAst: q.optsAst || (q.opts || []).map((o, i) => plainToAst(o, `q/${id}/opt${i}`)),
+    expAst: q.expAst || plainToAst(q.exp || '', `q/${id}/exp`),
+    ansAst: q.ansAst || (q.ans != null && typeof q.ans !== 'number' ? plainToAst(String(q.ans), `q/${id}/ans`) : (q.ansText ? plainToAst(String(q.ansText), `q/${id}/ansText`) : [])),
     hasMulti: Boolean(multiSolAst[id])
   };
 });
@@ -650,10 +651,41 @@ if (!study[0].sections.some(s => s.id === 'c1s4b' && s.num === '1.5' && s.title.
   throw new Error('缺少第一章 1.5 洛必达专节');
 }
 if (qDedupBundle.questions.length !== 644) throw new Error(`原高数题库查重后题数异常（应为 644）：${qDedupBundle.questions.length}`);
-if (questions.length !== 644 + expandedQuestions.length) throw new Error(`扩充后题库题数异常：${questions.length}`);
+if (sh750Questions.length !== 750) throw new Error(`宋浩750题库导入数量异常（应为 750）：${sh750Questions.length}`);
+if (questions.length !== 644 + expandedQuestions.length + sh750Questions.length) throw new Error(`扩充后题库题数异常：${questions.length}`);
 const uniqueQuestionIds = new Set(questions.map(q => q.id));
 if (uniqueQuestionIds.size !== questions.length) throw new Error('题库存在重复 ID');
 for (const e of expandedExams) if (!e.questions.length) throw new Error(`新增真题卷为空: ${e.id}`);
+// ===== 宋浩高数 750（上册）题图导入门禁 =====
+{
+  if (sh750Meta.count !== 750 || sh750Meta.items.length !== 750) throw new Error(`SH750_META 题数异常: ${sh750Meta.items.length}`);
+  const nums = new Set();
+  for (let i = 0; i < 750; i++) {
+    const it = sh750Meta.items[i];
+    if (it.n !== i + 1) throw new Error(`SH750 题号不连续: 第 ${i + 1} 项为 ${it.n}`);
+    if (nums.has(it.n)) throw new Error(`SH750 题号重复: ${it.n}`);
+    nums.add(it.n);
+    if (it.type === 'choice') {
+      if (!Number.isInteger(it.ans) || it.ans < 0 || it.ans > 3) throw new Error(`SH750 第${it.n}题选择题答案下标非法: ${it.ans}`);
+      if (it.ansLetter !== 'ABCD'[it.ans]) throw new Error(`SH750 第${it.n}题答案字母不一致`);
+    } else if (it.ans !== undefined) throw new Error(`SH750 第${it.n}题非选择题不应带答案下标`);
+    if (it.stem !== `sh750/s/${String(it.n).padStart(3, '0')}.webp` || it.sol !== `sh750/a/${String(it.n).padStart(3, '0')}.webp`) throw new Error(`SH750 第${it.n}题图路径异常`);
+  }
+  const manifestPath = path.join(ROOT, 'public', 'sh750', 'packs', 'manifest.json');
+  if (!fs.existsSync(manifestPath)) throw new Error('缺少题图分包清单 public/sh750/packs/manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  for (const p of manifest.packs || []) {
+    const fp = path.join(ROOT, 'public', 'sh750', 'packs', p.file);
+    if (!fs.existsSync(fp)) throw new Error(`题图分包缺失: ${p.file}`);
+    if (fs.statSync(fp).size > 2_600_000) throw new Error(`题图分包过大（应 <2.6MB）: ${p.file}`);
+  }
+  for (const it of sh750Meta.items) {
+    if (!manifest.files[it.stem]) throw new Error(`题干图未登记分包: ${it.stem}`);
+    if (!manifest.files[it.sol]) throw new Error(`解析图未登记分包: ${it.sol}`);
+  }
+  const choiceCnt = sh750Meta.items.filter(x => x.type === 'choice').length;
+  console.log(`[sh750] 750 题导入校验通过：选择题 ${choiceCnt}（字母自动判分），其余 ${750 - choiceCnt} 自评；分包 ${manifest.packs.length} 个`);
+}
 for (const q of expandedQuestions) {
   for (const rid of q.resourceIds || []) if (!resources.some(r => r.id === rid)) throw new Error(`题目 ${q.id} 引用了不存在资料 ${rid}`);
 }
@@ -757,7 +789,7 @@ const report = {
   schemaValidation: 'Ajv draft-07 PASS',
   studyChapter1Toc: toc,
   lhopitalSection: study[0].sections.find(s => s.id === 'c1s4b')?.title,
-  questionsCount: questions.length, legacyQuestionsCount: qDedupBundle.questions.length, expandedQuestionsCount: expandedQuestions.length,
+  questionsCount: questions.length, legacyQuestionsCount: qDedupBundle.questions.length, expandedQuestionsCount: expandedQuestions.length, sh750QuestionsCount: sh750Questions.length, sh750ChoiceCount: sh750Meta.items.filter(x => x.type === 'choice').length,
   examsCount: exams.length, expandedExamsCount: expandedExams.length, resourcesCount: resources.length, flashCardsCount: flashDeck.length,
   expandedStudyChapters: expandedStudy.length, expandedKnowledgePoints: expandedOutline().reduce((n, c) => n + c.items.length, 0),
   formulaItemsCount: formulaSheet.reduce((a, g) => a + g.items.length, 0),

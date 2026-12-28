@@ -15,7 +15,7 @@
     "check:rth": "node scripts/check-rth-root.mjs",
     "rth:postcheck": "node scripts/rth-postcheck.mjs",
     "rth:prune": "node scripts/rth-prune.mjs",
-    "build:single": "vite build --mode single && node scripts/build-single.mjs",
+    "build:single": "vite build --mode single && node --max-old-space-size=4096 scripts/build-single.mjs",
     "build:android": "bash scripts/build-android.sh",
     "verify": "node scripts/verify-all.mjs"
   },

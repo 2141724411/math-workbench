@@ -25,8 +25,13 @@ const L2_BY_TOPIC = {
 const L1_GENERIC = '先看题目条件与所求之间的关系，找出能直接套用的定义或公式。';
 const L2_GENERIC = '① 明确已知与所求 → ② 写出关键关系式 → ③ 代入化简 → ④ 检验结果是否合理。';
 
+/** 宋浩 750 题图题库：题干/解析均为原书图片，提示只给通用读题框架，不臆测具体解法 */
+const SH750_L1 = '先读题圈出已知条件与所求（原书题干图），回忆对应章节的定义或公式再动笔；完整过程见下方原书解析图。';
+const SH750_L2 = '① 读题标注已知与所求 → ② 写出对应定义/公式 → ③ 按步骤化简计算 → ④ 对照解析图逐行核对，找出自己卡住的那一步。';
+
 /** 生成指定题目的三级提示前两级（L3 = 现有解析） */
 export function buildHints(q) {
+  if (String(q.id || '').startsWith('sh750-')) return { l1: SH750_L1, l2: SH750_L2 };
   const topic = q.topic || '';
   const l1Pool = L1_BY_TOPIC[topic] || [L1_GENERIC];
   const l1 = l1Pool[(parseInt(String(q.id).replace(/\D/g, ''), 10) || 0) % l1Pool.length];

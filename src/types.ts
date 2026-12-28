@@ -2,6 +2,7 @@ export type Inline =
   | { t: 'text'; v: string; b?: boolean; i?: boolean }
   | { t: 'math'; tex: string; display?: boolean }
   | { t: 'link'; href: string; text: string }
+  | { t: 'img'; src: string; alt?: string }
   | { t: 'br' };
 
 export type Block =

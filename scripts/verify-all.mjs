@@ -83,7 +83,9 @@ assertCheck('内容管线报告：KaTeX 0 错误 + 裸公式零回退 + Schema �
   if (r.bareMathFallbackCount !== 0) throw new Error(`存在未转裸公式回退: ${r.bareMathFallbackCount}`);
   if (r.schemaValidation !== 'Ajv draft-07 PASS') throw new Error('Schema 校验未通过');
   if (r.legacyQuestionsCount !== 644) throw new Error(`原高数查重后题库数量异常（应 644）: ${r.legacyQuestionsCount}`);
-  if (r.questionsCount !== r.legacyQuestionsCount + r.expandedQuestionsCount || r.expandedQuestionsCount <= 0) throw new Error(`扩充题库数量异常: ${r.questionsCount}`);
+  if (r.expandedQuestionsCount <= 0) throw new Error(`扩充题库数量异常: ${r.expandedQuestionsCount}`);
+  if (r.sh750QuestionsCount !== 750) throw new Error(`宋浩750题库数量异常（应 750）: ${r.sh750QuestionsCount}`);
+  if (r.questionsCount !== r.legacyQuestionsCount + r.expandedQuestionsCount + r.sh750QuestionsCount) throw new Error(`题库总数异常: ${r.questionsCount}`);
   if (r.examsCount <= 14 || r.resourcesCount < 32 || r.expandedStudyChapters !== 18 || r.expandedKnowledgePoints !== 54) throw new Error(`V4.3 内容数量异常: ${JSON.stringify(r)}`);
   if (r.lectureCardsCount !== 42 || r.lectureMapsCount !== 7) throw new Error(`讲义 v2 资源数量异常: 精卡=${r.lectureCardsCount}, 导图=${r.lectureMapsCount}`);
   if (r.dedupAliasCount !== 10) throw new Error(`dedupAlias 映射数量异常: ${r.dedupAliasCount}`);

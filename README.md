@@ -17,7 +17,7 @@
 
 > 三入口宣传语与可直接复制的文案见 [`PROMO.md`](PROMO.md)。
 >
-> 个人介绍页（了解我们）：热铁盒 https://math-developer.rth1.xyz/about.html · GitHub Pages https://2141724411.github.io/math-workbench/about.html 。主应用里的入口：引导页「了解我们 · 初衷与新人引导 →」、侧栏「关于我们」页里的同名按钮。源码在 `public/about.html`（配 `about.css`、`about.js`，收款码图放 `public/about-media/`）。
+> 个人介绍页（了解我们）：热铁盒 https://math-developer.rth1.xyz/about.html · GitHub Pages https://2141724411.github.io/math-workbench/about.html 。主应用里的入口：引导页「了解我们 · 初衷与新人引导 →」、侧栏「关于我们」页里的同名按钮。源码在 `public/about.html`（配 `about.css`、`about.js`）。
 
 ## v4.5 双端焕新（桌面 v4.4 经典界面回归 + 手机软件级焕新）
 
@@ -180,6 +180,14 @@ node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计
 | 历史回退版 [Release `v3.0.0`](https://github.com/2141724411/math-workbench/releases/tag/v3.0.0) | 历史稳定版存档（保留不删） | 旧正式 APK/HTML 附件与 `gh-pages` 分支 `downloads/高数工作台_v3.0.apk` 均保留可用 |
 
 > **签名密钥说明**：Android 正式签名密钥库与 `keystore.properties` 均已被 `.gitignore` 排除，绝不提交到公开仓库。任何后续正式更新必须沿用同一签名证书，才能让用户覆盖安装而不丢数据。
+
+## 宋浩高数 750 题（上册）题图题库
+
+- **数据形态**：`sh750-001` ~ `sh750-750` 共 750 题，题干与答案解析均为原书高清切片图（WebP，灰度、宽约 800–900px），不重写 LaTeX，避免 OCR 误识破坏公式；按原书 7 章分别并入现有高数「极限 / 微分 / 积分 / 微分方程」模块。
+- **判分方式**：106 道选择题的答案字母由「答案区切片 OCR + PDF 文本层`故选/应选`」双源交叉校验后写入 `ans`（0–3），在刷题卡里按 A–D 自动判分；填空、解答、证明共 644 题统一走「对照解析自评」（✓ 我答对了 / ✗ 我答错了）。
+- **文件与构建**：元数据在 `tools/content-pipeline/raw/SH750_META.json`（由 `sh750-content.mjs` 接入内容管线）；切片打包为 `public/sh750/packs/pack-01.js` ~ `pack-13.js`（共约 30MB，每个 ≤2.6MB）及 `manifest.json`（题图路径 → 分包映射）。构建门禁校验 750 个连续题号、答案下标/字母一致、1500 张图全部登记且分包不超限。
+- **按需加载**：网页版首屏不加载题图，`<Rich>` 遇到 `img` 节点时由 `QuestionImage` 组件动态插入对应分包 `<script>` 并缓存；Service Worker 不把 `sh750/` 放进 install 预缓存，首次加载后按需缓存。离线单文件在 `build:single` 时把所有分包内嵌为 `window.__SH750_PACKS__`，本地 `file://` 可直接出图。
+- **版权提示**：题图来自原书扫描切片，仅供个人学习自用；公开部署或再分发前请自行确认版权授权。
 
 ## 数据备份
 

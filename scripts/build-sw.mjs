@@ -17,8 +17,12 @@ function walk(dir) {
 }
 
 const all = walk(DIST);
-const precache = all.filter(f => !f.startsWith('media/') && f !== 'sw.js');
-const hash = crypto.createHash('sha1').update(precache.map(f => {
+// 宋浩 750 题图分包（sh750/packs/*.js 共约 28MB）不进 install 预缓存：首次渲染到某题时按需加载，
+// 加载后由 fetch 处理按需写入 Cache Storage，避免首访一次性下载全部题图。
+const precache = all.filter(f => !f.startsWith('media/') && !f.startsWith('sh750/') && f !== 'sw.js');
+// 版本哈希覆盖 dist 内除 sw.js 外的所有文件（含不预缓存的 media/ 与 sh750/ 题图分包）：
+// 这样题图分包或按需缓存资源更新时缓存键也会变化，activate 会清掉旧缓存，避免命中过期的运行时缓存。
+const hash = crypto.createHash('sha1').update(all.filter(f => f !== 'sw.js').map(f => {
   const b = fs.readFileSync(path.join(DIST, f));
   return f + ':' + crypto.createHash('md5').update(b).digest('hex');
 }).join('|')).digest('hex').slice(0, 12);
@@ -78,7 +82,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then(hit => {
       if (hit) return hit;
       return fetch(req).then(resp => {
-        if (resp && resp.ok && resp.type === 'basic' && url.pathname.includes('/media/')) {
+        if (resp && resp.ok && resp.type === 'basic' && (url.pathname.includes('/media/') || url.pathname.includes('/sh750/packs/'))) {
           const clone = resp.clone();
           caches.open(CACHE).then(c => c.put(req, clone));
         }

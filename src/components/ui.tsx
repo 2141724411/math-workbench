@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import katex from 'katex';
 import type { Block, Inline } from '../types';
@@ -111,6 +111,89 @@ export function MathTex({ tex, display = false, className = '' }: { tex: string;
   );
 }
 
+// ---------------- 宋浩 750 题图（按分包懒加载） ----------------
+// 网页版：public/sh750/packs/manifest.json 记录「题图路径 → 分包 JS」，按需插入 <script> 载入；
+// 离线单文件版：构建时已把所有分包合并进 window.__SH750_PACKS__，这里第一步直接命中，不发起任何请求。
+type Sh750PackGlobal = Record<string, string>;
+function sh750Packs(): Sh750PackGlobal {
+  return ((window as any).__SH750_PACKS__ as Sh750PackGlobal) || {};
+}
+let sh750ManifestPromise: Promise<Record<string, string>> | null = null;
+const sh750PackPromises: Record<string, Promise<void>> = {};
+function loadSh750Manifest(): Promise<Record<string, string>> {
+  if (!sh750ManifestPromise) {
+    const url = new URL('sh750/packs/manifest.json', document.baseURI).href;
+    sh750ManifestPromise = fetch(url)
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((j) => (j && j.files) || {})
+      .catch((err) => { sh750ManifestPromise = null; throw err; });
+  }
+  return sh750ManifestPromise;
+}
+function loadSh750Pack(file: string): Promise<void> {
+  if (!sh750PackPromises[file]) {
+    sh750PackPromises[file] = new Promise<void>((resolve, reject) => {
+      const url = new URL('sh750/packs/' + file, document.baseURI).href;
+      const s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => { delete sh750PackPromises[file]; s.remove(); reject(new Error('题图分包加载失败')); };
+      document.head.appendChild(s);
+    });
+  }
+  return sh750PackPromises[file];
+}
+
+export function QuestionImage({ src, alt }: { src: string; alt?: string }) {
+  const [uri, setUri] = useState<string>(() => sh750Packs()[src] || '');
+  const [failed, setFailed] = useState(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const hit = sh750Packs()[src];
+    if (hit) { setUri(hit); setFailed(false); return; }
+    setUri(''); setFailed(false);
+    (async () => {
+      try {
+        const files = await loadSh750Manifest();
+        const file = files[src];
+        if (!file) throw new Error('manifest missing key');
+        await loadSh750Pack(file);
+        const data = sh750Packs()[src];
+        if (!data) throw new Error('pack missing key');
+        if (alive) setUri(data);
+      } catch {
+        if (alive) setFailed(true);
+      }
+    })();
+    return () => { alive = false; };
+  }, [src, tick]);
+  const title = alt || '题目原图';
+  if (failed) {
+    return (
+      <span class="q-img-box q-img-err">
+        <span>题图加载失败</span>
+        <button type="button" class="btn sm" onClick={() => setTick((t) => t + 1)}>重试</button>
+      </span>
+    );
+  }
+  if (!uri) return <span class="q-img-box q-img-loading" aria-label="题图加载中"><span>题图加载中…</span></span>;
+  const open = () => store.openModal({
+    title,
+    xl: true,
+    bodyClass: 'iv-modal-body',
+    render: () => <ImageViewer items={[{ src: uri, title }]} initialIndex={0} defaultFit="width" />
+  });
+  return (
+    <span class="q-img-wrap">
+      <button type="button" class="q-img-btn" title="点击放大" onClick={open}>
+        <img src={uri} alt={alt || ''} loading="lazy" />
+      </button>
+    </span>
+  );
+}
+
 export function Rich({ nodes, className = '' }: { nodes: Inline[] | undefined; className?: string }) {
   if (!nodes || !nodes.length) return null;
   return (
@@ -121,6 +204,7 @@ export function Rich({ nodes, className = '' }: { nodes: Inline[] | undefined; c
         }
         if (n.t === 'math') return <MathTex key={i} tex={n.tex} display={n.display} />;
         if (n.t === 'link') return <a key={i} class="kb-link" href={n.href} target="_blank" rel="noopener noreferrer">{n.text}</a>;
+        if (n.t === 'img') return <QuestionImage key={i} src={n.src} alt={n.alt} />;
         return <br key={i} />;
       })}
     </span>
