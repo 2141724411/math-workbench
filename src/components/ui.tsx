@@ -113,14 +113,19 @@ export function MathTex({ tex, display = false, className = '' }: { tex: string;
 
 // ---------------- 宋浩 750 题图（按分包懒加载） ----------------
 // 网页版：public/sh750/packs/manifest.json 记录「题图路径 → 分包 JS」，按需插入 <script> 载入；
-// 离线单文件版：构建时已把所有分包合并进 window.__SH750_PACKS__，这里第一步直接命中，不发起任何请求。
+// 离线单文件版：构建时已把所有题图合并进 window.__SH750_PACKS__（key → data URI），这里第一步直接命中，不发起任何请求。
+// 网页版：manifest.json 记录每个题图在哪个二进制分包（pack-XX.bin）及字节偏移/长度；按需 fetch 分包，
+//         切片生成 Blob URL（不再用 base64 文本 JS，热铁盒会拒绝把 base64 当文本上传，且二进制体积小 1/3）。
 type Sh750PackGlobal = Record<string, string>;
+type Sh750ManifestEntry = { f: string; o: number; l: number };
+type Sh750Manifest = Record<string, Sh750ManifestEntry>;
 function sh750Packs(): Sh750PackGlobal {
   return ((window as any).__SH750_PACKS__ as Sh750PackGlobal) || {};
 }
-let sh750ManifestPromise: Promise<Record<string, string>> | null = null;
-const sh750PackPromises: Record<string, Promise<void>> = {};
-function loadSh750Manifest(): Promise<Record<string, string>> {
+let sh750ManifestPromise: Promise<Sh750Manifest> | null = null;
+const sh750PackPromises: Record<string, Promise<ArrayBuffer>> = {};
+const sh750BlobUrls: Record<string, string> = {};
+function loadSh750Manifest(): Promise<Sh750Manifest> {
   if (!sh750ManifestPromise) {
     const url = new URL('sh750/packs/manifest.json', document.baseURI).href;
     sh750ManifestPromise = fetch(url)
@@ -130,43 +135,39 @@ function loadSh750Manifest(): Promise<Record<string, string>> {
   }
   return sh750ManifestPromise;
 }
-function loadSh750Pack(file: string): Promise<void> {
+function loadSh750Pack(file: string): Promise<ArrayBuffer> {
   if (!sh750PackPromises[file]) {
-    sh750PackPromises[file] = new Promise<void>((resolve, reject) => {
-      const url = new URL('sh750/packs/' + file, document.baseURI).href;
-      const s = document.createElement('script');
-      s.src = url;
-      s.async = true;
-      s.onload = () => resolve();
-      s.onerror = () => { delete sh750PackPromises[file]; s.remove(); reject(new Error('题图分包加载失败')); };
-      document.head.appendChild(s);
-    });
+    const url = new URL('sh750/packs/' + file, document.baseURI).href;
+    sh750PackPromises[file] = fetch(url)
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
+      .catch((err) => { delete sh750PackPromises[file]; throw err; });
   }
   return sh750PackPromises[file];
 }
+async function resolveSh750Src(src: string): Promise<string> {
+  const inline = sh750Packs()[src];
+  if (inline) return inline;
+  if (sh750BlobUrls[src]) return sh750BlobUrls[src];
+  const files = await loadSh750Manifest();
+  const ent = files[src];
+  if (!ent || typeof ent !== 'object') throw new Error('manifest missing key');
+  const buf = await loadSh750Pack(ent.f);
+  if (ent.o < 0 || ent.l <= 0 || ent.o + ent.l > buf.byteLength) throw new Error('pack range invalid');
+  const url = URL.createObjectURL(new Blob([buf.slice(ent.o, ent.o + ent.l)], { type: 'image/webp' }));
+  sh750BlobUrls[src] = url;
+  return url;
+}
 
 export function QuestionImage({ src, alt }: { src: string; alt?: string }) {
-  const [uri, setUri] = useState<string>(() => sh750Packs()[src] || '');
+  const [uri, setUri] = useState<string>(() => sh750Packs()[src] || sh750BlobUrls[src] || '');
   const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    const hit = sh750Packs()[src];
-    if (hit) { setUri(hit); setFailed(false); return; }
-    setUri(''); setFailed(false);
-    (async () => {
-      try {
-        const files = await loadSh750Manifest();
-        const file = files[src];
-        if (!file) throw new Error('manifest missing key');
-        await loadSh750Pack(file);
-        const data = sh750Packs()[src];
-        if (!data) throw new Error('pack missing key');
-        if (alive) setUri(data);
-      } catch {
-        if (alive) setFailed(true);
-      }
-    })();
+    setFailed(false);
+    resolveSh750Src(src)
+      .then((u) => { if (alive) setUri(u); })
+      .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, [src, tick]);
   const title = alt || '题目原图';

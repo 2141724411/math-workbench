@@ -674,14 +674,25 @@ for (const e of expandedExams) if (!e.questions.length) throw new Error(`新增�
   const manifestPath = path.join(ROOT, 'public', 'sh750', 'packs', 'manifest.json');
   if (!fs.existsSync(manifestPath)) throw new Error('缺少题图分包清单 public/sh750/packs/manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  for (const p of manifest.packs || []) {
+  const packBufs = new Map();
+  if (!Array.isArray(manifest.packs) || !manifest.packs.length) throw new Error('题图分包清单 packs 为空');
+  for (const p of manifest.packs) {
     const fp = path.join(ROOT, 'public', 'sh750', 'packs', p.file);
     if (!fs.existsSync(fp)) throw new Error(`题图分包缺失: ${p.file}`);
-    if (fs.statSync(fp).size > 2_600_000) throw new Error(`题图分包过大（应 <2.6MB）: ${p.file}`);
+    const st = fs.statSync(fp);
+    if (st.size > 4 * 1024 * 1024) throw new Error(`题图分包过大（热铁盒二进制上限 4MB）: ${p.file}`);
+    if (st.size !== p.bytes) throw new Error(`题图分包字节数与清单不一致: ${p.file}`);
+    packBufs.set(p.file, fs.readFileSync(fp));
   }
   for (const it of sh750Meta.items) {
-    if (!manifest.files[it.stem]) throw new Error(`题干图未登记分包: ${it.stem}`);
-    if (!manifest.files[it.sol]) throw new Error(`解析图未登记分包: ${it.sol}`);
+    for (const [label, key] of [['题干图', it.stem], ['解析图', it.sol]]) {
+      const e = manifest.files[key];
+      if (!e || typeof e !== 'object') throw new Error(`${label}未登记分包: ${key}`);
+      const buf = packBufs.get(e.f);
+      if (!buf) throw new Error(`${label}指向未知分包: ${key} -> ${e.f}`);
+      if (!Number.isInteger(e.o) || !Number.isInteger(e.l) || e.o < 0 || e.l < 12 || e.o + e.l > buf.length) throw new Error(`${label}偏移越界: ${key}`);
+      if (buf.slice(e.o, e.o + 4).toString() !== 'RIFF' || buf.slice(e.o + 8, e.o + 12).toString() !== 'WEBP') throw new Error(`${label}不是合法 WebP: ${key}`);
+    }
   }
   const choiceCnt = sh750Meta.items.filter(x => x.type === 'choice').length;
   console.log(`[sh750] 750 题导入校验通过：选择题 ${choiceCnt}（字母自动判分），其余 ${750 - choiceCnt} 自评；分包 ${manifest.packs.length} 个`);

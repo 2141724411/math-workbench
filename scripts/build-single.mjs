@@ -41,20 +41,30 @@ for (const rel of Object.keys(bundles.media.mediaFiles)) {
   if (fs.existsSync(abs)) mediaMap[rel] = `data:${info.mime};base64,${fs.readFileSync(abs).toString('base64')}`;
 }
 
-// 2b. 宋浩高数 750 题图：把所有分包的 data URI 直接内嵌进主离线单文件（不依赖网络/相对路径）
+// 2b. 宋浩高数 750 题图：从二进制分包 + manifest 偏移还原每张图的 data URI，直接内嵌进主离线单文件
 const packDir = path.join(ROOT, 'public', 'sh750', 'packs');
 let sh750PackJs = '';
 let sh750PackCount = 0;
-if (fs.existsSync(packDir)) {
-  const packFiles = fs.readdirSync(packDir).filter((f) => /^pack-\d+\.js$/.test(f)).sort();
-  for (const f of packFiles) {
-    sh750PackJs += fs.readFileSync(path.join(packDir, f), 'utf8').replace(/<\/script/gi, '<\\/script') + '\n';
-    sh750PackCount++;
-  }
-}
-if (sh750PackCount !== 13) console.warn(`[build-single] 题图分包数量为 ${sh750PackCount}（预期 13），请确认 public/sh750/packs 是否完整`);
-
+let sh750ImgCount = 0;
 const safeJson = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
+if (fs.existsSync(packDir)) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(packDir, 'manifest.json'), 'utf8'));
+  const packBufs = new Map();
+  for (const p of manifest.packs || []) {
+    sh750PackCount++;
+    packBufs.set(p.file, fs.readFileSync(path.join(packDir, p.file)));
+  }
+  const imgMap = {};
+  for (const [key, e] of Object.entries(manifest.files || {})) {
+    const buf = packBufs.get(e.f);
+    if (!buf || e.o + e.l > buf.length) throw new Error(`离线内嵌题图偏移非法: ${key}`);
+    imgMap[key] = 'data:image/webp;base64,' + buf.slice(e.o, e.o + e.l).toString('base64');
+    sh750ImgCount++;
+  }
+  if (sh750ImgCount !== 1500) throw new Error(`离线内嵌题图数量异常（应 1500）: ${sh750ImgCount}`);
+  sh750PackJs = `window.__SH750_PACKS__=${safeJson(imgMap)};`;
+}
+
 const preScript = `<script>window.__SH750_PACKS__=window.__SH750_PACKS__||{};${sh750PackJs}</script><script>window.__V4_CONTENT_BUNDLES__=${safeJson(bundles)};window.__MEDIA_INLINE__=${safeJson(mediaMap)};</script>`;
 
 // 3. 内联模块脚本（模块脚本在文档解析完后执行，晚于前面的经典脚本）
@@ -81,4 +91,4 @@ const outName = `高数工作台_v${pkgVer}_离线单文件.html`;
 fs.writeFileSync(path.join(outDir, outName), html);
 // 顺便输出便于验证的固定名副本
 fs.writeFileSync(path.join(outDir, 'index.html'), html);
-console.log(`单文件 HTML 已生成: ${outName} (${(Buffer.byteLength(html) / 1024 / 1024).toFixed(2)} MB), 内嵌媒体 ${Object.keys(mediaMap).length} 个, 题图分包 ${sh750PackCount} 个`);
+console.log(`单文件 HTML 已生成: ${outName} (${(Buffer.byteLength(html) / 1024 / 1024).toFixed(2)} MB), 内嵌媒体 ${Object.keys(mediaMap).length} 个, 题图分包 ${sh750PackCount} 个 / 题图 ${sh750ImgCount} 张`);
