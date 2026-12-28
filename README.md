@@ -16,6 +16,8 @@
 | 热铁盒网页（稳定旧版） | https://math-developer.rth1.xyz/ | **V4.4（冻结）** | 国内访问更稳；线上当前是 v4.4 冻结版（带 `/about.html` 了解我们页）。热铁盒版构建用 `pnpm run build:rth`、上传用 `pnpm run deploy:rth` |
 
 > 三入口宣传语与可直接复制的文案见 [`PROMO.md`](PROMO.md)。
+>
+> 个人介绍页（了解我们）：热铁盒 https://math-developer.rth1.xyz/about.html · GitHub Pages https://2141724411.github.io/math-workbench/about.html 。主应用里的入口：引导页「了解我们 · 初衷与新人引导 →」、侧栏「关于我们」页里的同名按钮。源码在 `public/about.html`（配 `about.css`、`about.js`，收款码图放 `public/about-media/`）。
 
 ## v4.5 双端焕新（桌面 v4.4 经典界面回归 + 手机软件级焕新）
 
