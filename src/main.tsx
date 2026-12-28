@@ -1,6 +1,12 @@
 import { render } from 'preact';
 import 'katex/dist/katex.min.css';
 import './styles.css';
+import './styles/v45-edition.css';
+import { initInstallPromptCapture } from './lib/installPrompt';
+
+// v4.5：在 render 与 store.init 之前尽早捕获 beforeinstallprompt，防止安装事件丢失
+initInstallPromptCapture();
+
 import { App } from './App';
 import { store } from './store';
 

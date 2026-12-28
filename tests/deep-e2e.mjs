@@ -142,11 +142,19 @@ try {
     // ===== 4. 模拟考场：闭卷随时改选项 + 不自动跳题 + 整卷复盘 + 刷新回看 =====
     const beforeMock = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('v4_state_backup') || '{}').records || {}).length);
 
-    // V5：一级入口收敛为 4 个（学习/练习/分析/我的），桌面主区域二级页签全部 2–4 字
-    const hubLabels = await page.locator('.sidebar .v5-hub-link').allInnerTexts();
-    check('V5 侧栏一级入口为 4 个（学习/练习/分析/我的）', hubLabels.length === 4 && hubLabels.map(t => t.trim()).join('') === '学习练习分析我的', hubLabels);
-    const tabLabels = await page.locator('.main-content .v5-hub-tabs .v5-hub-tab').allInnerTexts();
-    check('桌面二级页签紧凑可读（每项 ≤ 4 字）', tabLabels.length >= 5 && tabLabels.every(t => { const n = [...t.trim()].length; return n >= 2 && n <= 4; }), tabLabels);
+    // v4.5（已确认产品规则变更）：桌面端回归 v4.4 分组经典侧栏，全部功能入口在侧栏分组直达；手机端仍为 4 个一级入口
+    const classicCheck = await page.evaluate(() => {
+      const shell = document.querySelector('.app-shell');
+      const groups = [...document.querySelectorAll('.sidebar .nav-group-title')].map(e => e.textContent.trim());
+      const navLabels = [...document.querySelectorAll('.sidebar .nav-item .nav-label')].map(e => e.textContent.trim());
+      return {
+        classic: !!shell?.classList.contains('desk-classic') && shell?.getAttribute('data-desktop-ui') === 'classic-v44',
+        groups, navLabels,
+        verText: document.querySelector('[data-testid="classic-version-tag"]')?.textContent || ''
+      };
+    });
+    check('v4.5 桌面回归经典分组侧栏（含学习空间/训练/系统分组）', classicCheck.classic && ['学习空间','训练','系统'].every(g => classicCheck.groups.includes(g)), classicCheck);
+    check('v4.5 经典侧栏完整直达题库/公式/错题/设置与登录按钮', ['题库练习','公式速查','错题收藏','设置备份'].every(t => classicCheck.navLabels.includes(t)) && classicCheck.verText.includes('v4.5'), classicCheck.navLabels);
     await page.evaluate(() => document.querySelector('.app-shell')?.classList.remove('sidebar-collapsed'));
 
     await page.evaluate(() => document.querySelector('[data-nav="mock"]')?.click());

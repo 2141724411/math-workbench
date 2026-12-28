@@ -3,6 +3,7 @@ import { store, useStore } from '../store';
 import { BrandLogo, Progress, Seg, StatRow } from '../components/ui';
 import { copyText, mediaUrl, openExternal, todayLocalStr } from '../lib/utils';
 import type { AppState, StatsResult } from '../types';
+import { MobileInstallEntry } from '../components/MobileShell';
 
 const AUTHOR_QQ = '2720389941';
 const QQ_GROUP = '2154084624';
@@ -43,7 +44,7 @@ function drawPoster(st: StatsResult, state: AppState, kpTotal: number): string {
   ctx.font = 'bold 54px sans-serif'; ctx.fillStyle = '#102a43';
   ctx.fillText('因为热爱 · 所以数学', 200, 145);
   ctx.font = '28px sans-serif'; ctx.fillStyle = '#52667a';
-  ctx.fillText('数学工作台 V5.2 · 学习战绩卡', 202, 198);
+  ctx.fillText('数学工作台 v4.5 · 学习战绩卡', 202, 198);
 
   ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(2,136,209,0.12)'; ctx.shadowBlur = 30;
   ctx.beginPath(); ctx.roundRect(80, 270, 920, 430, 28); ctx.fill();
@@ -150,7 +151,7 @@ export function AboutView() {
         <BrandLogo size={64} />
         <div class="hero-info">
           <h2>因为热爱 · 所以数学</h2>
-          <p>数学工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>V5.2（手机端网页专属版）</b></p>
+          <p>数学工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>v4.5（经典桌面 · 焕新手机端，功能基线 V5.2）</b></p>
           <p class="muted">{kpCount} 考点 / {kbCount} 节知识库 / {questionCount} 道题 / {examCount} 套试卷 / {media.papers.length} 份原卷图 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
         </div>
         <div class="hero-btns">
@@ -170,11 +171,11 @@ export function AboutView() {
           </div>
         </div>
         <div class="community-card">
-          <div class="cc-title">✨ V5.2 手机端网页专属</div>
+          <div class="cc-title">✨ v4.5 双端焕新（功能完整继承 V5.2）</div>
           <ul class="compact-list">
-            <li><b>手机专属入口</b>：手机浏览器打开主站自动进入手机专属壳；也可直接访问 <code>mobile.html</code>，桌面打开是手机机框预览</li>
-            <li><b>一题一屏刷题</b>：题库只显示当前一题，底部「上一题 / 下一题」+ 左右滑动切题，筛选区可折叠，先做题再找题</li>
-            <li><b>像 App 一样用</b>：可安装到手机桌面（PWA 全屏、竖屏）、离线可用、断网提示、左边缘右滑返回、底部四栏单手操作</li>
+            <li><b>桌面经典界面</b>：电脑访问 GitHub 在线网页回归 v4.4 分组侧栏，21 个功能入口一目了然；手机访问统一进入 <code>mobile.html</code> 专属手机壳</li>
+            <li><b>一题一屏刷题</b>：题库只显示当前一题，底部「上一题 / 下一题」+ 题卡左右滑动切题，筛选区可折叠，先做题再找题</li>
+            <li><b>像 App 一样用</b>：可安装到手机桌面（PWA 全屏、竖屏）、图文分流安装指引、离线可用、顶栏返回按钮与系统返回手势一致、底部四栏单手操作</li>
             <li><b>V5.1 衔接优化延续</b>：题库「全部 / 未做 / 已做 / 错题」页签、题目直达对应知识节、跨页返回恢复原筛选与位置</li>
             <li><b>既有架构保留</b>：C++20 内核、Preact 薄壳、Django / 云函数 OIDC 与云备份继续沿用（<a href="./trio/" target="_blank" rel="noopener noreferrer">三件套实验页 →</a>）</li>
           </ul>
@@ -344,6 +345,8 @@ export function SettingsView() {
             登录由后端服务完成（Client Secret 不下发到浏览器）。未部署后端时，本功能自动隐藏为离线可用。
           </p>
         </div>
+
+        <MobileInstallEntry />
 
         <div class="card set-card">
           <h3>外观与专注</h3>

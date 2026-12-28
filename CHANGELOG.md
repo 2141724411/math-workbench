@@ -1,5 +1,16 @@
 # 发展事件历史
 
+> **2026-12-28 · v4.5.0 桌面 v4.4 经典界面回归 + 手机软件级焕新**（界面命名回归，功能未回退）：
+> - **命名与版本说明**：对外名称 **v4.5**，`versionName = 4.5.0`，`versionCode = 50400`（大于 5.2.0 的 50200，严格单调递增不回退），本地 git 注释标签 `v4.5.0`；本版时间线位于 v5.2.0 之后，**功能、题库、C++20 内核、OIDC 与数据逻辑完整继承 V5.2**，只是桌面外观回归 v4.4 风格。`schemaVersion = 4`、`applicationId`、`storageOrigin` 不变，不迁移/不清除用户学习记录。
+> - **桌面经典 UI（`desk-classic` / `data-desktop-ui="classic-v44"`）**：回归 tag `v4.4.0` 的分组完整侧栏与主区无胶囊二级页签布局（复用原 `styles.css` 前 880 行 v4.4 原样式），21 个独立功能视图按「学习空间 / 训练 / 学习分析 / 系统」分组直达并带徽标，保留全局搜索、浅/深色、字号缩放、E时代登录按钮与导出备份；业务视图组件与 `store` 单实例复用不 fork；独立样式隔离在 `src/styles/v45-edition.css` 的 `html:not(.mw-mobile)` 作用域，手机壳零串扰。
+> - **手机统一入口（`mobile.html`）**：手机/窄屏访问 `index.html` 或根路径时在首屏前 `location.replace('./mobile.html' + search + hash)`；豁免 `file://`（离线单文件）、`?desktop=1`、以及含 `code/state/error` 参数或 `/auth/` 路径的登录回调地址（双保险保留 E时代登录回调）；`mobile.html` manifest link 补 `id="app-manifest"`，桌面打开仍 430px 机框预览。
+> - **PWA 安装修复（对症「点安装没反应 / 只弹文字教程」）**：新增 `src/lib/installPrompt.ts` 模块单例，在 `main.tsx` `render` 前最早捕获 `beforeinstallprompt`（解决组件挂载晚丢事件）；点击即 loading 防连点，事件取走即清只消费一次；`accepted` / `dismissed` / 抛错 / **4 秒未返回超时**四路明确文案反馈；首页横幅可关闭记忆，「我的 → 设置备份」新增常驻安装卡片；安装弹窗按 UA 分流（微信 QQ / Chrome Edge / 华为荣耀 / 小米红米 / OPPO vivo / 通用安卓 / iOS Safari 及其他），附 3 张内联 SVG 菜单位置示意图（标示意图、无外链图片）与复制链接三级降级（clipboard → execCommand → 手动全选框）。
+> - **返回链路重构（`src/store.tsx`）**：`history.pushState/replaceState` 写入 `{ mwRoute, seq, view, params, navDepth, root }`；新增 `popstate` 监听精确恢复 `view` 与 `viewParams`，与 `hashchange` 配对去重防一次返回连退两页；内存 `navTrail` 用指针按 `seq` 对齐（back/forward 双向同步），会话根条目 `root:true` 保证 `goBack` 走 `history.back()` 不退出文档；统一 `backCore`（先关 modal/intro/抽屉，再退历史，最后回 home），网页 `goBack()`、`window.__v4Back`、顶栏显式返回按钮共用；移除 `MobileShell.tsx` 左边缘 28px 滑动返回手势，二级页顶栏新增 ≥44px 返回按钮；按 `seq` 记忆滚动位置返回恢复；全局清理「左边缘右滑返回」宣传文案。
+> - **手机软件级 UI**：安全区 `env(safe-area-inset-*)` 与 `100dvh`、顶栏纯色紧凑（保持 52px 与底栏 62px 几何不变确保吸顶/切题条对齐）、底栏按压与选中胶囊、一题一屏卡片与 ≥50px 选项热区、底部切题条留白、长公式 `katex-display` 内部横向滚动不撑破页面、软键盘弹出输入框滚入可视区、`prefers-reduced-motion` 动效降级；离线提示与深浅主题均适配。
+> - **明确不改项**：热铁盒 `math-developer.rth1.xyz` 固定 V4.4 冻结（相关部署/云函数/服务端文件 0 改动）；E时代通行证 OIDC 登录、token/session 与云同步逻辑不改（按用户决定，登录使用与云同步验证改在云电脑环境接入 e时代客户端进行）；KaTeX 0.19.1 与 C++/WASM 算法源码不改；`package.json` 依赖清单不变。
+> - **测试与验收**：新增 `scripts/check-v45-gates.mjs`（`/math-workbench/` 子路径模拟伺服 + `/auth/`·`/api/` 全 mock），覆盖桌面经典壳、三档手机宽度、返回链路与参数恢复、manifest/图标子路径解析、SW 离线回退、安装事件早到缓存/单次消费/reject/超时反馈、OIDC 回调参数豁免与热铁盒零触碰；既有 `tests/v52-mobile-e2e.mjs`、`tests/deep-e2e.mjs`、`tests/v5-e2e.mjs` 中写死旧桌面 V5 导航或旧边缘手势的断言按已确认产品规则等价更新（不删测试、不 skip）。已执行官方总验收 `node scripts/verify-all.mjs --skip-android`（跳过 APK 步原因：`verify-apk.mjs` 硬编码断言 v4.0.0/versionCode 40002 历史 APK，且本轮不发 APK）。
+> - **执行记录**：归档目录 `release-archive/v4.5.0/`（随交付包一并提供，含离线单文件、提示词、CHANGELOG、SHA256SUMS、RELEASE.md）。
+
 > **2026-12-28 · V5.2 手机端网页专属（Mobile Web Edition）**：
 > - **手机专属入口**：新增 `mobile.html`（独立 PWA 入口，`manifest-mobile.webmanifest`：standalone、竖屏、3 个快捷方式）；手机浏览器访问主站 `index.html` 自动套用手机专属壳（`html.mw-mobile`，`?desktop=1` 可强制桌面版）；桌面访问 `index.html` 保持原桌面版；桌面打开 `mobile.html` 显示 430px 机框预览 + 提示条。
 > - **手机专属壳**：去掉侧栏 / 汉堡按钮 / 底部状态条 / 飞入格言；52px 应用栏（页面标题 + 搜索 + 主题，分享/导出收进「我的」）；吸顶二级页签；底部 4 Tab（62px + 安全区、毛玻璃、激活胶囊、再次点击回默认页）；内容 12px 边距、16px 圆角、输入框 16px 防 iOS 缩放、`overscroll-behavior` 与 `100dvh`。

@@ -4,7 +4,7 @@ import { V5HubTabs, V5HubNav, V5BottomNav, LearningPath } from './components/V5N
 import { BrandLogo, Icon, ModalHost, ToastHost, Rich } from './components/ui';
 import { LAZY_VIEWS } from './components/LazyView';
 import { MobileShellExtras, MobileDesktopHint } from './components/MobileShell';
-import { isMobileOnlyEntry } from './lib/mobile';
+import { isMobileOnlyEntry, isMobileShell } from './lib/mobile';
 import { StudyView, OutlineView, KbView, FormulaView } from './views/StudyViews';
 import { BankView, ExamView, MockView, PapersView } from './views/PracticeViews';
 import { FlashView, CollectionView, MapsView, TreeView } from './views/MemoryViews';
@@ -27,6 +27,14 @@ const VIEW_COMP: Record<string, any> = __SINGLE_FILE__ ? STATIC_VIEWS : { ...LAZ
 const AUTHOR_QQ = '2720389941';
 const QQ_GROUP = '2154084624';
 const GITHUB_URL = 'https://github.com/2141724411/math-workbench';
+
+/** v4.5 桌面经典侧栏（回归 V4.4 分组直达结构）：覆盖全部 21 个独立功能视图，不含 V5 聚合 hub 壳 */
+const CLASSIC_GROUPS: { name: string; ids: ViewId[] }[] = [
+  { name: '学习空间', ids: ['study', 'outline', 'kb', 'formula', 'resources', 'videos'] },
+  { name: '训练', ids: ['bank', 'exam', 'mock', 'papers', 'maps', 'flash', 'collection'] },
+  { name: '学习分析', ids: ['analysis', 'weak', 'favorites', 'recommend', 'review'] },
+  { name: '系统', ids: ['tree', 'about', 'settings'] },
+];
 
 function GlobalSearch() {
   const [q, setQ] = useState('');
@@ -88,7 +96,7 @@ function IntroOverlay() {
           <div>
             <div class="intro-kicker">BECAUSE OF PASSION · MATHEMATICS</div>
             <h1>因为热爱 · 所以数学</h1>
-            <p class="muted">数学工作台 V5.2 · 高数 / 线代 / 概率论 · 手机端网页专属 + 云端同步</p>
+            <p class="muted">数学工作台 v4.5 · 高数 / 线代 / 概率论 · 功能基线同 V5.2</p>
           </div>
         </div>
         <p class="intro-motto">「数学的本质在于它的自由。」 希望这个安静、全离线、没有广告的小工具，能陪你把一道道坎迈过去。</p>
@@ -152,9 +160,17 @@ export function App() {
     return v.badge || '';
   };
 
-  let groupCounter = -1;
+  const mobileShell = isMobileShell();
+  const classicDesktop = !mobileShell;
+  const classicGroups = CLASSIC_GROUPS
+    .map(g => ({ name: g.name, items: g.ids.filter(id => !pure || PURE_VIEWS.includes(id)).map(id => VIEWS.find(v => v.id === id)).filter(Boolean) as typeof VIEWS }))
+    .filter(g => g.items.length > 0);
+
   return (
-    <div class={`app-shell ${st.sidebarCollapsed ? 'sidebar-collapsed' : ''} ${pure ? 'pure-mode' : ''}`}>
+    <div
+      class={`app-shell ${st.sidebarCollapsed ? 'sidebar-collapsed' : ''} ${pure ? 'pure-mode' : ''} ${classicDesktop ? 'desk-classic' : ''}`}
+      data-desktop-ui={classicDesktop ? 'classic-v44' : undefined}
+    >
       {isMobileOnlyEntry() && <MobileDesktopHint />}
       {st.flyOn && !pure && (
         <div class="fly-quotes" aria-hidden="true">
@@ -171,15 +187,33 @@ export function App() {
           <button class="icon-btn sb-close" onClick={e => { e.stopPropagation(); s.mobileNavOpen = false; window.dispatchEvent(new Event('v4-force-render')); }}>×</button>
         </div>
         <nav class="sidebar-nav">
-          <V5HubTabs variant="side" />
-          <div class="nav-group">
-            <div class="nav-group-title">主导航</div>
-            <V5HubNav />
-          </div>
-          <div class="nav-group v5-side-tabs">
-            <div class="nav-group-title">快捷入口</div>
-            <V5HubTabs variant="main" />
-          </div>
+          {classicDesktop ? classicGroups.map(g => (
+            <div key={g.name} class="nav-group">
+              <div class="nav-group-title">{g.name}</div>
+              {g.items.map(v => {
+                const badge = badgeFor(v);
+                return (
+                  <button key={v.id} type="button" class={`nav-item ${s.view === v.id ? 'active' : ''}`} data-nav={v.id} onClick={() => s.navigate(v.id)} title={v.label}>
+                    <Icon name={v.icon} size={18} />
+                    <span class="nav-label">{v.label}</span>
+                    {badge && <span class="nav-badge">{badge}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )) : (
+            <>
+              <V5HubTabs variant="side" />
+              <div class="nav-group">
+                <div class="nav-group-title">主导航</div>
+                <V5HubNav />
+              </div>
+              <div class="nav-group v5-side-tabs">
+                <div class="nav-group-title">快捷入口</div>
+                <V5HubTabs variant="main" />
+              </div>
+            </>
+          )}
         </nav>
         <div class="sidebar-bottom">
           <button class="btn sm full-btn" onClick={() => s.openIntro()}>认识工作台 / 加 QQ 群</button>
@@ -198,7 +232,11 @@ export function App() {
       <div class="main-column">
         <header class="topbar">
           <button class="icon-btn menu-btn" onClick={() => { s.mobileNavOpen = !s.mobileNavOpen; window.dispatchEvent(new Event('v4-force-render')); }} aria-label="打开菜单"><Icon name="menu" /></button>
+          {mobileShell && !['study', 'bank', 'analysis', 'settings'].includes(s.view) && (
+            <button type="button" class="icon-btn m-back-btn" data-testid="m-back-btn" aria-label="返回上一页" onClick={() => s.goBack()}><span aria-hidden="true">←</span></button>
+          )}
           <div class="breadcrumb"><span class="crumb-home">数学工作台</span><span class="sep">/</span><b>{currentMeta.label}</b></div>
+          {classicDesktop && <span class="classic-version-tag" data-testid="classic-version-tag" title="经典界面 · 功能基线同 V5.2">v4.5 · 经典界面</span>}
           <GlobalSearch />
           <div class="topbar-actions">
             <button class="btn top-btn" onClick={() => s.setSetting('theme', dark ? 'light' : 'dark')}><Icon name={dark ? 'sun' : 'moon'} size={16} /> <span class="top-label">{dark ? '浅色' : '深色'}</span></button>
@@ -217,7 +255,7 @@ export function App() {
 
         <main class="main-content" id="main-content">
           <MobileShellExtras />
-          <V5HubTabs />
+          {!classicDesktop && <V5HubTabs />}
           {__SINGLE_FILE__ && ViewComp ? (() => { const C = ViewComp; return <C />; })() : (ViewComp ? <ViewComp viewKey={routeKey} /> : null)}
         </main>
 
