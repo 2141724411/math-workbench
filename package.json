@@ -12,6 +12,9 @@
     "build:web": "vite build --mode web && node scripts/build-sw.mjs",
     "build:rth": "VITE_OIDC_FILE_SUFFIX=.node.js vite build --mode web && node scripts/build-sw.mjs && node scripts/build-rth-functions.mjs --out dist",
     "deploy:rth": "node scripts/deploy-rth.mjs upload --dir dist",
+    "check:rth": "node scripts/check-rth-root.mjs",
+    "rth:postcheck": "node scripts/rth-postcheck.mjs",
+    "rth:prune": "node scripts/rth-prune.mjs",
     "build:single": "vite build --mode single && node scripts/build-single.mjs",
     "build:android": "bash scripts/build-android.sh",
     "verify": "node scripts/verify-all.mjs"
