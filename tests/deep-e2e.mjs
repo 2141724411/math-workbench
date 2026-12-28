@@ -153,8 +153,8 @@ try {
         verText: document.querySelector('[data-testid="classic-version-tag"]')?.textContent || ''
       };
     });
-    check('v4.5 桌面回归经典分组侧栏（含学习空间/训练/系统分组）', classicCheck.classic && ['学习空间','训练','系统'].every(g => classicCheck.groups.includes(g)), classicCheck);
-    check('v4.5 经典侧栏完整直达题库/公式/错题/设置与登录按钮', ['题库练习','公式速查','错题收藏','设置备份'].every(t => classicCheck.navLabels.includes(t)) && classicCheck.verText.includes('v4.5'), classicCheck.navLabels);
+    check('v4.6 桌面经典分组侧栏（含学习空间/训练/系统分组）', classicCheck.classic && ['学习空间','训练','系统'].every(g => classicCheck.groups.includes(g)), classicCheck);
+    check('v4.6 经典侧栏完整直达题库/公式/错题/设置与登录按钮', ['题库练习','公式速查','错题收藏','设置备份'].every(t => classicCheck.navLabels.includes(t)) && classicCheck.verText.includes('v4.6'), classicCheck.navLabels);
     await page.evaluate(() => document.querySelector('.app-shell')?.classList.remove('sidebar-collapsed'));
 
     await page.evaluate(() => document.querySelector('[data-nav="mock"]')?.click());

@@ -96,7 +96,7 @@ function IntroOverlay() {
           <div>
             <div class="intro-kicker">BECAUSE OF PASSION · MATHEMATICS</div>
             <h1>因为热爱 · 所以数学</h1>
-            <p class="muted">数学工作台 v4.5 · 高数 / 线代 / 概率论 · 功能基线同 V5.2</p>
+            <p class="muted">数学工作台 v4.6 · 高数 / 线代 / 概率论 · 功能基线同 V5.2</p>
           </div>
         </div>
         <p class="intro-motto">「数学的本质在于它的自由。」 希望这个安静、全离线、没有广告的小工具，能陪你把一道道坎迈过去。</p>
@@ -237,7 +237,7 @@ export function App() {
             <button type="button" class="icon-btn m-back-btn" data-testid="m-back-btn" aria-label="返回上一页" onClick={() => s.goBack()}><span aria-hidden="true">←</span></button>
           )}
           <div class="breadcrumb"><span class="crumb-home">数学工作台</span><span class="sep">/</span><b>{currentMeta.label}</b></div>
-          {classicDesktop && <span class="classic-version-tag" data-testid="classic-version-tag" title="经典界面 · 功能基线同 V5.2">v4.5 · 经典界面</span>}
+          {classicDesktop && <span class="classic-version-tag" data-testid="classic-version-tag" title="经典界面 · 功能基线同 V5.2">v4.6 · 经典界面</span>}
           <GlobalSearch />
           <div class="topbar-actions">
             <button class="btn top-btn" onClick={() => s.setSetting('theme', dark ? 'light' : 'dark')}><Icon name={dark ? 'sun' : 'moon'} size={16} /> <span class="top-label">{dark ? '浅色' : '深色'}</span></button>
@@ -257,7 +257,9 @@ export function App() {
         <main class="main-content" id="main-content">
           <MobileShellExtras />
           {!classicDesktop && <V5HubTabs />}
-          {__SINGLE_FILE__ && ViewComp ? (() => { const C = ViewComp; return <C />; })() : (ViewComp ? <ViewComp viewKey={routeKey} /> : null)}
+          <div class="view-stage" key={routeKey}>
+            {__SINGLE_FILE__ && ViewComp ? (() => { const C = ViewComp; return <C />; })() : (ViewComp ? <ViewComp viewKey={routeKey} /> : null)}
+          </div>
         </main>
 
         <footer class="status-footer">

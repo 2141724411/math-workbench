@@ -25,7 +25,7 @@ const record = (group, name, ok, detail = '') => {
 
 const REQUIRED = [
   'index.html', 'mobile.html', 'sw.js', 'manifest.webmanifest', 'manifest-mobile.webmanifest',
-  'about.html', 'about.css', 'about.js', 'about-media/donate-wechat.png',
+  'about.html', 'about.css', 'about.js',
   'check.html', 'healthz.node.js',
   'auth/login.node.js', 'auth/callback.node.js', 'auth/me.node.js', 'auth/logout.node.js',
   'api/sync/status.node.js', 'api/sync/state.node.js', 'api/sync/events.node.js',
@@ -37,7 +37,7 @@ for (const rel of REQUIRED) {
 }
 // 版本号来源是仓库根 version.json（不进 dist，构建期打进前端包）
 const vjson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
-record('1.静态', 'version.json 为 4.5.0 / 50400', vjson.versionName === '4.5.0' && vjson.versionCode === 50400, `${vjson.versionName}/${vjson.versionCode}`);
+record('1.静态', 'version.json 为 4.6.0 / 50600', vjson.versionName === '4.6.0' && vjson.versionCode === 50600, `${vjson.versionName}/${vjson.versionCode}`);
 
 for (const html of ['index.html', 'mobile.html', 'about.html']) {
   const txt = fs.readFileSync(path.join(DIST, html), 'utf8');
@@ -53,9 +53,9 @@ record('1.静态', 'index.html 不再引用 about-entry.js', !fs.readFileSync(pa
   const assets = fs.readdirSync(path.join(DIST, 'assets'));
   const mainJs = assets.filter((f) => /^main-.*\.js$/.test(f)).map((f) => fs.readFileSync(path.join(DIST, 'assets', f), 'utf8')).join('');
   record('1.静态', 'build:rth 主包含 ".node.js" 后缀常量（登录/同步请求走云函数）', mainJs.includes('".node.js"'));
-  record('1.静态', '主包内版本标识含 v4.5', mainJs.includes('v4.5'));
+  record('1.静态', '主包内版本标识含 v4.6', mainJs.includes('v4.6'));
   const sw = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
-  record('1.静态', 'sw.js 缓存键为 4.5.0 且保留 auth/api 放行', sw.includes('math-wb-v4-4.5.0-') && sw.includes('/auth/') && sw.includes('/api/'));
+  record('1.静态', 'sw.js 缓存键为 4.6.0 且保留 auth/api 放行', sw.includes('math-wb-v4-4.6.0-') && sw.includes('/auth/') && sw.includes('/api/'));
 }
 
 // ---------- 2. 根路径静态服务器 ----------
@@ -157,27 +157,18 @@ try {
   ]);
   await page.waitForLoadState('load');
   await page.waitForTimeout(300);
-  // 收款码图片在页面底部且 loading=lazy，滚到底等它真正加载
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page.waitForFunction(() => {
-    const img = document.querySelector('img[alt="微信收款码"]');
-    return !!img && img.complete && img.naturalWidth > 0;
-  }, null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(200);
-  const aboutInfo = await page.evaluate(() => {
-    const img = document.querySelector('img[alt="微信收款码"]');
-    return {
-      path: location.pathname,
-      title: document.title,
-      tag: document.querySelector('.b-tag')?.textContent.trim() || '',
-      imgSrc: img ? img.getAttribute('src') : null,
-      imgOk: !!img && img.complete && img.naturalWidth > 0,
-      overflowX: document.documentElement.scrollWidth - innerWidth,
-    };
-  });
-  record('3.桌面', '点击入口落到根路径 /about.html，版本小标 v4.5，收款码相对路径加载成功',
-    aboutInfo.path === '/about.html' && aboutInfo.title.includes('关于本站') && aboutInfo.tag === '数学工作台 · v4.5' &&
-    aboutInfo.imgSrc === './about-media/donate-wechat.png' && aboutInfo.imgOk && aboutInfo.overflowX <= 2, aboutInfo);
+  const aboutInfo = await page.evaluate(() => ({
+    path: location.pathname,
+    title: document.title,
+    tag: document.querySelector('.b-tag')?.textContent.trim() || '',
+    hasQr: !!document.querySelector('img[alt="微信收款码"], .b-qr, .b-donate'),
+    overflowX: document.documentElement.scrollWidth - innerWidth,
+  }));
+  record('3.桌面', '点击入口落到根路径 /about.html，版本小标 v4.6，已无收款二维码',
+    aboutInfo.path === '/about.html' && aboutInfo.title.includes('关于本站') && aboutInfo.tag === '数学工作台 · v4.6' &&
+    !aboutInfo.hasQr && aboutInfo.overflowX <= 2, aboutInfo);
   record('3.桌面', '桌面全程无 pageerror', errs.length === 0, errs.slice(0, 2));
   await ctx.close();
 } catch (e) {

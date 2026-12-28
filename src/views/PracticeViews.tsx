@@ -46,7 +46,7 @@ export function BankView() {
   const [focusMode, setFocusMode] = useState<boolean>(() => mobileShell && readMobileFocusPref());
   const [focusIdx, setFocusIdx] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const stageTouch = useRef<{ x: number; y: number; t: number } | null>(null);
+  const stageTouch = useRef<{ x: number; y: number; t: number; dragging?: boolean } | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => { setQuery(queryInput); setPage(0); }, 180);
@@ -118,12 +118,34 @@ export function BankView() {
       stageTouch.current = { x: t.clientX, y: t.clientY, t: Date.now() };
     }
   };
+  const resetStageDrag = () => {
+    const el = listRef.current;
+    if (!el) return;
+    el.classList.remove('is-dragging');
+    el.style.transform = '';
+  };
+  const onStageTouchMove = (e: any) => {
+    const st0 = stageTouch.current;
+    if (!st0 || !focusMode || !e.touches || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - st0.x; const dy = t.clientY - st0.y;
+    if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
+    const el = listRef.current;
+    if (!el) return;
+    st0.dragging = true;
+    const limit = (el.clientWidth || 360) * 0.3;
+    const shift = Math.max(-limit, Math.min(limit, dx * 0.32));
+    el.classList.add('is-dragging');
+    el.style.transform = `translate3d(${shift.toFixed(1)}px,0,0)`;
+  };
   const onStageTouchEnd = (e: any) => {
     const st0 = stageTouch.current; stageTouch.current = null;
+    resetStageDrag();
     if (!st0 || !focusMode || !e.changedTouches || !e.changedTouches.length) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - st0.x; const dy = t.clientY - st0.y;
-    if (Math.abs(dx) >= 64 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    const need = st0.dragging ? 46 : 64;
+    if (Math.abs(dx) >= need && Math.abs(dx) > Math.abs(dy) * 1.25) {
       if (dx < 0) goFocus(1); else goFocus(-1);
     }
   };
@@ -213,7 +235,7 @@ export function BankView() {
 
       <div class="list-count">显示 {result.total} 道匹配题目{randomId ? '（随机抽题模式）' : ` · 第 ${page + 1}/${totalPages} 页`} · 已做 {st.done} / 未做 {Math.max(0, st.totalQ - st.done)}</div>
 
-      <div class={`question-list m-focus-stage ${focusMode ? 'is-focus' : ''}`} ref={listRef} onTouchStart={onStageTouchStart} onTouchEnd={onStageTouchEnd}>
+      <div class={`question-list m-focus-stage ${focusMode ? 'is-focus' : ''}`} ref={listRef} onTouchStart={onStageTouchStart} onTouchMove={onStageTouchMove} onTouchEnd={onStageTouchEnd} onTouchCancel={() => { stageTouch.current = null; resetStageDrag(); }}>
         {shownItems.map(q => <QuestionCard key={q.id} q={q} mode="bank" />)}
         {!shownItems.length && <div class="card empty-box">没有匹配的题目，试试放宽筛选条件</div>}
       </div>

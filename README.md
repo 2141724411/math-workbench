@@ -4,20 +4,27 @@
 
 > 一个完全离线、打开就能学的随身高数教室。不登录、不联网、不付费，数据只留在你自己的设备里。
 
-作者：**李汶泽（文森特）** ｜ 在线网页版本：**v4.5（v4.5.0 · 桌面 v4.4 经典界面回归 + 手机软件级焕新，`versionCode=50400`，功能基线继承 V5.2）** ｜ APK 正式版：**v4.0.0** ｜ 历史回退：**v3.0.0**
+作者：**李汶泽（文森特）** ｜ 在线网页版本：**v4.6（v4.6.0 · 桌面 v4.4 经典界面 + 手机软件级焕新 + UI 精致度 / 流畅度优化，`versionCode=50600`，功能基线继承 V5.2）** ｜ APK 正式版：**v4.0.0** ｜ 历史回退：**v3.0.0**
 
 ## 在哪里用 · 三入口
 
 | 入口 | 地址 | 版本 | 说明 |
 |---|---|---|---|
-| 在线网页版（桌面 + 手机） | https://2141724411.github.io/math-workbench/ | **v4.5** | 打开即用；电脑回归 v4.4 经典分组侧栏（功能完整保留 V5.2），手机自动进入焕新手机专属版（底部 4 栏、一题一屏左右滑动刷题、安装指引、离线可用） |
-| 手机专属直达 | https://2141724411.github.io/math-workbench/mobile.html | **v4.5** | 手机网页规范入口，可安装到手机桌面；电脑打开为 430px 手机机框预览 |
-| GitHub 仓库 | https://github.com/2141724411/math-workbench | **v4.5** | 源码、更新日志、[离线单文件与安装包 Release](https://github.com/2141724411/math-workbench/releases) |
-| 热铁盒网页（稳定旧版） | https://math-developer.rth1.xyz/ | **V4.4（冻结）** | 国内访问更稳；线上当前是 v4.4 冻结版（带 `/about.html` 了解我们页）。热铁盒版构建用 `pnpm run build:rth`、上传用 `pnpm run deploy:rth` |
+| 在线网页版（桌面 + 手机） | https://2141724411.github.io/math-workbench/ | **v4.6** | 打开即用；电脑回归 v4.4 经典分组侧栏（功能完整保留 V5.2），手机自动进入焕新手机专属版（底部 4 栏、一题一屏左右滑动刷题、安装指引、离线可用） |
+| 手机专属直达 | https://2141724411.github.io/math-workbench/mobile.html | **v4.6** | 手机网页规范入口，可安装到手机桌面；电脑打开为 430px 手机机框预览 |
+| GitHub 仓库 | https://github.com/2141724411/math-workbench | **v4.6** | 源码、更新日志、[离线单文件与安装包 Release](https://github.com/2141724411/math-workbench/releases) |
+| 热铁盒网页 | https://math-developer.rth1.xyz/ | **v4.6** | 国内访问更稳（带 `/about.html` 了解我们页）。热铁盒版构建用 `pnpm run build:rth`、上传用 `pnpm run deploy:rth` |
 
 > 三入口宣传语与可直接复制的文案见 [`PROMO.md`](PROMO.md)。
 >
 > 个人介绍页（了解我们）：热铁盒 https://math-developer.rth1.xyz/about.html · GitHub Pages https://2141724411.github.io/math-workbench/about.html 。主应用里的入口：引导页「了解我们 · 初衷与新人引导 →」、侧栏「关于我们」页里的同名按钮。源码在 `public/about.html`（配 `about.css`、`about.js`）。
+
+## v4.6 体验升级（UI 精修 + 流畅度优化）
+
+- **视觉精修**：统一设计变量（圆角 / 阴影 / 间距 / 缓动），侧栏、顶栏、按钮、输入框、分段控件、标签、卡片、统计卡统一质感；亮暗双主题同步打磨，按钮 / 题卡 / 弹窗层级更清晰。
+- **克制丝滑**：路由切入轻量转场（只动 transform / opacity，约 200ms）、按钮与选项按压反馈、侧栏 / 底部导航指示条、弹窗与 Toast 入场、题图骨架屏与淡入；系统性尊重 `prefers-reduced-motion`。
+- **列表与渲染性能**：长列表题卡屏外跳过布局绘制（`content-visibility: auto` + `contain-intrinsic-size`），统一 `content-visibility` / 图片尺寸占位减少布局抖动；手机一题一屏支持跟手横向位移与松手吸附；CSS 样式独立为 `src/styles/v46-polish.css`，不改业务逻辑与数据结构。
+- **题库**：同步包含宋浩高数 750（上册）题图题库，总题量 1461 题。
 
 ## v4.5 双端焕新（桌面 v4.4 经典界面回归 + 手机软件级焕新）
 

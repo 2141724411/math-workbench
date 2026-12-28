@@ -44,7 +44,7 @@ function drawPoster(st: StatsResult, state: AppState, kpTotal: number): string {
   ctx.font = 'bold 54px sans-serif'; ctx.fillStyle = '#102a43';
   ctx.fillText('因为热爱 · 所以数学', 200, 145);
   ctx.font = '28px sans-serif'; ctx.fillStyle = '#52667a';
-  ctx.fillText('数学工作台 v4.5 · 学习战绩卡', 202, 198);
+  ctx.fillText('数学工作台 v4.6 · 学习战绩卡', 202, 198);
 
   ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(2,136,209,0.12)'; ctx.shadowBlur = 30;
   ctx.beginPath(); ctx.roundRect(80, 270, 920, 430, 28); ctx.fill();
@@ -151,7 +151,7 @@ export function AboutView() {
         <BrandLogo size={64} />
         <div class="hero-info">
           <h2>因为热爱 · 所以数学</h2>
-          <p>数学工作台 · 由 <b>math developer（数学开发者）团队</b> 维护 · <b>v4.5（经典桌面 · 焕新手机端，功能基线 V5.2）</b></p>
+          <p>数学工作台 · 由 <b>math developer（数学开发者）团队</b> 维护 · <b>v4.6（经典桌面 · 焕新手机端 · 精致动效与性能优化，功能基线 V5.2）</b></p>
           <p class="muted">{kpCount} 考点 / {kbCount} 节知识库 / {questionCount} 道题 / {examCount} 套试卷 / {media.papers.length} 份原卷图 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
         </div>
         <div class="hero-btns">
@@ -172,12 +172,12 @@ export function AboutView() {
           </div>
         </div>
         <div class="community-card">
-          <div class="cc-title">✨ v4.5 双端焕新（功能完整继承 V5.2）</div>
+          <div class="cc-title">✨ v4.6 体验升级（功能完整继承 V5.2）</div>
           <ul class="compact-list">
-            <li><b>桌面经典界面</b>：电脑访问 GitHub 在线网页回归 v4.4 分组侧栏，21 个功能入口一目了然；手机访问统一进入 <code>mobile.html</code> 专属手机壳</li>
-            <li><b>一题一屏刷题</b>：题库只显示当前一题，底部「上一题 / 下一题」+ 题卡左右滑动切题，筛选区可折叠，先做题再找题</li>
-            <li><b>像 App 一样用</b>：可安装到手机桌面（PWA 全屏、竖屏）、图文分流安装指引、离线可用、顶栏返回按钮与系统返回手势一致、底部四栏单手操作</li>
-            <li><b>V5.1 衔接优化延续</b>：题库「全部 / 未做 / 已做 / 错题」页签、题目直达对应知识节、跨页返回恢复原筛选与位置</li>
+            <li><b>更精致</b>：统一设计变量与层级，卡片 / 按钮 / 标签 / 输入框 / 弹窗全面精修，亮暗双主题同步打磨</li>
+            <li><b>更丝滑</b>：页面轻量转场、按钮与选项按压反馈、导航指示条滑动、弹窗与 Toast 过渡，全部只动 transform / opacity</li>
+            <li><b>更流畅</b>：长列表屏外跳过布局绘制（content-visibility）、题图骨架屏与淡入、手机一题一屏跟手滑动切题</li>
+            <li><b>一题一屏刷题</b>：题库只显示当前一题，底部「上一题 / 下一题」+ 题卡左右滑动切题，筛选区可折叠</li>
             <li><b>既有架构保留</b>：C++20 内核、Preact 薄壳、Django / 云函数 OIDC 与云备份继续沿用（<a href="./trio/" target="_blank" rel="noopener noreferrer">三件套实验页 →</a>）</li>
           </ul>
         </div>

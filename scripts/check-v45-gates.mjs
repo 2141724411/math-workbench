@@ -43,12 +43,12 @@ runCmd('1.构建', 'TypeScript 类型检查 (tsc --noEmit)', 'pnpm', ['run', 'ty
 const buildR = runCmd('1.构建', 'Web + PWA 构建 (build:web)', 'pnpm', ['run', 'build:web'], { timeout: 180000 });
 
 const vjson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
-record('1.构建', 'version.json versionName=4.5.0 且 versionCode=50400 (>50200)', vjson.versionName === '4.5.0' && vjson.versionCode === 50400, vjson);
+record('1.构建', 'version.json versionName=4.6.0 且 versionCode=50600 (>50200)', vjson.versionName === '4.6.0' && vjson.versionCode === 50600, vjson);
 record('1.构建', 'version.json 保护字段未变 (schemaVersion/storageOrigin/applicationId)',
   vjson.schemaVersion === 4 && vjson.storageOrigin === 'https://appassets.androidplatform.net' && vjson.applicationId === 'com.vincent.mathworkbench', vjson);
 
 const swText = fs.existsSync(path.join(DIST, 'sw.js')) ? fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8') : '';
-record('1.构建', 'SW 缓存版本键使用 4.5.0 且保留 auth/api 放行', swText.includes('math-wb-v4-4.5.0-') && swText.includes('/auth/') && swText.includes('/api/'));
+record('1.构建', 'SW 缓存版本键使用 4.6.0 且保留 auth/api 放行', swText.includes('math-wb-v4-4.6.0-') && swText.includes('/auth/') && swText.includes('/api/'));
 
 if (process.env.V45_SKIP_VERIFY_REPORT !== '1') {
   const vrep = path.join(ROOT, 'artifacts', 'verify-all-report.json');
@@ -173,8 +173,8 @@ try {
     }));
     record('2.桌面', '桌面主站为经典壳（无 mw-mobile、desk-classic 与 data-desktop-ui）',
       !shellInfo.mobileCls && shellInfo.hasDesk && shellInfo.attr === 'classic-v44', shellInfo);
-    record('2.桌面', '桌面显示 v4.5 与经典界面标识、21 项分组侧栏且无 V5 二级胶囊条',
-      shellInfo.ver.includes('v4.5') && shellInfo.ver.includes('经典界面') && shellInfo.verTitle.includes('基线同 V5.2') && shellInfo.groups.includes('学习空间') && shellInfo.groups.includes('训练') && shellInfo.classicTabCount === 0, shellInfo);
+    record('2.桌面', '桌面显示 v4.6 与经典界面标识、21 项分组侧栏且无 V5 二级胶囊条',
+      shellInfo.ver.includes('v4.6') && shellInfo.ver.includes('经典界面') && shellInfo.verTitle.includes('基线同 V5.2') && shellInfo.groups.includes('学习空间') && shellInfo.groups.includes('训练') && shellInfo.classicTabCount === 0, shellInfo);
     record('2.桌面', '原有 E时代通行证登录入口在侧栏可见', shellInfo.oidcText.includes('E时代'), shellInfo.oidcText);
 
     const routes = ['study', 'kb', 'formula', 'bank', 'exam', 'mock', 'collection', 'analysis', 'settings', 'about'];
