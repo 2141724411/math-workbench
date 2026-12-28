@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { store, useStore } from '../store';
-import { Blocks, MathTex, Progress, Rich, Seg, StatRow } from '../components/ui';
+import { Blocks, MathTex, Progress, QuestionImage, Rich, Seg, StatRow } from '../components/ui';
 import { SCOPE_LABELS, copyText, plainInlineText } from '../lib/utils';
 import { SubjectTabs } from '../components/SubjectTabs';
 import { ImageViewer } from '../components/ImageViewer';
@@ -135,6 +135,20 @@ export function StudyView() {
             <div class="card-label teal">为什么学这一节</div>
             <Rich nodes={sec.why} />
           </div>
+
+          {sec.bookSlices && sec.bookSlices.length > 0 && (
+            <>
+              <div class="section-caption">原书知识精讲 · 宋浩 750</div>
+              <div class="card book-slices-card">
+                {sec.bookSlices.map((b, bi) => (
+                  <figure key={bi} class="book-slice">
+                    <figcaption class="book-slice-title"><span class="book-slice-idx">{String(bi + 1).padStart(2, '0')}</span>{b.title}</figcaption>
+                    <QuestionImage src={b.src} alt={`宋浩750 原书知识精讲 · ${b.title}`} />
+                  </figure>
+                ))}
+              </div>
+            </>
+          )}
 
           {sec.defs.length > 0 && (
             <>

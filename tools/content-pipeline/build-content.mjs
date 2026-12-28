@@ -11,7 +11,7 @@ import { expandedStudy, expandedKb, expandedOutline, expandedFormulaGroups, expa
 import { symbolGuide, videoItems, derivations } from './v5-content.mjs';
 import { buildHints } from './v5-hints.mjs';
 import { buildKpIndex, attachKpIds, matchKbSectionKpIds } from './v5-kp.mjs';
-import { sh750Questions, sh750Meta } from './sh750-content.mjs';
+import { sh750Questions, sh750Meta, sh750KnowledgeSections } from './sh750-content.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -225,6 +225,28 @@ const study = studyRaw.map(ch => ({
     links: Array.isArray(s.links) ? s.links.filter(l => l && typeof l.url === 'string' && l.url.startsWith('https://')).map(l => ({ label: String(l.label || '相关讲解'), url: l.url })) : []
   }))
 }));
+// ---------------- 1b. 宋浩 750 原书知识精讲：按章并入现有高数自学课堂（追加在各章目录末尾） ----------------
+{
+  for (const ks of sh750KnowledgeSections) {
+    const ch = study.find(c => c.id === ks.targetChapter);
+    if (!ch) throw new Error(`宋浩知识精讲目标章节不存在: ${ks.targetChapter}`);
+    // 该章现有最大节号（如 1.11 → 下一节 1.12），按追加顺序连续编号
+    let maxMinor = 0; let major = '';
+    for (const s of ch.sections) {
+      const m = /^(\d+)\.(\d+)$/.exec(String(s.num || ''));
+      if (m) { major = m[1]; maxMinor = Math.max(maxMinor, Number(m[2])); }
+    }
+    if (!major) major = String(ch.sections.length);
+    const num = `${major}.${maxMinor + 1}`;
+    ch.sections.push({
+      id: ks.id, num, title: ks.title, scope: 'both', topic: null,
+      why: plainToAst(ks.why, `${ks.id}/why`),
+      defs: [], formulas: [], examples: [], traps: [], selfTest: null, notes: [], links: [],
+      bookSlices: ks.bookSlices.map(b => ({ title: b.title, src: b.src }))
+    });
+  }
+  console.log(`[sh750] 知识精讲并入自学课堂：${sh750KnowledgeSections.length} 节 / ${sh750KnowledgeSections.reduce((a, s) => a + s.bookSlices.length, 0)} 个知识切片`);
+}
 // 公式 tex 字段也全部走 KaTeX 严检（在前端由 <Math> 用同一版本渲染）
 for (const ch of study) for (const s of ch.sections) for (const f of s.formulas) checkMath(f.tex, true, `${s.id}/formula`);
 
@@ -684,8 +706,12 @@ for (const e of expandedExams) if (!e.questions.length) throw new Error(`新增�
     if (st.size !== p.bytes) throw new Error(`题图分包字节数与清单不一致: ${p.file}`);
     packBufs.set(p.file, fs.readFileSync(fp));
   }
-  for (const it of sh750Meta.items) {
-    for (const [label, key] of [['题干图', it.stem], ['解析图', it.sol]]) {
+  const kKeys = (sh750Meta.knowledge || []).map(k => k.key);
+  if (!sh750KnowledgeSections.length) throw new Error('宋浩知识精讲小节为空');
+  if (kKeys.length !== 81) throw new Error(`宋浩知识切片数量异常（应为 81）: ${kKeys.length}`);
+  const allImgKeys = [...sh750Meta.items.flatMap(it => [[it.stem, '题干图'], [it.sol, '解析图']]), ...kKeys.map(k => [k, '知识图'])];
+  for (const [key, label] of allImgKeys) {
+    {
       const e = manifest.files[key];
       if (!e || typeof e !== 'object') throw new Error(`${label}未登记分包: ${key}`);
       const buf = packBufs.get(e.f);
@@ -800,7 +826,7 @@ const report = {
   schemaValidation: 'Ajv draft-07 PASS',
   studyChapter1Toc: toc,
   lhopitalSection: study[0].sections.find(s => s.id === 'c1s4b')?.title,
-  questionsCount: questions.length, legacyQuestionsCount: qDedupBundle.questions.length, expandedQuestionsCount: expandedQuestions.length, sh750QuestionsCount: sh750Questions.length, sh750ChoiceCount: sh750Meta.items.filter(x => x.type === 'choice').length,
+  questionsCount: questions.length, legacyQuestionsCount: qDedupBundle.questions.length, expandedQuestionsCount: expandedQuestions.length, sh750QuestionsCount: sh750Questions.length, sh750ChoiceCount: sh750Meta.items.filter(x => x.type === 'choice').length, sh750KnowledgeCount: (sh750Meta.knowledge || []).length, sh750KnowledgeSections: sh750KnowledgeSections.length,
   examsCount: exams.length, expandedExamsCount: expandedExams.length, resourcesCount: resources.length, flashCardsCount: flashDeck.length,
   expandedStudyChapters: expandedStudy.length, expandedKnowledgePoints: expandedOutline().reduce((n, c) => n + c.items.length, 0),
   formulaItemsCount: formulaSheet.reduce((a, g) => a + g.items.length, 0),

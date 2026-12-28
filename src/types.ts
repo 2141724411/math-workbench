@@ -23,6 +23,8 @@ export interface StudySection {
   selfTest: string | null;
   notes?: Inline[][];
   links?: { label: string; url: string }[];
+  /** 宋浩 750 原书知识精讲切片（并入现有章节的追加节） */
+  bookSlices?: { title: string; src: string }[];
 }
 export type SubjectId = 'calculus' | 'linear' | 'probability';
 export interface SubjectMeta { id: SubjectId; name: string; short: string }

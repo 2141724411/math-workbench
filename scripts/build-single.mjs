@@ -61,7 +61,7 @@ if (fs.existsSync(packDir)) {
     imgMap[key] = 'data:image/webp;base64,' + buf.slice(e.o, e.o + e.l).toString('base64');
     sh750ImgCount++;
   }
-  if (sh750ImgCount !== 1500) throw new Error(`离线内嵌题图数量异常（应 1500）: ${sh750ImgCount}`);
+  if (sh750ImgCount !== 1581) throw new Error(`离线内嵌题图数量异常（应 1500 题图 + 81 知识图 = 1581）: ${sh750ImgCount}`);
   sh750PackJs = `window.__SH750_PACKS__=${safeJson(imgMap)};`;
 }
 

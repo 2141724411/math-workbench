@@ -368,3 +368,19 @@ html.mw-mobile .view-stage { animation-duration: 0.18s; }
   .flash-card { will-change: auto; }
   html { scroll-behavior: auto; }
 }
+
+
+/* 自学课堂 · 宋浩 750 原书知识精讲切片 */
+.book-slices-card { display: flex; flex-direction: column; gap: 16px; padding: 18px 20px; }
+.book-slice { margin: 0; }
+.book-slice-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 700; color: var(--tx-1); margin-bottom: 8px;
+}
+.book-slice-idx {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 24px; height: 22px; padding: 0 6px; border-radius: 7px;
+  font-size: 11px; font-weight: 800; letter-spacing: .3px;
+  color: var(--accent); background: var(--accent-dim);
+}
+.book-slice .q-img-wrap { margin: 0; }

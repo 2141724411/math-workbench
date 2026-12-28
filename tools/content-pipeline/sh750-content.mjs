@@ -41,3 +41,28 @@ export const sh750Questions = sh750Meta.items.map((it) => {
     sh750: { n: it.n, ch: it.ch, stem: it.stem, sol: it.sol, ansLetter: it.ansLetter || null }
   };
 });
+
+
+// ---------------- 原书知识精讲 → 并入现有高数自学课堂章节 ----------------
+// 宋浩 7 章 → 现有高数自学课堂章节：1→ch1；2、3→ch2；4、5、6→ch3；7→ch8
+const TARGET_CHAPTER = { 1: 'ch1', 2: 'ch2', 3: 'ch2', 4: 'ch3', 5: 'ch3', 6: 'ch3', 7: 'ch8' };
+export const sh750KnowledgeSections = (() => {
+  const groups = new Map();
+  for (const k of sh750Meta.knowledge || []) {
+    const gk = `${k.ch}-${k.secIdx}`;
+    if (!groups.has(gk)) {
+      groups.set(gk, {
+        id: `sh750k-${k.ch}-${k.secIdx}`,
+        targetChapter: TARGET_CHAPTER[k.ch],
+        sourceChapter: k.ch,
+        secIdx: k.secIdx,
+        secTitle: k.secTitle,
+        title: `宋浩750 · 第${k.ch}章 ${k.secTitle}`,
+        why: `本节为宋浩《高等数学（上册）精选750题》第${k.ch}章「${k.secTitle}」的原书知识精讲扫描切片，按知识点分组整理，可配合对应题目一起复习。`,
+        bookSlices: []
+      });
+    }
+    groups.get(gk).bookSlices.push({ title: k.title, src: k.key });
+  }
+  return [...groups.values()].sort((a, b) => a.sourceChapter - b.sourceChapter || a.secIdx - b.secIdx);
+})();
