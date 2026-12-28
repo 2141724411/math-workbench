@@ -675,8 +675,8 @@ try {
     const promoMain = git(['show', `${baseSha}:PROMO.md`]).out;
     const promoNow = fs.readFileSync(path.join(ROOT, 'PROMO.md'), 'utf8');
     const grab = (t) => { const a = t.indexOf('③ 热铁盒网页'); const b = t.indexOf('三科覆盖', a); return a >= 0 && b > a ? t.slice(a, b) : null; };
-    record('6.边界', 'README 与群置顶文案中的热铁盒 V4.4 冻结说明原样保留',
-      rthRow.includes('V4.4') && rthRow.includes('不再') && grab(promoMain) !== null && grab(promoMain) === grab(promoNow),
+    record('6.边界', 'README 热铁盒入口行按当前口径注明 build:rth / deploy:rth，且群置顶文案原样保留',
+      rthRow.includes('V4.4') && rthRow.includes('build:rth') && rthRow.includes('deploy:rth') && grab(promoMain) !== null && grab(promoMain) === grab(promoNow),
       { rthRow, promoBlockSame: grab(promoMain) === grab(promoNow) });
 
     const pkgBase = JSON.parse(git(['show', `${baseSha}:package.json`]).out);

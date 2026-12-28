@@ -68,8 +68,8 @@ function drawPoster(st: StatsResult, state: AppState, kpTotal: number): string {
   ctx.fillText('把每一次趋近，都变成确定性。', 80, 880);
   ctx.fillStyle = '#52667a'; ctx.font = '28px sans-serif';
   ctx.fillText(`考试日期：${st.examDate || '未定'}    生成日期：${todayLocalStr()}`, 80, 960);
-  ctx.fillText('QQ 交流群：2154084624   |   作者 QQ：2720389941', 80, 1015);
-  ctx.fillText('作者：文森特（李汶泽） · 数学一 · 全离线无广告', 80, 1070);
+  ctx.fillText('QQ 交流群：2154084624   |   团队 QQ：2720389941', 80, 1015);
+  ctx.fillText('math developer（数学开发者）团队 · 成都工业学院 E时代社团 · 与数学协会合作', 80, 1070);
   ctx.fillStyle = '#0288D1'; ctx.fillRect(80, 1180, 920, 4);
   ctx.font = '24px sans-serif'; ctx.fillStyle = '#7b8ea0';
   ctx.fillText('C++20 领域内核 · KaTeX 0.19.1 公式渲染', 80, 1240);
@@ -90,7 +90,7 @@ export function AboutView() {
 
   function openSupport() {
     store.openModal({
-      title: `支持作者 · 李汶泽（文森特）`,
+      title: `支持作者 · math developer（数学开发者）团队`,
       wide: true,
       render: (close) => (
         <div class="support-modal-body">
@@ -102,9 +102,9 @@ export function AboutView() {
               <button class="btn primary sm" onClick={async () => { const ok = await copyText(QQ_GROUP); store.toast(ok ? `已复制群号 ${QQ_GROUP}` : '复制失败，请手动记录', ok ? 'ok' : 'err'); }}>复制群号</button>
             </div>
             <div class="community-card">
-              <b>作者 QQ · 反馈与共建</b>
+              <b>团队 QQ · 反馈与共建</b>
               <div class="qq-number">{AUTHOR_QQ}</div>
-              <button class="btn sm" onClick={async () => { const ok = await copyText(AUTHOR_QQ); store.toast(ok ? '已复制作者 QQ' : '复制失败'); }}>复制 QQ</button>
+              <button class="btn sm" onClick={async () => { const ok = await copyText(AUTHOR_QQ); store.toast(ok ? '已复制团队 QQ' : '复制失败'); }}>复制 QQ</button>
             </div>
           </div>
           <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
@@ -145,19 +145,20 @@ export function AboutView() {
 
   return (
     <div data-view-id="about" class="view-section">
-      <div class="page-head"><div><h1>关于 · 成就</h1><div class="sub">学习打卡 · 考点掌握热力图 · 成就徽章 · 作品信息与作者支持</div></div></div>
+      <div class="page-head"><div><h1>关于 · 成就</h1><div class="sub">学习打卡 · 考点掌握热力图 · 成就徽章 · 作品信息与团队支持</div></div></div>
 
       <div class="about-hero" style={visual.hero ? { backgroundImage: `linear-gradient(110deg, rgba(255,255,255,.96) 38%, rgba(232,246,255,.86)), url(${mediaUrl(visual.hero)})` } : undefined}>
         <BrandLogo size={64} />
         <div class="hero-info">
           <h2>因为热爱 · 所以数学</h2>
-          <p>数学工作台 · 由 <b>文森特（李汶泽）</b> 整理制作 · <b>v4.5（经典桌面 · 焕新手机端，功能基线 V5.2）</b></p>
+          <p>数学工作台 · 由 <b>math developer（数学开发者）团队</b> 维护 · <b>v4.5（经典桌面 · 焕新手机端，功能基线 V5.2）</b></p>
           <p class="muted">{kpCount} 考点 / {kbCount} 节知识库 / {questionCount} 道题 / {examCount} 套试卷 / {media.papers.length} 份原卷图 / 7 讲导图与 42 张讲义精卡 · 全离线无广告</p>
         </div>
         <div class="hero-btns">
           <button class="btn primary" onClick={async () => { const text = `因为热爱·所以数学——数学工作台（QQ群 ${QQ_GROUP}）`; if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '数学工作台', text, url: location.href }); return; } catch {} } const ok = await copyText(text + ' ' + SITE_URL); store.toast(ok ? '分享文案已复制' : '请复制链接分享'); }}>分享本站</button>
-          <button class="btn" onClick={openSupport}>支持作者 / 加群</button>
+          <button class="btn" onClick={openSupport}>支持团队 / 加群</button>
           <button class="btn" onClick={() => openExternal(GITHUB_URL)}>GitHub 仓库</button>
+          <a class="btn about-entry-link" href="./about.html" data-about-entry="about">了解我们 · 初衷与新人引导</a>
         </div>
       </div>
 
@@ -167,7 +168,7 @@ export function AboutView() {
           <div class="qq-number">{QQ_GROUP}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn primary sm" onClick={async () => { await copyText(QQ_GROUP); store.toast('群号 2154084624 已复制'); }}>复制群号</button>
-            <button class="btn sm" onClick={() => copyText(AUTHOR_QQ).then(() => store.toast('作者 QQ 已复制'))}>作者 QQ：{AUTHOR_QQ}</button>
+            <button class="btn sm" onClick={() => copyText(AUTHOR_QQ).then(() => store.toast('团队 QQ 已复制'))}>团队 QQ：{AUTHOR_QQ}</button>
           </div>
         </div>
         <div class="community-card">
@@ -228,7 +229,7 @@ export function AboutView() {
       </div>
 
       {visual.illustration && <div class="card illustration-card"><img src={mediaUrl(visual.illustration)} alt="数学插画" loading="lazy" /></div>}
-      <p class="muted" style="margin-top:18px;font-size:12px">版本 {store.bundles.core.version} · C++20 内核 ABI 40000 · 前端通道 {store.core.transport} · KaTeX {store.bundles.core.katexVersion} · 作者 QQ {AUTHOR_QQ} · QQ 群 {QQ_GROUP}</p>
+      <p class="muted" style="margin-top:18px;font-size:12px">版本 {store.bundles.core.version} · C++20 内核 ABI 40000 · 前端通道 {store.core.transport} · KaTeX {store.bundles.core.katexVersion} · 团队 QQ {AUTHOR_QQ} · QQ 群 {QQ_GROUP}</p>
     </div>
   );
 }

@@ -1148,3 +1148,6 @@ html.mw-mobile .v5-mobile-bank.is-focus .q-list-gap { margin-bottom: 0; }
   html.mw-mobile-only .m-focus-bar { left: 50%; right: auto; width: 430px; transform: translateX(-50%); }
   html.mw-mobile-only .m-sheet { max-width: 430px; }
 }
+
+/* v4.5：站内 /about.html（了解我们）入口链接，按钮样式但去掉链接下划线 */
+.about-entry-link { text-decoration: none; white-space: nowrap; }

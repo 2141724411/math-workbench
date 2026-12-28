@@ -10,6 +10,8 @@
     "build:wasm": "bash scripts/build-wasm.sh",
     "typecheck": "tsc --noEmit",
     "build:web": "vite build --mode web && node scripts/build-sw.mjs",
+    "build:rth": "VITE_OIDC_FILE_SUFFIX=.node.js vite build --mode web && node scripts/build-sw.mjs && node scripts/build-rth-functions.mjs --out dist",
+    "deploy:rth": "node scripts/deploy-rth.mjs upload --dir dist",
     "build:single": "vite build --mode single && node scripts/build-single.mjs",
     "build:android": "bash scripts/build-android.sh",
     "verify": "node scripts/verify-all.mjs"

@@ -111,14 +111,15 @@ function IntroOverlay() {
           <div class="gc-row">
             <span class="gc-pill">QQ 群 <b>{QQ_GROUP}</b></span>
             <button class="btn sm primary" onClick={async () => { await copyText(QQ_GROUP); store.toast(`群号 ${QQ_GROUP} 已复制`); }}>复制群号</button>
-            <span class="gc-pill">作者 QQ <b>{AUTHOR_QQ}</b></span>
-            <button class="btn sm" onClick={async () => { await copyText(AUTHOR_QQ); store.toast('作者 QQ 已复制'); }}>复制</button>
+            <span class="gc-pill">团队 QQ <b>{AUTHOR_QQ}</b></span>
+            <button class="btn sm" onClick={async () => { await copyText(AUTHOR_QQ); store.toast('团队 QQ 已复制'); }}>复制</button>
           </div>
         </div>
         <div class="intro-actions">
           <button class="btn primary lg" onClick={() => s.closeIntro()}>开始学习之旅 →</button>
           <button class="btn" onClick={async () => { await s.closeIntro(); await store.setSetting('pure', true); store.navigate('kb'); }}>开启纯净专注模式</button>
           <button class="btn subtle" onClick={() => openExternal(GITHUB_URL)}>GitHub 仓库</button>
+          <a class="btn subtle about-entry-link" href="./about.html" data-about-entry="intro">了解我们 · 初衷与新人引导 →</a>
         </div>
       </div>
     </div>
@@ -267,7 +268,7 @@ export function App() {
           </div>
           <div class="sf-right">
             <button class="link-btn" onClick={async () => { await copyText(QQ_GROUP); s.toast(`QQ 群 ${QQ_GROUP} 已复制`); }}>QQ 群 {QQ_GROUP}</button>
-            <span class="sf-sep">·</span><span>高数 · 线代 · 概率</span><span class="sf-sep">·</span><span>作者 · 文森特（李汶泽）</span>
+            <span class="sf-sep">·</span><span>高数 · 线代 · 概率</span><span class="sf-sep">·</span><span>math developer（数学开发者）团队</span>
           </div>
         </footer>
       </div>

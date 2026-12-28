@@ -13,7 +13,7 @@
 | 在线网页版（桌面 + 手机） | https://2141724411.github.io/math-workbench/ | **v4.5** | 打开即用；电脑回归 v4.4 经典分组侧栏（功能完整保留 V5.2），手机自动进入焕新手机专属版（底部 4 栏、一题一屏左右滑动刷题、安装指引、离线可用） |
 | 手机专属直达 | https://2141724411.github.io/math-workbench/mobile.html | **v4.5** | 手机网页规范入口，可安装到手机桌面；电脑打开为 430px 手机机框预览 |
 | GitHub 仓库 | https://github.com/2141724411/math-workbench | **v4.5** | 源码、更新日志、[离线单文件与安装包 Release](https://github.com/2141724411/math-workbench/releases) |
-| 热铁盒网页（稳定旧版） | https://math-developer.rth1.xyz/ | **V4.4（冻结）** | 国内访问更稳；固定在高数不挂科原书回归那一版，按要求**不再改动、不再同步** |
+| 热铁盒网页（稳定旧版） | https://math-developer.rth1.xyz/ | **V4.4（冻结）** | 国内访问更稳；线上当前是 v4.4 冻结版（带 `/about.html` 了解我们页）。热铁盒版构建用 `pnpm run build:rth`、上传用 `pnpm run deploy:rth` |
 
 > 三入口宣传语与可直接复制的文案见 [`PROMO.md`](PROMO.md)。
 
@@ -68,12 +68,16 @@ pnpm install
 pnpm run typecheck        # TypeScript strict 类型检查
 pnpm run test:cpp         # C++20 原生单元测试（可另开 MATHCORE_ENABLE_ASAN=ON 跑 ASan/UBSan）
 pnpm run content          # 内容管线：查重门禁 + Schema 校验 + KaTeX 全量严检（10797 个数学节点 0 错误）
-pnpm run build:web        # Web 分包 + Service Worker 预缓存清单（哈希同步）
+pnpm run build:web        # Web 分包 + Service Worker 预缓存清单（哈希同步；GitHub Pages 用这个）
+pnpm run build:rth        # 热铁盒版：VITE_OIDC_FILE_SUFFIX=.node.js 构建 + 生成云函数到 dist（auth/*.node.js、api/sync/*.node.js、healthz.node.js、check.html）
+pnpm run deploy:rth       # 上传 dist 到热铁盒（RTH_SITE_DOMAIN 定站点，RTH_API_KEY 鉴权）
 pnpm run build:single     # 离线单文件 HTML（dist-single/）
 pnpm run build:android    # 三 ABI debug/release APK（隔离 GRADLE_USER_HOME，自动强制 JDK 17）
 node scripts/verify-apk.mjs  # 证书、签名方案、versionCode、权限、zipalign -P 16、.so 16KB 对齐静态验收
 node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计/Web E2E/APK 静态检查）
 ```
+
+热铁盒版说明：`build:rth` 必须带 `VITE_OIDC_FILE_SUFFIX=.node.js`（vite.config.ts 注入 `__OIDC_FILE_SUFFIX__`，前端才会请求 `/auth/*.node.js` 与 `/api/sync/*.node.js`）；GitHub Pages 的 `build:web` 不设这个变量。OIDC Client Secret 用 `node scripts/deploy-rth.mjs set-secret` 只写进热铁盒 KV 键 `cfg_oidc_secret`，**绝不写进代码或提交仓库**。
 
 真机一键冒烟脚本：`bash tools/device-smoke.sh --apk <apk路径> --upgrade-from <v3.0.apk>`（完成覆盖安装、冷启动、截图与 logcat 崩溃扫描）。
 
