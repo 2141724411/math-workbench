@@ -10,9 +10,9 @@
 | 在线网页版（桌面 + 手机） | https://2141724411.github.io/math-workbench/ | **V5.2** |
 | 手机专属入口 | https://2141724411.github.io/math-workbench/mobile.html | **V5.2** |
 | GitHub 仓库 | https://github.com/2141724411/math-workbench | **V5.2** |
-| 热铁盒网页（稳定旧版，冻结） | https://math-developer.rth1.xyz/ | **V4.4** |
+| 热铁盒网页（国内访问更稳） | https://math-developer.rth1.xyz/ | **v4.6** |
 
-> 热铁盒按用户要求停在 V4.4：**不改、不同步、不重新部署**；V5.2 的新能力只在在线网页版和 GitHub 仓库。
+> 热铁盒已与在线网页版同步至 v4.6，国内访问更稳；两处内容与学习记录打通。
 
 ## 总宣传语 · 短版
 
@@ -24,12 +24,12 @@ V5.2 手机端网页专属已上线：打开就进手机版，可装到手机桌
 🔗 在线网页版（V5.2）：https://2141724411.github.io/math-workbench/
 📱 手机专属入口：https://2141724411.github.io/math-workbench/mobile.html
 💻 GitHub 仓库（源码/更新/离线包）：https://github.com/2141724411/math-workbench
-🌐 热铁盒网页（稳定 V4.4）：https://math-developer.rth1.xyz/
+🌐 热铁盒网页（v4.6 · 国内访问更稳）：https://math-developer.rth1.xyz/
 ```
 
 ## 一句话推荐
 
-> 数学工作台 v4.5 焕新上线：电脑回归经典清爽侧栏（功能一个没少），手机界面更像 App、能装到桌面、断网也能刷题。在线版 https://2141724411.github.io/math-workbench/ ，源码与离线包在 GitHub，热铁盒还有一份稳定的 V4.4。
+> 数学工作台 v4.5 焕新上线：电脑回归经典清爽侧栏（功能一个没少），手机界面更像 App、能装到桌面、断网也能刷题。在线版 https://2141724411.github.io/math-workbench/ ，源码与离线包在 GitHub，热铁盒也有一份国内更稳的 v4.6。
 
 ## 群置顶版
 
@@ -44,9 +44,9 @@ V5.2 手机端网页专属已上线：打开就进手机版，可装到手机桌
 ② GitHub 仓库（v4.5 · 源码 / 更新日志 / 离线单文件 / 安装包）
    https://github.com/2141724411/math-workbench
 
-③ 热铁盒网页（V4.4 · 稳定旧版，国内访问）
+③ 热铁盒网页（v4.6 · 国内访问更稳）
    https://math-developer.rth1.xyz/
-   固定 V4.4：高数不挂科原书回归 + 知识库 / 题库 / 资料同步，不再更新。
+   与在线网页版同为 v4.6：高数不挂科原书回归 + 知识库 / 题库 / 资料同步。
 
 三科覆盖高数、线代、概率论；不登录也能用，学习记录保存在你自己的设备里。
 ```
@@ -74,7 +74,7 @@ V5.2 手机端网页专属已上线：打开就进手机版，可装到手机桌
 - 在线网页版（推荐，始终最新）：https://2141724411.github.io/math-workbench/
 - 手机专属直达：https://2141724411.github.io/math-workbench/mobile.html
 - GitHub 仓库（源码、更新日志、离线单文件与安装包）：https://github.com/2141724411/math-workbench
-- 热铁盒网页（稳定 V4.4，不再更新）：https://math-developer.rth1.xyz/
+- 热铁盒网页（v4.6 · 国内访问更稳）：https://math-developer.rth1.xyz/
 
 不用注册、不用付费，学习记录存在你自己的设备里；想同步，联网登录后可以云端备份。
 
@@ -85,7 +85,7 @@ V5.2 手机端网页专属已上线：打开就进手机版，可装到手机桌
 - **Description**：
 
 ```
-数学工作台 V5.2：高数 / 线代 / 概率论三科一体（知识库 + 题库 + 错题分析 + 推导绘图 + 三级提示）。在线网页版（含手机端网页专属）：https://2141724411.github.io/math-workbench/ ；热铁盒稳定旧版 V4.4：https://math-developer.rth1.xyz/ 。作者：李汶泽（文森特）
+数学工作台 V5.2：高数 / 线代 / 概率论三科一体（知识库 + 题库 + 错题分析 + 推导绘图 + 三级提示）。在线网页版（含手机端网页专属）：https://2141724411.github.io/math-workbench/ ；热铁盒 v4.6（国内访问更稳）：https://math-developer.rth1.xyz/ 。作者：李汶泽（文森特）
 ```
 
 - **Website**：`https://2141724411.github.io/math-workbench/`
@@ -97,6 +97,6 @@ V5.2 手机端网页专属已上线：打开就进手机版，可装到手机桌
 |---|---|---|
 | 在线网页版 | V5.2 | 手机专属壳、一题一屏、可装桌面、离线可用；V5.1 已做/未做页签与跨页返回；V5.0 分析/薄弱点/推荐/推导绘图/三级提示 |
 | GitHub 仓库 | V5.2（`main` 最新） | 源码、`CHANGELOG.md`、离线单文件、Release、标签 `v4.3.0–v5.2.0` |
-| 热铁盒网页 | **V4.4（冻结）** | 高数不挂科原书回归、知识库/题库/资料同步；**不含 V5.x 新功能，按要求不再改动、不再同步** |
+| 热铁盒网页 | **v4.6** | 与在线网页版同版本；高数不挂科原书回归、知识库/题库/资料同步 |
 
 > 安全提示：此前对话中出现过的热铁盒 API 密钥建议到热铁盒后台吊销；吊销不影响网站访问。

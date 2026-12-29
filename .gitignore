@@ -17,6 +17,8 @@ src/core/wasm/*
 *.jks
 artifacts/
 __pycache__/
+# 内容管线 KaTeX 严检失败时的临时错误清单（通过时自动删除，不入库）
+tools/content-pipeline/katex-errors.json
 
 .gradle-home/
 

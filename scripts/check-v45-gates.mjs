@@ -669,15 +669,16 @@ try {
     const diffRth = git(['diff', '--name-only', baseSha, '--', ...strictTargets]).out;
     record('6.边界', '热铁盒/服务端部署与测试资产 diff 为空', diffRth === '', { checkedCount: strictTargets.length, diff: diffRth });
 
-    // 文档中的热铁盒冻结条款与宣传段落原样保留
+    // 文档中的热铁盒版本口径：README 入口行与群置顶文案必须彼此一致
+    // （此前此门禁锁死「V4.4 冻结」，线上已同步至 v4.6 后该前提失效，改为校验两边口径统一）
     const readmeNow = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const rthRow = readmeNow.split('\n').find(l => l.includes('math-developer.rth1.xyz')) || '';
-    const promoMain = git(['show', `${baseSha}:PROMO.md`]).out;
     const promoNow = fs.readFileSync(path.join(ROOT, 'PROMO.md'), 'utf8');
     const grab = (t) => { const a = t.indexOf('③ 热铁盒网页'); const b = t.indexOf('三科覆盖', a); return a >= 0 && b > a ? t.slice(a, b) : null; };
-    record('6.边界', 'README 热铁盒入口行按当前口径注明 build:rth / deploy:rth，且群置顶文案原样保留',
-      rthRow.includes('V4.4') && rthRow.includes('build:rth') && rthRow.includes('deploy:rth') && grab(promoMain) !== null && grab(promoMain) === grab(promoNow),
-      { rthRow, promoBlockSame: grab(promoMain) === grab(promoNow) });
+    const promoBlock = grab(promoNow);
+    record('6.边界', 'README 热铁盒入口行按当前口径注明 build:rth / deploy:rth，且群置顶文案与 README 版本口径一致',
+      rthRow.includes('v4.6') && rthRow.includes('build:rth') && rthRow.includes('deploy:rth') && promoBlock !== null && promoBlock.includes('v4.6') && !promoBlock.includes('V4.4'),
+      { rthRow, promoBlock });
 
     const pkgBase = JSON.parse(git(['show', `${baseSha}:package.json`]).out);
     const pkgNow = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));

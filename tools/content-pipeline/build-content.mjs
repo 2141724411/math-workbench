@@ -76,8 +76,49 @@ function pushMixedText(out, segment, fmt = {}, where = '') {
   }
 }
 
+// ---------------- 数学区段保护 ----------------
+// 背景：cheerio / htmlparser2 会把 `R(A)<R(A\mid b)\iff\text{无解}` 这类**含裸 `<` 的公式**
+// 当作 HTML 标签起始，整段标签内容被静默丢弃，导致页面上出现半截 `$$` 与乱码。
+// 做法：cheerio 解析前先把 $...$ / $$...$$ / \(...\) 区段换成不含标签字符的占位符，
+//       文本解析时（parseDollars 入口）再原样还原，公式随后正常走 KaTeX。
+// 占位符使用 Unicode 私有区字符，HTML 解析器与前端均原样透传。
+let mathSlots = [];
+const MATH_SLOT_RE = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
+
+function protectMathSlots(html) {
+  const s = String(html ?? '');
+  if (!s.includes('$') && !s.includes('\\(')) return s;
+  mathSlots = [];
+  return s.replace(MATH_SLOT_RE, (m) => {
+    const key = `\uE000${mathSlots.length}\uE001`;
+    mathSlots.push(m);
+    return key;
+  });
+}
+
+const HTML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ' };
+
+// 数学区段在保护前是 HTML 文本，其中的 < > & 会被写成实体（&lt; &gt; &amp;）。
+// 保护区段绕过了 cheerio 的实体解码，还原时必须补解码，否则 KaTeX 收到字面 "&lt;" 报错。
+function decodeEntities(s) {
+  return String(s).replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, name) => {
+    if (name[0] === '#') {
+      const code = name[1] === 'x' || name[1] === 'X'
+        ? parseInt(name.slice(2), 16)
+        : parseInt(name.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+    }
+    return Object.prototype.hasOwnProperty.call(HTML_ENTITIES, name) ? HTML_ENTITIES[name] : m;
+  });
+}
+
+function restoreMathSlots(s) {
+  if (!mathSlots.length) return s;
+  return String(s).replace(/\uE000(\d+)\uE001/g, (_, i) => decodeEntities(mathSlots[Number(i)] ?? ''));
+}
+
 function parseDollars(text, out, fmt = {}, where = '') {
-  const s = String(text ?? '');
+  const s = restoreMathSlots(String(text ?? ''));
   const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
   let last = 0, m;
   while ((m = re.exec(s)) !== null) {
@@ -127,7 +168,8 @@ function nodeToInline(node, fmt, out, where) {
 
 // Block = {t:'p'|'quote', c:Inline[]} | {t:'h', level:number, c:Inline[]} | {t:'ul'|'ol', items:Inline[][]} | {t:'table', rows:Inline[][][]}
 function htmlToBlocks(html, where = '') {
-  const $ = cheerio.load(`<div id="root">${html}</div>`);
+  const safeHtml = protectMathSlots(html);
+  const $ = cheerio.load(`<div id="root">${safeHtml}</div>`);
   const root = $('#root');
   const blocks = [];
   const blockTags = new Set(['p', 'ul', 'ol', 'h2', 'h3', 'h4', 'blockquote', 'table', 'div', 'section']);
@@ -399,6 +441,36 @@ const lqExamsBuilt = lqExams.map((e, ei) => ({
   })
 }));
 const exams = [...legacyExams, ...expandedExams, ...rdyExamsBuilt, ...lqExamsBuilt];
+
+// ---------------- 5b. 反向真题标记回填 ----------------
+// 题库里的 inExams 之前只按「题自身带的 examId」或「dedup 阶段记录的旧卷」赋值，
+// 复用旧题（无 examId）进了 lq 全卷后拿不到新卷名，题库里就查不到它出现在哪套卷。
+// 这里以「最终卷目」为准回填：卷内每道题都追加所属卷名，保持题库与卷目双向一致。
+{
+  const byId = new Map(questions.map(q => [String(q.id), q]));
+  const namesByQid = new Map();
+  for (const e of exams) {
+    const name = e.name || e.id;
+    for (const item of e.questions || []) {
+      const qid = String(item.id);
+      const q = byId.get(qid);
+      if (!q) continue; // 卷内独立题（如 legacy exam-*）不在题库，跳过
+      if (!namesByQid.has(qid)) namesByQid.set(qid, new Set());
+      namesByQid.get(qid).add(name);
+    }
+  }
+  let added = 0;
+  for (const [qid, names] of namesByQid) {
+    const q = byId.get(qid);
+    if (!Array.isArray(q.inExams)) q.inExams = [];
+    for (const n of names) {
+      if (!q.inExams.includes(n)) { q.inExams.push(n); added++; }
+    }
+    if (!inExamsMap[qid]) inExamsMap[qid] = [];
+    for (const n of names) if (!inExamsMap[qid].includes(n)) inExamsMap[qid].push(n);
+  }
+  console.log(`[inExams] 反向真题标记回填：覆盖 ${namesByQid.size} 题，新增 ${added} 条卷名标记`);
+}
 
 // ---------------- 6. 原卷与媒体 WebP 独立文件 + SHA-256 清单 ----------------
 const mediaFiles = {};
@@ -814,6 +886,9 @@ if (katexErrors.length) {
   fs.writeFileSync(path.join(__dirname, 'katex-errors.json'), JSON.stringify(katexErrors, null, 2));
   throw new Error(`KaTeX 严检失败 ${katexErrors.length} 处，详见 tools/content-pipeline/katex-errors.json。首例：${JSON.stringify(katexErrors[0])}`);
 }
+// 严检通过时清掉上一轮遗留的错误清单：文件只在出错时生成，留着会让人误以为当前仍有公式错误
+const katexErrPath = path.join(__dirname, 'katex-errors.json');
+if (fs.existsSync(katexErrPath)) fs.unlinkSync(katexErrPath);
 
 const writeJson = (name, obj) => {
   const p = path.join(OUT, name);
@@ -889,7 +964,7 @@ const report = {
   schemaValidation: 'Ajv draft-07 PASS',
   studyChapter1Toc: toc,
   lhopitalSection: study[0].sections.find(s => s.id === 'c1s4b')?.title,
-  questionsCount: questions.length, legacyQuestionsCount: qDedupBundle.questions.length, expandedQuestionsCount: expandedQuestions.length, sh750QuestionsCount: sh750Questions.length, sh750ChoiceCount: sh750Meta.items.filter(x => x.type === 'choice').length, sh750KnowledgeCount: (sh750Meta.knowledge || []).length, sh750KnowledgeSections: sh750KnowledgeSections.length,
+  questionsCount: questions.length, legacyQuestionsCount: qDedupBundle.questions.length, expandedQuestionsCount: expandedQuestions.length, sh750QuestionsCount: sh750Questions.length, rdyQuestionsCount: rdyQuestions.length, sh750ChoiceCount: sh750Meta.items.filter(x => x.type === 'choice').length, sh750KnowledgeCount: (sh750Meta.knowledge || []).length, sh750KnowledgeSections: sh750KnowledgeSections.length,
   lqQuestionsCount: lqQuestions.length, lqExamsCount: lqExams.length, lqExamQuestionsTotal: lqMeta.items.length,
   examsCount: exams.length, expandedExamsCount: expandedExams.length, resourcesCount: resources.length, flashCardsCount: flashDeck.length,
   expandedStudyChapters: expandedStudy.length, expandedStudySections: expandedStudy.reduce((n, c) => n + c.sections.length, 0), expandedKnowledgePoints: expandedOutline().reduce((n, c) => n + c.items.length, 0),

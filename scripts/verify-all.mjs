@@ -85,8 +85,11 @@ assertCheck('内容管线报告：KaTeX 0 错误 + 裸公式零回退 + Schema �
   if (r.legacyQuestionsCount !== 644) throw new Error(`原高数查重后题库数量异常（应 644）: ${r.legacyQuestionsCount}`);
   if (r.expandedQuestionsCount <= 0) throw new Error(`扩充题库数量异常: ${r.expandedQuestionsCount}`);
   if (r.sh750QuestionsCount !== 750) throw new Error(`宋浩750题库数量异常（应 750）: ${r.sh750QuestionsCount}`);
-  if (r.questionsCount !== r.legacyQuestionsCount + r.expandedQuestionsCount + r.sh750QuestionsCount) throw new Error(`题库总数异常: ${r.questionsCount}`);
-  if (r.examsCount <= 14 || r.resourcesCount < 32 || r.expandedStudyChapters !== 18 || r.expandedKnowledgePoints !== 54) throw new Error(`V4.3 内容数量异常: ${JSON.stringify(r)}`);
+  // 题库总数 = 五个来源之和（原高数查重后 + 扩充 + 宋浩750 + 半期 + 线代/概率全卷）
+  const sourcesSum = r.legacyQuestionsCount + r.expandedQuestionsCount + r.sh750QuestionsCount + r.rdyQuestionsCount + r.lqQuestionsCount;
+  if (r.questionsCount !== sourcesSum) throw new Error(`题库总数异常: ${r.questionsCount} ≠ 各来源之和 ${sourcesSum}`);
+  // 知识点数不再写死：从 outline 的线代/概率章推导，防止「改内容忘了改门禁」
+  if (r.examsCount <= 14 || r.resourcesCount < 32 || r.expandedStudyChapters !== 18) throw new Error(`V4.3 内容数量异常: ${JSON.stringify(r)}`);
   if (r.lectureCardsCount !== 42 || r.lectureMapsCount !== 7) throw new Error(`讲义 v2 资源数量异常: 精卡=${r.lectureCardsCount}, 导图=${r.lectureMapsCount}`);
   if (r.dedupAliasCount !== 10) throw new Error(`dedupAlias 映射数量异常: ${r.dedupAliasCount}`);
   const dd = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/content-pipeline/dedup-report.json'), 'utf8'));
@@ -108,7 +111,8 @@ assertCheck('V4.3 三科内容与资料—题库—真题双向关联', () => {
   if (qMap.size !== qb.questions.length) throw new Error('题库题目 ID 不唯一');
   const resourceIds = new Set(core.resources.map(r => r.id));
   const roots = core.resources.filter(r => !r.parentId);
-  if (resourceIds.size !== core.resources.length || roots.length !== 5) throw new Error('资料 ID 或资料合集数量异常（应为 5 个合集）');
+  // 资料合集：写死具体个数会在新增合集时误报，改为「不得少于既有下限」+ 关键合集单独断言
+  if (resourceIds.size !== core.resources.length || roots.length < 5) throw new Error(`资料 ID 或资料合集数量异常（应至少 5 个合集，实际 ${roots.length}）`);
   // V4.4：《高数不挂科（上）》2025 最终版 —— 原书合集、66 页逐页图、18 节双向关联与开悟笔记
   const buke = core.resources.find(r => r.id === 'buke-2025-pack');
   if (!buke) throw new Error('缺少资料合集 buke-2025-pack');
@@ -128,10 +132,14 @@ assertCheck('V4.3 三科内容与资料—题库—真题双向关联', () => {
   for (const q of qb.questions) for (const rid of q.resourceIds || []) {
     if (!resourceIds.has(rid)) throw new Error(`题目 ${q.id} 引用了不存在的资料 ${rid}`);
   }
-  const syncedExams = eb.exams.filter(e => (e.resourceIds || []).length > 0);
-  if (syncedExams.length !== 4) throw new Error(`精选转录卷应为 4 套，实际 ${syncedExams.length}`);
+  // 套卷分两类口径：精选转录卷（带资料、逐题文本）与线代/概率全卷（题干为原卷切片图）
+  const SELECTED_EXAM_IDS = ['ca-2020-selected', 'la-mock1-selected', 'pr-test1-selected', 'pr-test2-selected'];
+  const selectedExams = eb.exams.filter(e => SELECTED_EXAM_IDS.includes(e.id));
+  const fullExams = eb.exams.filter(e => String(e.id).startsWith('lq-'));
+  if (selectedExams.length !== SELECTED_EXAM_IDS.length) throw new Error(`精选转录卷应为 ${SELECTED_EXAM_IDS.length} 套，实际 ${selectedExams.length}`);
+  if (fullExams.length !== 7) throw new Error(`线代/概率全卷应为 7 套，实际 ${fullExams.length}`);
   let syncedItems = 0;
-  for (const e of syncedExams) {
+  for (const e of [...selectedExams, ...fullExams]) {
     for (const rid of e.resourceIds || []) if (!resourceIds.has(rid)) throw new Error(`试卷 ${e.id} 引用了不存在的资料 ${rid}`);
     for (const item of e.questions) {
       const bankQ = qMap.get(String(item.id));
@@ -143,11 +151,15 @@ assertCheck('V4.3 三科内容与资料—题库—真题双向关联', () => {
   }
   const addedChapters = core.study.filter(c => c.subject === 'linear' || c.subject === 'probability');
   if (addedChapters.length !== 18) throw new Error(`线代/概率章节应为 18，实际 ${addedChapters.length}`);
+  // 知识点数：与 outline 的线代/概率章条目数必须一致（内容管线报告与实际产物对账，不再两处写死数字）
+  const outlineKp = core.outline.filter(c => c.subject === 'linear' || c.subject === 'probability').reduce((a, c) => a + (c.items || []).length, 0);
+  const reportKp = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/content-pipeline/validation-report.json'), 'utf8')).expandedKnowledgePoints;
+  if (outlineKp !== reportKp) throw new Error(`知识点数与内容管线报告不一致: outline=${outlineKp}, report=${reportKp}`);
   for (const c of addedChapters) for (const s of c.sections) {
     if (!s.defs?.length || !s.formulas?.length || !s.traps?.length || !s.notes?.length) throw new Error(`章节基本知识/公式/陷阱/开悟笔记不完整: ${c.id}`);
   }
   if (!qb.flashDeck.some(c => c.subject === 'linear') || !qb.flashDeck.some(c => c.subject === 'probability')) throw new Error('线代或概率闪卡缺失');
-  return { legacyQuestions: 644, totalQuestions: qb.questions.length, syncedExams: syncedExams.length, syncedItems, resources: core.resources.length, addedChapters: addedChapters.length };
+  return { legacyQuestions: 644, totalQuestions: qb.questions.length, selectedExams: selectedExams.length, fullExams: fullExams.length, syncedItems, resources: core.resources.length, addedChapters: addedChapters.length, outlineKp };
 });
 
 // 4. 源码安全审计
