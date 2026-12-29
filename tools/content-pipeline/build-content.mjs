@@ -12,6 +12,7 @@ import { symbolGuide, videoItems, derivations } from './v5-content.mjs';
 import { buildHints } from './v5-hints.mjs';
 import { buildKpIndex, attachKpIds, matchKbSectionKpIds } from './v5-kp.mjs';
 import { sh750Questions, sh750Meta, sh750KnowledgeSections } from './sh750-content.mjs';
+import { rdyQuestions, rdyMeta, rdyExams } from './rdy-content.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -308,7 +309,7 @@ try {
   throw new Error('题库查重门禁未通过（存在未人工裁决的高相似候选题对），已停止构建。请先裁决 dedup-decisions.json。\n' + String(err.stderr || err.stdout || err.message));
 }
 const qDedupBundle = loadRaw('QUESTIONS_DEDUP');
-const qRaw = [...qDedupBundle.questions, ...expandedQuestions, ...sh750Questions];
+const qRaw = [...qDedupBundle.questions, ...expandedQuestions, ...sh750Questions, ...rdyQuestions];
 const dedupAlias = qDedupBundle.dedupAlias || {};
 const inExamsMap = qDedupBundle.inExams || {};
 const multiSolRaw = loadRaw('MULTI_SOL_DEDUP');
@@ -380,7 +381,7 @@ const expandedExams = expandedExamMeta.map((e, ei) => ({
     };
   })
 }));
-const exams = [...legacyExams, ...expandedExams];
+const exams = [...legacyExams, ...expandedExams, ...rdyExams.map((e, i) => ({ ...e, index: legacyExams.length + expandedExams.length + i }))];
 
 // ---------------- 6. 原卷与媒体 WebP 独立文件 + SHA-256 清单 ----------------
 const mediaFiles = {};
@@ -674,7 +675,8 @@ if (!study[0].sections.some(s => s.id === 'c1s4b' && s.num === '1.5' && s.title.
 }
 if (qDedupBundle.questions.length !== 644) throw new Error(`原高数题库查重后题数异常（应为 644）：${qDedupBundle.questions.length}`);
 if (sh750Questions.length !== 750) throw new Error(`宋浩750题库导入数量异常（应为 750）：${sh750Questions.length}`);
-if (questions.length !== 644 + expandedQuestions.length + sh750Questions.length) throw new Error(`扩充后题库题数异常：${questions.length}`);
+if (questions.length !== 644 + expandedQuestions.length + sh750Questions.length + rdyQuestions.length) throw new Error(`扩充后题库题数异常：${questions.length}`);
+if (rdyQuestions.length !== rdyMeta.items.length) throw new Error(`任大源模拟卷导入数量异常：${rdyQuestions.length}`);
 const uniqueQuestionIds = new Set(questions.map(q => q.id));
 if (uniqueQuestionIds.size !== questions.length) throw new Error('题库存在重复 ID');
 for (const e of expandedExams) if (!e.questions.length) throw new Error(`新增真题卷为空: ${e.id}`);

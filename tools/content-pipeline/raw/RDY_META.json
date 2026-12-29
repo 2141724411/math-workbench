@@ -1,0 +1,346 @@
+{
+ "version": 1,
+ "source": "《高等数学习题集（上）》（任大源 等）· 半期模拟试卷（一）",
+ "bookPages": "79–82",
+ "pdfPages": "86–89",
+ "note": "原书无参考答案；本轮仅收录题面切片（扫描原图），答案与解析待补，作答后请自行演算并自评。",
+ "exams": [
+  {
+   "id": "exam-rdy-hq1",
+   "name": "半期模拟试卷（一）· 任大源习题集",
+   "source": "《高等数学习题集（上）》任大源 等 · 半期模拟卷（一）· 书页 79–82"
+  }
+ ],
+ "items": [
+  {
+   "id": "hq1-01",
+   "no": 1,
+   "exam": "hq1",
+   "kind": "选择",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-01.webp"
+  },
+  {
+   "id": "hq1-02",
+   "no": 2,
+   "exam": "hq1",
+   "kind": "选择",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-02.webp"
+  },
+  {
+   "id": "hq1-03",
+   "no": 3,
+   "exam": "hq1",
+   "kind": "选择",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-03.webp"
+  },
+  {
+   "id": "hq1-04",
+   "no": 4,
+   "exam": "hq1",
+   "kind": "选择",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-04.webp"
+  },
+  {
+   "id": "hq1-05",
+   "no": 5,
+   "exam": "hq1",
+   "kind": "选择",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-05.webp"
+  },
+  {
+   "id": "hq1-06",
+   "no": 6,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-06.webp"
+  },
+  {
+   "id": "hq1-07",
+   "no": 7,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-07.webp"
+  },
+  {
+   "id": "hq1-08",
+   "no": 8,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-08.webp"
+  },
+  {
+   "id": "hq1-09",
+   "no": 9,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-09.webp"
+  },
+  {
+   "id": "hq1-10",
+   "no": 10,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-10.webp"
+  },
+  {
+   "id": "hq1-11",
+   "no": 11,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-11.webp"
+  },
+  {
+   "id": "hq1-12",
+   "no": 12,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-12.webp"
+  },
+  {
+   "id": "hq1-13",
+   "no": 13,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-13.webp"
+  },
+  {
+   "id": "hq1-14",
+   "no": 14,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-14.webp"
+  },
+  {
+   "id": "hq1-15",
+   "no": 15,
+   "exam": "hq1",
+   "kind": "填空",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-15.webp"
+  },
+  {
+   "id": "hq1-16",
+   "no": 16,
+   "exam": "hq1",
+   "kind": "判断",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-16.webp"
+  },
+  {
+   "id": "hq1-17",
+   "no": 17,
+   "exam": "hq1",
+   "kind": "判断",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-17.webp"
+  },
+  {
+   "id": "hq1-18",
+   "no": 18,
+   "exam": "hq1",
+   "kind": "判断",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-18.webp"
+  },
+  {
+   "id": "hq1-19",
+   "no": 19,
+   "exam": "hq1",
+   "kind": "判断",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-19.webp"
+  },
+  {
+   "id": "hq1-20",
+   "no": 20,
+   "exam": "hq1",
+   "kind": "判断",
+   "type": "solve",
+   "topic": "limit",
+   "kp": "第1章 函数与极限",
+   "diff": 2,
+   "stem": "rdy/s/hq1-20.webp"
+  },
+  {
+   "id": "hq1-21",
+   "no": 21,
+   "exam": "hq1",
+   "kind": "计算",
+   "type": "solve",
+   "topic": "deriv",
+   "kp": "第2章 导数与微分",
+   "diff": 2,
+   "stem": "rdy/s/hq1-21.webp"
+  },
+  {
+   "id": "hq1-22",
+   "no": 22,
+   "exam": "hq1",
+   "kind": "计算",
+   "type": "solve",
+   "topic": "deriv",
+   "kp": "第2章 导数与微分",
+   "diff": 2,
+   "stem": "rdy/s/hq1-22.webp"
+  },
+  {
+   "id": "hq1-23",
+   "no": 23,
+   "exam": "hq1",
+   "kind": "计算",
+   "type": "solve",
+   "topic": "deriv",
+   "kp": "第2章 导数与微分",
+   "diff": 2,
+   "stem": "rdy/s/hq1-23.webp"
+  },
+  {
+   "id": "hq1-24",
+   "no": 24,
+   "exam": "hq1",
+   "kind": "计算",
+   "type": "solve",
+   "topic": "deriv",
+   "kp": "第2章 导数与微分",
+   "diff": 2,
+   "stem": "rdy/s/hq1-24.webp"
+  },
+  {
+   "id": "hq1-25",
+   "no": 25,
+   "exam": "hq1",
+   "kind": "计算",
+   "type": "solve",
+   "topic": "deriv",
+   "kp": "第2章 导数与微分",
+   "diff": 2,
+   "stem": "rdy/s/hq1-25.webp"
+  },
+  {
+   "id": "hq1-26",
+   "no": 26,
+   "exam": "hq1",
+   "kind": "计算",
+   "type": "solve",
+   "topic": "deriv",
+   "kp": "第2章 导数与微分",
+   "diff": 2,
+   "stem": "rdy/s/hq1-26.webp"
+  },
+  {
+   "id": "hq1-27",
+   "no": 27,
+   "exam": "hq1",
+   "kind": "计算",
+   "type": "solve",
+   "topic": "deriv",
+   "kp": "第2章 导数与微分",
+   "diff": 2,
+   "stem": "rdy/s/hq1-27.webp"
+  },
+  {
+   "id": "hq1-28",
+   "no": 28,
+   "exam": "hq1",
+   "kind": "计算",
+   "type": "solve",
+   "topic": "deriv",
+   "kp": "第2章 导数与微分",
+   "diff": 2,
+   "stem": "rdy/s/hq1-28.webp"
+  },
+  {
+   "id": "hq1-29",
+   "no": 29,
+   "exam": "hq1",
+   "kind": "计算",
+   "type": "solve",
+   "topic": "deriv",
+   "kp": "第2章 导数与微分",
+   "diff": 2,
+   "stem": "rdy/s/hq1-29.webp"
+  },
+  {
+   "id": "hq1-30",
+   "no": 30,
+   "exam": "hq1",
+   "kind": "应用",
+   "type": "solve",
+   "topic": "apply",
+   "kp": "第3章 微分中值定理与导数的应用",
+   "diff": 2,
+   "stem": "rdy/s/hq1-30.webp"
+  }
+ ]
+}

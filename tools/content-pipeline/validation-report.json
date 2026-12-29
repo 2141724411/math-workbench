@@ -1,8 +1,8 @@
 {
   "katexVersion": "0.19.1",
-  "mathNodesStrictChecked": 14943,
+  "mathNodesStrictChecked": 14964,
   "katexErrors": 0,
-  "bareMathConvertedSpans": 8566,
+  "bareMathConvertedSpans": 8587,
   "bareMathFallbackCount": 0,
   "schemaValidation": "Ajv draft-07 PASS",
   "studyChapter1Toc": [
@@ -29,14 +29,14 @@
     "1.21 宋浩750 · 第1章 第十节 闭区间上连续函数的性质"
   ],
   "lhopitalSection": "洛必达法则：条件、七种未定式与使用节奏",
-  "questionsCount": 1461,
+  "questionsCount": 1491,
   "legacyQuestionsCount": 644,
   "expandedQuestionsCount": 67,
   "sh750QuestionsCount": 750,
   "sh750ChoiceCount": 106,
   "sh750KnowledgeCount": 81,
   "sh750KnowledgeSections": 40,
-  "examsCount": 18,
+  "examsCount": 19,
   "expandedExamsCount": 4,
   "resourcesCount": 33,
   "flashCardsCount": 345,
@@ -50,14 +50,14 @@
   "dedupAliasCount": 10,
   "mindmapRichCount": 109,
   "bundleBytes": {
-    "core": 1503452,
-    "questions": 1857633,
-    "exams": 124719,
+    "core": 1509218,
+    "questions": 1886899,
+    "exams": 137850,
     "maps": 273301,
     "media": 156605,
     "videos": 4375,
     "derivations": 5411,
-    "kp": 24622
+    "kp": 24669
   },
   "mediaTotalBytes": 44326203
 }
