@@ -294,6 +294,36 @@ export const expandedExamMeta = [
 
 const pack = (id, subject, title, originalName, sourceUrl, url, topics, status, note, examIds = []) => ({ id, subject, kind: '资料包', title, originalName, sourceUrl, url, topics, status, note, examIds });
 const file = (id, parentId, subject, title, originalName, url, kind, topics, status = '原件已收录') => ({ id, parentId, subject, title, originalName, url, kind, topics, status, note: status, examIds: [] });
+
+// ---------------- 高数知识点总结（OCR 速查版） ----------------
+// 来源：百度网盘 /我的资源/大学高等数学/01-高数知识点总结（14 份 PDF）。本轮用户给到 14 份 RapidOCR 文本；
+// 提纲类 9 篇直排为 A4 PDF 上架（标注 OCR 免责）；公式表格类 5 篇 OCR 错位严重，暂不上架，待原件。
+const knDoc = (id, title, originalName, url, topics, pages) => ({
+  id, parentId: 'calc-knowledge-notes-pack', subject: 'calculus', title, originalName, url,
+  kind: '知识点讲义', topics,
+  status: `OCR 文字版 · ${pages} 页 · 公式以原件为准`,
+  note: `RapidOCR 文本直排（未改写内容），分式/上下标或多栏可能错位；仅作速查，原件见网盘「01-高数知识点总结/${title}」。`,
+  examIds: []
+});
+const knResources = [
+  {
+    ...pack('calc-knowledge-notes-pack', 'calculus', '高数知识点总结（OCR 速查版 · 9 篇）',
+      '01-高数知识点总结（网盘 14 份 PDF：提纲类 9 篇已转 PDF 上架，公式表类 5 篇待原件）', null, null,
+      ['limit', 'deriv', 'integral', 'ode'], 'OCR 速查 9 篇已上架 · 公式表 5 篇待原件',
+      '来源：百度网盘 /我的资源/大学高等数学/01-高数知识点总结（14 份 PDF，已逐份核对名称/大小/页数）。本组 9 篇为提纲/知识点类，由 RapidOCR 文本直排成 A4 PDF；「高等数学积分公式大全」「高数公式大全」「高数积分总结」「高数公式总结」「积分表公式推导」5 篇公式表格 OCR 错位严重，未上架，等原件到位后按原节点替换。'),
+    pages: []
+  },
+  knDoc('kn-01', '高数重点知识点总结', '高数重点知识点总结.pdf', 'media/resources/kn/kn-01.pdf', ['limit', 'deriv'], 3),
+  knDoc('kn-02', '高数定理定义总结', '高数定理定义总结.pdf', 'media/resources/kn/kn-02.pdf', ['limit', 'deriv', 'integral'], 9),
+  knDoc('kn-03', '高数复习知识点', '高数复习知识点.pdf', 'media/resources/kn/kn-03.pdf', ['limit', 'deriv', 'integral'], 12),
+  knDoc('kn-04', '高数基础知识总结', '高数基础知识总结.pdf', 'media/resources/kn/kn-04.pdf', ['limit', 'deriv', 'integral'], 31),
+  knDoc('kn-05', '高数上册重要知识点', '高数上册重要知识点.pdf', 'media/resources/kn/kn-05.pdf', ['limit', 'deriv', 'integral', 'ode'], 12),
+  knDoc('kn-06', '考研高等数学知识点总结', '考研高等数学知识点总结.pdf', 'media/resources/kn/kn-06.pdf', ['limit', 'deriv', 'integral', 'ode'], 13),
+  knDoc('kn-07', '高数下册重要知识点', '高数下册重要知识点.pdf', 'media/resources/kn/kn-07.pdf', ['mint', 'vector', 'series'], 14),
+  knDoc('kn-08', '高数上册重要知识点（另一版本）', '高数上册重要知识点（另一版本）.pdf', 'media/resources/kn/kn-08.pdf', ['limit', 'deriv', 'integral'], 9),
+  knDoc('kn-09', '考研高等数学基础知识', '考研高等数学基础知识.pdf', 'media/resources/kn/kn-09.pdf', ['limit', 'deriv', 'integral', 'ode'], 21)
+];
+
 export const expandedResources = [
   {
     ...pack('buke-2025-pack', 'calculus', '高数不挂科（上）· 2025 最终版', '2025不挂科最终版.docx（已转 PDF 与逐页图）',
@@ -356,5 +386,6 @@ export const expandedResources = [
   file('probability-test-1', 'probability-tests-pack', 'probability', '概率论与数理统计综合测试题（一）', '概率论与数理统计综合测试题（一）.pdf', 'media/resources/probability/test-1.pdf', '综合测试', ['pr_event', 'pr_condition', 'pr_random', 'pr_limit', 'pr_estimate']),
   file('probability-test-1-answers', 'probability-tests-pack', 'probability', '综合测试题（一）答案', '概率论与数理统计综合测试题（一）答案.pdf', 'media/resources/probability/test-1-answers.pdf', '参考答案', ['pr_event', 'pr_condition', 'pr_random', 'pr_limit', 'pr_estimate']),
   file('probability-test-2', 'probability-tests-pack', 'probability', '概率论与数理统计综合测试题（二）', '概率论与数理统计综合测试题（二）.pdf', 'media/resources/probability/test-2.pdf', '综合测试', ['pr_condition', 'pr_random', 'pr_distribution', 'pr_limit', 'pr_sample']),
-  file('probability-test-2-answers', 'probability-tests-pack', 'probability', '综合测试题（二）答案', '概率论与数理统计综合测试题（二）答案.pdf', 'media/resources/probability/test-2-answers.pdf', '参考答案', ['pr_condition', 'pr_random', 'pr_distribution', 'pr_limit', 'pr_sample'])
+  file('probability-test-2-answers', 'probability-tests-pack', 'probability', '综合测试题（二）答案', '概率论与数理统计综合测试题（二）答案.pdf', 'media/resources/probability/test-2-answers.pdf', '参考答案', ['pr_condition', 'pr_random', 'pr_distribution', 'pr_limit', 'pr_sample']),
+  ...knResources
 ];

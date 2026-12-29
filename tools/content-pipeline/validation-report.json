@@ -38,26 +38,26 @@
   "sh750KnowledgeSections": 40,
   "examsCount": 19,
   "expandedExamsCount": 4,
-  "resourcesCount": 33,
+  "resourcesCount": 43,
   "flashCardsCount": 345,
   "expandedStudyChapters": 18,
   "expandedKnowledgePoints": 54,
   "formulaItemsCount": 121,
-  "mediaFilesCount": 192,
+  "mediaFilesCount": 201,
   "paperImagesCount": 40,
   "lectureCardsCount": 42,
   "lectureMapsCount": 7,
   "dedupAliasCount": 10,
   "mindmapRichCount": 109,
   "bundleBytes": {
-    "core": 1509218,
+    "core": 1515773,
     "questions": 1886899,
     "exams": 137850,
     "maps": 273301,
-    "media": 156605,
+    "media": 157946,
     "videos": 4375,
     "derivations": 5411,
     "kp": 24669
   },
-  "mediaTotalBytes": 44326203
+  "mediaTotalBytes": 48563950
 }
