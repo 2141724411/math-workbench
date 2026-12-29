@@ -140,6 +140,8 @@ export function App() {
     );
   }
 
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const toggleGroup = (name: string) => setCollapsedGroups(prev => ({ ...prev, [name]: !prev[name] }));
   const st = s.state.settings;
   const pure = st.pure;
   const currentMeta = VIEWS.find(v => v.id === s.view) || VIEWS[0];
@@ -183,15 +185,15 @@ export function App() {
 
       <aside class={`sidebar ${s.mobileNavOpen ? 'open' : ''}`}>
         <div class="sidebar-brand" onClick={() => s.navigate(pure ? 'kb' : 'study')}>
-          <BrandLogo size={38} />
-          <div class="sb-text"><b>数学工作台</b><small>MATHEMATICS WORKSPACE</small></div>
+          <span class="era-brand-logo"><img src="./brand/e-era-logo.jpg" alt="E时代标识" width={38} height={38} /></span>
+          <div class="sb-text"><b>E时代数学工作台</b><small>EMOERA · MATH</small></div>
           <button class="icon-btn sb-close" onClick={e => { e.stopPropagation(); s.mobileNavOpen = false; window.dispatchEvent(new Event('v4-force-render')); }}>×</button>
         </div>
         <nav class="sidebar-nav">
           {classicDesktop ? classicGroups.map(g => (
-            <div key={g.name} class="nav-group">
-              <div class="nav-group-title">{g.name}</div>
-              {g.items.map(v => {
+            <div key={g.name} class={`nav-group ${collapsedGroups[g.name] ? 'collapsed' : ''}`}>
+              <button type="button" class="nav-group-title" aria-expanded={!collapsedGroups[g.name]} onClick={() => toggleGroup(g.name)}>{g.name}</button>
+              {!collapsedGroups[g.name] && g.items.map(v => {
                 const badge = badgeFor(v);
                 return (
                   <button key={v.id} type="button" class={`nav-item ${s.view === v.id ? 'active' : ''}`} data-nav={v.id} onClick={() => s.navigate(v.id)} title={v.label}>
@@ -218,15 +220,6 @@ export function App() {
         </nav>
         <div class="sidebar-bottom">
           <button class="btn sm full-btn" onClick={() => s.openIntro()}>认识工作台 / 加 QQ 群</button>
-          {s.oidcStatus === 'authenticated' && s.oidcUser ? (
-            <button class="btn sm full-btn oidc-btn" title={`已登录：${s.oidcUser.name || s.oidcUser.sub}`} onClick={() => s.oidcLogout()}>
-              <Icon name="check" size={15} /> {s.oidcUser.name || 'E时代用户'} · 退出
-            </button>
-          ) : (
-            <button class="btn sm full-btn oidc-btn" title="使用 E时代通行证 登录（可选）" onClick={() => s.startOidcLogin()}>
-              <Icon name="heart" size={15} /> E时代通行证登录
-            </button>
-          )}
         </div>
       </aside>
 
@@ -236,13 +229,22 @@ export function App() {
           {mobileShell && !['study', 'bank', 'analysis', 'settings'].includes(s.view) && (
             <button type="button" class="icon-btn m-back-btn" data-testid="m-back-btn" aria-label="返回上一页" onClick={() => s.goBack()}><span aria-hidden="true">←</span></button>
           )}
-          <div class="breadcrumb"><span class="crumb-home">数学工作台</span><span class="sep">/</span><b>{currentMeta.label}</b></div>
+          <div class="breadcrumb"><span class="crumb-home">E时代数学工作台</span><span class="sep">/</span><b>{currentMeta.label}</b></div>
           {classicDesktop && <span class="classic-version-tag" data-testid="classic-version-tag" title="经典界面 · 功能基线同 V5.2">v4.6 · 经典界面</span>}
           <GlobalSearch />
           <div class="topbar-actions">
             <button class="btn top-btn" onClick={() => s.setSetting('theme', dark ? 'light' : 'dark')}><Icon name={dark ? 'sun' : 'moon'} size={16} /> <span class="top-label">{dark ? '浅色' : '深色'}</span></button>
             <button class="btn top-btn" onClick={async () => { if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '因为热爱·所以数学 数学工作台', text: `高数学习利器，QQ群 ${QQ_GROUP}`, url: location.href }); return; } catch {} } const ok = await copyText(`${location.origin}${location.pathname} · QQ群 ${QQ_GROUP}`); s.toast(ok ? '链接与群号已复制' : '当前环境请手动复制地址栏'); }}><Icon name="share" size={16} /> <span class="top-label">分享</span></button>
             <button class="btn top-btn" onClick={() => s.exportData()}><Icon name="download" size={16} /> <span class="top-label">导出</span></button>
+            {s.oidcStatus === 'authenticated' && s.oidcUser ? (
+              <button class="btn top-btn oidc-btn oidc-top-btn" title={`已登录：${s.oidcUser.name || s.oidcUser.sub}`} onClick={() => s.oidcLogout()}>
+                <Icon name="check" size={15} /> <span class="top-label">{s.oidcUser.name || 'E时代用户'} · 退出</span>
+              </button>
+            ) : (
+              <button class="btn top-btn oidc-btn oidc-top-btn" title="使用 E时代通行证 登录（可选）" onClick={() => s.startOidcLogin()}>
+                <Icon name="heart" size={15} /> <span class="top-label">E时代通行证登录</span>
+              </button>
+            )}
           </div>
         </header>
 

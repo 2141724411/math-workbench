@@ -169,13 +169,14 @@ try {
       verTitle: document.querySelector('[data-testid="classic-version-tag"]')?.getAttribute('title') || '',
       groups: [...document.querySelectorAll('.sidebar .nav-group-title')].map(e => e.textContent.trim()),
       classicTabCount: document.querySelectorAll('.main-content .v5-hub-tabs').length,
-      oidcText: document.querySelector('.sidebar-bottom .oidc-btn')?.textContent || '',
+      oidcText: document.querySelector('.topbar-actions .oidc-btn')?.textContent || '',
+      legacyOidc: !!document.querySelector('.sidebar-bottom .oidc-btn'),
     }));
     record('2.桌面', '桌面主站为经典壳（无 mw-mobile、desk-classic 与 data-desktop-ui）',
       !shellInfo.mobileCls && shellInfo.hasDesk && shellInfo.attr === 'classic-v44', shellInfo);
     record('2.桌面', '桌面显示 v4.6 与经典界面标识、21 项分组侧栏且无 V5 二级胶囊条',
       shellInfo.ver.includes('v4.6') && shellInfo.ver.includes('经典界面') && shellInfo.verTitle.includes('基线同 V5.2') && shellInfo.groups.includes('学习空间') && shellInfo.groups.includes('训练') && shellInfo.classicTabCount === 0, shellInfo);
-    record('2.桌面', '原有 E时代通行证登录入口在侧栏可见', shellInfo.oidcText.includes('E时代'), shellInfo.oidcText);
+    record('2.桌面', 'E时代通行证登录入口在顶栏右上角且旧侧栏位置已移除', shellInfo.oidcText.includes('E时代') && !shellInfo.legacyOidc, { oidcText: shellInfo.oidcText, legacyOidc: shellInfo.legacyOidc });
 
     const routes = ['study', 'kb', 'formula', 'bank', 'exam', 'mock', 'collection', 'analysis', 'settings', 'about'];
     const routeAudit = [];
