@@ -37,19 +37,19 @@ function drawPoster(st: StatsResult, state: AppState, kpTotal: number): string {
   g.addColorStop(0, '#e8f6ff'); g.addColorStop(0.55, '#f7fbff'); g.addColorStop(1, '#ffeef6');
   ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1350);
   // 主色圆环装饰
-  ctx.strokeStyle = '#0288D1'; ctx.lineWidth = 14;
+  ctx.strokeStyle = '#1A56DB'; ctx.lineWidth = 14;
   ctx.beginPath(); ctx.arc(120, 140, 46, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#0288D1'; ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#1A56DB'; ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('∫', 120, 158); ctx.textAlign = 'left';
   ctx.font = 'bold 54px sans-serif'; ctx.fillStyle = '#102a43';
   ctx.fillText('因为热爱 · 所以数学', 200, 145);
   ctx.font = '28px sans-serif'; ctx.fillStyle = '#52667a';
   ctx.fillText('数学工作台 v4.6 · 学习战绩卡', 202, 198);
 
-  ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(2,136,209,0.12)'; ctx.shadowBlur = 30;
+  ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(26,86,219,0.12)'; ctx.shadowBlur = 30;
   ctx.beginPath(); ctx.roundRect(80, 270, 920, 430, 28); ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.fillStyle = '#0288D1'; ctx.font = 'bold 88px sans-serif';
+  ctx.fillStyle = '#1A56DB'; ctx.font = 'bold 88px sans-serif';
   ctx.fillText(`${st.rate}%`, 130, 430);
   ctx.fillStyle = '#334e68'; ctx.font = '32px sans-serif'; ctx.fillText('做题正确率', 135, 485);
 
@@ -70,7 +70,7 @@ function drawPoster(st: StatsResult, state: AppState, kpTotal: number): string {
   ctx.fillText(`考试日期：${st.examDate || '未定'}    生成日期：${todayLocalStr()}`, 80, 960);
   ctx.fillText('QQ 交流群：2154084624   |   团队 QQ：2720389941', 80, 1015);
   ctx.fillText('math developer（数学开发者）团队 · 成都工业学院 E时代社团 · 与数学协会合作', 80, 1070);
-  ctx.fillStyle = '#0288D1'; ctx.fillRect(80, 1180, 920, 4);
+  ctx.fillStyle = '#1A56DB'; ctx.fillRect(80, 1180, 920, 4);
   ctx.font = '24px sans-serif'; ctx.fillStyle = '#7b8ea0';
   ctx.fillText('C++20 领域内核 · KaTeX 0.19.1 公式渲染', 80, 1240);
   return canvas.toDataURL('image/png');

@@ -12,7 +12,7 @@ export function BrandLogo({ size = 36 }: { size?: number }) {
       <svg viewBox="0 0 64 64" width={size} height={size}>
         <defs>
           <linearGradient id="blg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#0288D1" />
+            <stop offset="0%" stop-color="#1A56DB" />
             <stop offset="100%" stop-color="#E84C88" />
           </linearGradient>
         </defs>

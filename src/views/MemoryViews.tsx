@@ -787,7 +787,7 @@ export function TreeView() {
     if (!n) return { cx: 0, cy: 0 };
     return { cx: (n.x - minX) * colW + colW / 2 + 20, cy: n.y * rowH + 45 };
   };
-  const nodeColor = (t: string) => t === 'root' ? '#0288D1' : t === 'cond' ? '#E84C88' : t === 'act' ? '#0d9488' : '#7c3aed';
+  const nodeColor = (t: string) => t === 'root' ? '#1A56DB' : t === 'cond' ? '#E84C88' : t === 'act' ? '#0d9488' : '#E84C88';
 
   const sys = store.bundles.core.sys[sysIdx];
   const kbCh = store.bundles.core.kb[sysIdx];

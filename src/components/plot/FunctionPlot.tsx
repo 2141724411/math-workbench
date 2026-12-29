@@ -204,7 +204,7 @@ export function FunctionPlot({ compact = false }: { compact?: boolean }) {
         if (!Number.isFinite(y)) continue;
         if (!started) { ctx.moveTo(sx(x), sy(0)); ctx.lineTo(sx(x), sy(y)); started = true; } else ctx.lineTo(sx(x), sy(y));
       }
-      if (started) { ctx.lineTo(sx(areaB), sy(0)); ctx.closePath(); ctx.fillStyle = 'rgba(2,136,209,.16)'; ctx.fill(); }
+      if (started) { ctx.lineTo(sx(areaB), sy(0)); ctx.closePath(); ctx.fillStyle = 'rgba(26,86,219,.16)'; ctx.fill(); }
     }
 
     // 函数曲线
@@ -216,7 +216,7 @@ export function FunctionPlot({ compact = false }: { compact?: boolean }) {
       if (!Number.isFinite(y) || Math.abs(y) > 50) { pen = false; continue; }
       if (!pen) { ctx.moveTo(sx(x), sy(y)); pen = true; } else ctx.lineTo(sx(x), sy(y));
     }
-    ctx.strokeStyle = '#0288D1'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = '#1A56DB'; ctx.lineWidth = 2.4; ctx.stroke();
 
     // 极值点
     if (showExtrema) {

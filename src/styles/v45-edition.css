@@ -88,7 +88,7 @@ html:not(.mw-mobile) .desk-classic .main-content {
 .m-guide-card.is-current {
   background: var(--panel);
   border-color: var(--accent);
-  box-shadow: 0 4px 14px rgba(2, 136, 209, .10);
+  box-shadow: 0 4px 14px rgba(26, 86, 219, .10);
 }
 .m-guide-card-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
 .m-guide-card-title b { font-size: 13.5px; color: var(--tx-1); }
