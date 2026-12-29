@@ -29,9 +29,18 @@ const L2_GENERIC = '① 明确已知与所求 → ② 写出关键关系式 → 
 const SH750_L1 = '先读题圈出已知条件与所求（原书题干图），回忆对应章节的定义或公式再动笔；完整过程见下方原书解析图。';
 const SH750_L2 = '① 读题标注已知与所求 → ② 写出对应定义/公式 → ③ 按步骤化简计算 → ④ 对照解析图逐行核对，找出自己卡住的那一步。';
 
+/** 线代 / 概率原卷图题库（lq-）：按学科给读题框架，不臆测具体解法 */
+const LQ_L1_LIN = '先读题（原卷题干图）圈出已知矩阵、向量或方程组，判断考的是哪一章：行列式、矩阵运算、逆矩阵与秩、线性相关、线性方程组、特征值、相似对角化还是二次型。';
+const LQ_L2_LIN = '① 读题标注已知条件 → ② 写出该章的定义或公式（|A−λE|=0、r(A)、基础解系、正定判别…）→ ③ 按步骤化简计算 → ④ 对照原卷答案图逐行核对。';
+const LQ_L1_PR = '先读题（原卷题干图）圈出事件、随机变量或样本条件，判断考的是哪一章：事件与概率、条件概率与独立、常见分布、二维分布、数字特征、极限定理、抽样分布还是参数估计。';
+const LQ_L2_PR = '① 读题标注已知与所求 → ② 写出对应的分布或公式（全概率、贝叶斯、E(X)、D(X)、标准化…）→ ③ 代入计算 → ④ 对照原卷答案图核对。';
+
 /** 生成指定题目的三级提示前两级（L3 = 现有解析） */
 export function buildHints(q) {
   if (String(q.id || '').startsWith('sh750-')) return { l1: SH750_L1, l2: SH750_L2 };
+  if (String(q.id || '').startsWith('lq-')) {
+    return q.subject === 'probability' ? { l1: LQ_L1_PR, l2: LQ_L2_PR } : { l1: LQ_L1_LIN, l2: LQ_L2_LIN };
+  }
   const topic = q.topic || '';
   const l1Pool = L1_BY_TOPIC[topic] || [L1_GENERIC];
   const l1 = l1Pool[(parseInt(String(q.id).replace(/\D/g, ''), 10) || 0) % l1Pool.length];

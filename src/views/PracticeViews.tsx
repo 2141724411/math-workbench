@@ -269,18 +269,19 @@ export function ExamView() {
   const [kw, setKw] = useState('');
   const questionMap = useMemo(() => new Map(store.bundles.qb.questions.map(q => [q.id, q])), []);
   const visibleExams = exams.map((e, index) => ({ e, index })).filter(({ e }) => subject === 'all' || (e.subject || 'calculus') === subject);
-  const transcribedCount = exams.filter(e => (e.resourceIds || []).length > 0).length;
+  const transcribedCount = exams.filter(e => (e.resourceIds || []).length > 0 && !e.full).length;
+  const fullCount = exams.filter(e => e.full).length;
 
   if (idx < 0 || !exams[idx]) {
     return (
       <div data-view-id="exam" class="view-section">
-        <div class="page-head"><div><h1>期末真题</h1><div class="sub">{exams.length} 套期末 / 考研卷 · 含 {transcribedCount} 套资料精选转录卷 · 同源题共享作答、错题、收藏与笔记</div></div></div>
+        <div class="page-head"><div><h1>期末真题</h1><div class="sub">{exams.length} 套期末 / 考研卷 · 含 {transcribedCount} 套资料精选转录卷、{fullCount} 套原卷全卷 · 同源题共享作答、错题、收藏与笔记</div></div></div>
         <SubjectTabs value={subject} onChange={v => { setSubject(v); setIdx(-1); setKw(''); }} />
-        <div class="list-count">显示 {visibleExams.length} / {exams.length} 套 · “精选转录”不等同于官方完整原卷，校对状态见资料库</div>
+        <div class="list-count">显示 {visibleExams.length} / {exams.length} 套 · “精选转录”是原卷节选转录，“原卷全卷”为原卷逐题切片（题干图 + 答案图），校对状态见资料库</div>
         <div class="exam-grid">
           {visibleExams.map(({ e, index }) => (
             <button key={e.id || index} class="card exam-card" onClick={() => { setIdx(index); setOpenMap({}); setShowAll(false); }}>
-              <div class="exam-kind">{(e.resourceIds || []).length ? '资料同步 · 精选转录' : '真题精编'} #{index + 1}</div>
+              <div class="exam-kind">{e.full ? '资料同步 · 原卷全卷' : (e.resourceIds || []).length ? '资料同步 · 精选转录' : '真题精编'} #{index + 1}</div>
               <h3>{e.name}</h3>
               <p class="muted">{e.source || '内置真题库'}</p>
               <div class="exam-foot"><span class="tag accent-tag">{e.questions.length} 道题</span><span class="accent-text">开始练习 →</span></div>

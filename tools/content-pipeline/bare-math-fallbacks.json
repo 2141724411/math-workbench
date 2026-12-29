@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "raw": "\\prod_{1\\le i",
+    "tex": "\\prod_{1\\le i"
+  },
+  {
+    "raw": "\\begin{vmatrix}1",
+    "tex": "\\begin{vmatrix}1"
+  },
+  {
+    "raw": "x_n^{n-1}\\end{vmatrix}=\\prod_{1\\le i",
+    "tex": "x_{n}^{n-1}\\end{vmatrix}=\\prod_{1\\le i"
+  },
+  {
+    "raw": "R(A^*)=\\begin{cases}n",
+    "tex": "R(A^{*})=\\begin{cases}n"
+  }
+]

@@ -13,6 +13,7 @@ import { buildHints } from './v5-hints.mjs';
 import { buildKpIndex, attachKpIds, matchKbSectionKpIds } from './v5-kp.mjs';
 import { sh750Questions, sh750Meta, sh750KnowledgeSections } from './sh750-content.mjs';
 import { rdyQuestions, rdyMeta, rdyExams } from './rdy-content.mjs';
+import { lqQuestions, lqMeta, lqExams, lqImgKeys } from './lq-content.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -276,12 +277,15 @@ const META = { ...loadRaw('META') };
 // 新增科目沿用同一 META 结构；高数原有 0-0…7-x 键完全不动。
 expandedStudy.forEach((ch, i) => {
   const ci = kbRaw.length - expandedStudy.length + i;
-  const s = ch.sections[0];
-  META[`${ci}-0`] = {
-    p: `前置：${i === 0 || i === 8 ? '基础代数与函数知识' : '按本课程章节顺序复习前置知识'}`,
-    c: s.defs.map(d => d.c),
-    tr: [...s.traps]
-  };
+  ch.sections.forEach((s, si) => {
+    META[`${ci}-${si}`] = {
+      p: si === 0
+        ? `前置：${i === 0 || i === 8 ? '基础代数与函数知识' : '按本课程章节顺序复习前置知识'}`
+        : `本节接「${String(ch.sections[0].title).trim()}」，先把前一节的概念过一遍再练本节。`,
+      c: s.defs.map(d => d.c),
+      tr: [...s.traps]
+    };
+  });
 });
 // 构建闪卡完整牌组（公式卡 + META 概念结论/陷阱卡）
 const flashDeck = [];
@@ -309,7 +313,7 @@ try {
   throw new Error('题库查重门禁未通过（存在未人工裁决的高相似候选题对），已停止构建。请先裁决 dedup-decisions.json。\n' + String(err.stderr || err.stdout || err.message));
 }
 const qDedupBundle = loadRaw('QUESTIONS_DEDUP');
-const qRaw = [...qDedupBundle.questions, ...expandedQuestions, ...sh750Questions, ...rdyQuestions];
+const qRaw = [...qDedupBundle.questions, ...expandedQuestions, ...sh750Questions, ...rdyQuestions, ...lqQuestions];
 const dedupAlias = qDedupBundle.dedupAlias || {};
 const inExamsMap = qDedupBundle.inExams || {};
 const multiSolRaw = loadRaw('MULTI_SOL_DEDUP');
@@ -326,7 +330,7 @@ const questions = qRaw.map(q => {
     course: q.course || 'both', src: q.src || '', sid: q.sid || null, text: q.text || '',
     resourceIds: q.resourceIds || [], verification: q.verification || '',
     ans: q.ans, ansText: q.ansText || null,
-    inExams: q.examId ? [expandedExamMeta.find(e => e.id === q.examId)?.name || q.examId] : (inExamsMap[id] || []),
+    inExams: q.examId ? [((expandedExamMeta.find(e => e.id === q.examId) || lqExams.find(e => e.id === q.examId))?.name) || q.examId] : (inExamsMap[id] || []),
     qAst: q.qAst || plainToAst(q.q, `q/${id}`),
     optsAst: q.optsAst || (q.opts || []).map((o, i) => plainToAst(o, `q/${id}/opt${i}`)),
     expAst: q.expAst || plainToAst(q.exp || '', `q/${id}/exp`),
@@ -381,7 +385,20 @@ const expandedExams = expandedExamMeta.map((e, ei) => ({
     };
   })
 }));
-const exams = [...legacyExams, ...expandedExams, ...rdyExams.map((e, i) => ({ ...e, index: legacyExams.length + expandedExams.length + i }))];
+const rdyExamsBuilt = rdyExams.map((e, i) => ({ ...e, index: legacyExams.length + expandedExams.length + i }));
+const lqExamsBuilt = lqExams.map((e, ei) => ({
+  ...e, index: legacyExams.length + expandedExams.length + rdyExamsBuilt.length + ei,
+  questions: e.questionIds.map(qid => {
+    const q = questions.find(x => x.id === qid);
+    if (!q) throw new Error(`套卷 ${e.id} 引用了不存在的题目 ${qid}`);
+    return {
+      id: q.id, topic: q.topic, subject: q.subject, kp: q.kp, resourceIds: q.resourceIds,
+      qAst: q.qAst, optionsAst: q.optsAst, answerIndex: q.type === 'choice' && typeof q.ans === 'number' ? q.ans : null,
+      answerAst: q.ansAst, solutionAst: q.expAst, ans: q.ans, ansText: q.ansText
+    };
+  })
+}));
+const exams = [...legacyExams, ...expandedExams, ...rdyExamsBuilt, ...lqExamsBuilt];
 
 // ---------------- 6. 原卷与媒体 WebP 独立文件 + SHA-256 清单 ----------------
 const mediaFiles = {};
@@ -675,8 +692,11 @@ if (!study[0].sections.some(s => s.id === 'c1s4b' && s.num === '1.5' && s.title.
 }
 if (qDedupBundle.questions.length !== 644) throw new Error(`原高数题库查重后题数异常（应为 644）：${qDedupBundle.questions.length}`);
 if (sh750Questions.length !== 750) throw new Error(`宋浩750题库导入数量异常（应为 750）：${sh750Questions.length}`);
-if (questions.length !== 644 + expandedQuestions.length + sh750Questions.length + rdyQuestions.length) throw new Error(`扩充后题库题数异常：${questions.length}`);
+if (questions.length !== 644 + expandedQuestions.length + sh750Questions.length + rdyQuestions.length + lqQuestions.length) throw new Error(`扩充后题库题数异常：${questions.length}`);
 if (rdyQuestions.length !== rdyMeta.items.length) throw new Error(`任大源模拟卷导入数量异常：${rdyQuestions.length}`);
+if (lqQuestions.length !== 149) throw new Error(`线代/概率全卷题库导入数量异常（应为 149）：${lqQuestions.length}`);
+if (lqQuestions.length !== lqMeta.items.filter(it => it.id).length) throw new Error(`LQ_META 新题数量与导入不一致：${lqQuestions.length}`);
+if (lqExams.length !== 7) throw new Error(`线代/概率全卷套卷数异常（应为 7）：${lqExams.length}`);
 const uniqueQuestionIds = new Set(questions.map(q => q.id));
 if (uniqueQuestionIds.size !== questions.length) throw new Error('题库存在重复 ID');
 for (const e of expandedExams) if (!e.questions.length) throw new Error(`新增真题卷为空: ${e.id}`);
@@ -728,10 +748,51 @@ for (const e of expandedExams) if (!e.questions.length) throw new Error(`新增�
 for (const q of expandedQuestions) {
   for (const rid of q.resourceIds || []) if (!resources.some(r => r.id === rid)) throw new Error(`题目 ${q.id} 引用了不存在资料 ${rid}`);
 }
-for (const c of expandedStudy) {
-  const s = c.sections[0];
-  if (!s.defs.length || !s.formulas.length || !s.notes.length || !s.traps.length) throw new Error(`新增章节内容不完整: ${c.id}`);
+// ===== 线代 / 概率 7 套卷全卷（lq）门禁 =====
+{
+  for (const q of lqQuestions) {
+    for (const rid of q.resourceIds || []) if (!resources.some(r => r.id === rid)) throw new Error(`题目 ${q.id} 引用了不存在资料 ${rid}`);
+    if (q.type === 'choice') {
+      if (!Number.isInteger(q.ans) || q.ans < 0 || q.ans >= q.opts.length) throw new Error(`lq 客观题 ${q.id} 答案下标非法: ${q.ans}`);
+      if (q.lq.kind === 'judge' && q.opts.length !== 2) throw new Error(`lq 判断题 ${q.id} 选项数应为 2: ${q.opts.length}`);
+    } else if (q.ans !== null) throw new Error(`lq 主观题 ${q.id} 不应带答案下标`);
+    if (!q.lq.stem || !q.qAst.length || q.qAst[0].t !== 'img') throw new Error(`lq 题 ${q.id} 缺少题干图`);
+    if (q.type === 'solve' && (!q.lq.sol || q.expAst[0]?.t !== 'img')) throw new Error(`lq 主观题 ${q.id} 缺少答案图`);
+  }
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'sh750', 'packs', 'manifest.json'), 'utf8'));
+  const lqPackBufs = new Map();
+  const lqSeen = new Set();
+  for (const [key, label] of lqImgKeys) {
+    if (lqSeen.has(key)) continue;
+    lqSeen.add(key);
+    const e = manifest.files[key];
+    if (!e || typeof e !== 'object') throw new Error(`lq ${label}未登记分包: ${key}`);
+    let buf = lqPackBufs.get(e.f);
+    if (!buf) {
+      const fp = path.join(ROOT, 'public', 'sh750', 'packs', e.f);
+      if (!fs.existsSync(fp)) throw new Error(`lq 分包缺失: ${e.f}`);
+      buf = fs.readFileSync(fp);
+      lqPackBufs.set(e.f, buf);
+    }
+    if (!Number.isInteger(e.o) || !Number.isInteger(e.l) || e.o < 0 || e.l < 12 || e.o + e.l > buf.length) throw new Error(`lq ${label}偏移越界: ${key}`);
+    if (buf.slice(e.o, e.o + 4).toString() !== 'RIFF' || buf.slice(e.o + 8, e.o + 12).toString() !== 'WEBP') throw new Error(`lq ${label}不是合法 WebP: ${key}`);
+  }
+  for (const e of lqExamsBuilt) {
+    if (!e.questions.length) throw new Error(`lq 套卷为空: ${e.id}`);
+    if (e.questions.length !== e.questionIds.length) throw new Error(`lq 套卷题数不一致: ${e.id}`);
+  }
+  const lqTotal = lqExamsBuilt.reduce((a, e) => a + e.questions.length, 0);
+  if (lqTotal !== lqMeta.items.length) throw new Error(`lq 套卷总题数异常（应为 ${lqMeta.items.length}）：${lqTotal}`);
+  console.log(`[lq] 线代/概率 7 套卷全卷导入校验通过：新题 ${lqQuestions.length} 张图题、复用 ${lqMeta.items.length - lqQuestions.length} 题；套卷 ${lqExams.length} 套 / ${lqTotal} 题，题图键 ${lqSeen.size} 个`);
 }
+for (const c of expandedStudy) {
+  if (c.sections.length !== 3) throw new Error(`新增章节应为 3 节: ${c.id} (${c.sections.length})`);
+  for (const s of c.sections) {
+    if (!s.defs.length || !s.formulas.length || !s.notes.length || !s.traps.length) throw new Error(`新增章节内容不完整: ${s.id}`);
+    if (!s.examples.length) throw new Error(`新增章节缺少例题: ${s.id}`);
+  }
+}
+if (expandedStudy.reduce((n, c) => n + c.sections.length, 0) !== 54) throw new Error(`线代/概率自学课堂应为 54 节: ${expandedStudy.reduce((n, c) => n + c.sections.length, 0)}`);
 // V4.4《高数不挂科（上）》2025 最终版门禁：原书合集、66 页逐页图、18 节原书页码与开悟笔记缺一不可。
 {
   const buke = resources.find(r => r.id === 'buke-2025-pack');
@@ -829,8 +890,9 @@ const report = {
   studyChapter1Toc: toc,
   lhopitalSection: study[0].sections.find(s => s.id === 'c1s4b')?.title,
   questionsCount: questions.length, legacyQuestionsCount: qDedupBundle.questions.length, expandedQuestionsCount: expandedQuestions.length, sh750QuestionsCount: sh750Questions.length, sh750ChoiceCount: sh750Meta.items.filter(x => x.type === 'choice').length, sh750KnowledgeCount: (sh750Meta.knowledge || []).length, sh750KnowledgeSections: sh750KnowledgeSections.length,
+  lqQuestionsCount: lqQuestions.length, lqExamsCount: lqExams.length, lqExamQuestionsTotal: lqMeta.items.length,
   examsCount: exams.length, expandedExamsCount: expandedExams.length, resourcesCount: resources.length, flashCardsCount: flashDeck.length,
-  expandedStudyChapters: expandedStudy.length, expandedKnowledgePoints: expandedOutline().reduce((n, c) => n + c.items.length, 0),
+  expandedStudyChapters: expandedStudy.length, expandedStudySections: expandedStudy.reduce((n, c) => n + c.sections.length, 0), expandedKnowledgePoints: expandedOutline().reduce((n, c) => n + c.items.length, 0),
   formulaItemsCount: formulaSheet.reduce((a, g) => a + g.items.length, 0),
   mediaFilesCount: Object.keys(mediaFiles).length,
   paperImagesCount: Object.values(paperPages).reduce((a, arr) => a + arr.length, 0),

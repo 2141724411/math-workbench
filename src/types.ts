@@ -57,7 +57,7 @@ export interface ExamPaperItem {
   id: string; topic: string; subject?: SubjectId; kp?: string; resourceIds?: string[]; qAst: Inline[]; optionsAst: Inline[][]; answerIndex: number | null;
   answerAst: Inline[]; solutionAst: Inline[]; ans?: number | string | string[] | null; ansText?: string | null;
 }
-export interface ExamPaper { id?: string; subject?: SubjectId; resourceIds?: string[]; name: string; source: string; index: number; questions: ExamPaperItem[] }
+export interface ExamPaper { id?: string; subject?: SubjectId; resourceIds?: string[]; full?: boolean; name: string; source: string; index: number; questions: ExamPaperItem[] }
 export interface PaperMeta { key: string; name: string; kind: string; source: string; text: string; pageCount: number; images: string[] }
 export interface LectureShot { i: number; n: number; g: string; src: string; sha256: string; bytes: number }
 export interface MindNode { t: string; d?: string; scope?: string; topic?: string; q?: string; cards?: string[]; c?: MindNode[] }
