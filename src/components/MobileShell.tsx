@@ -242,6 +242,7 @@ export function MobileInstallEntry() {
           {st.notice && <p class="m-entry-notice" role="status" data-testid="m-entry-notice">{st.notice}</p>}
         </>
       )}
+      <p style="margin:10px 0 0;font-size:13px;line-height:1.6"><a href="./download.html" data-testid="m-apk-download-link" style="color:var(--accent);text-decoration:underline">下载安卓安装包（候选包 · 待真机验收）</a></p>
     </div>
   );
 }
