@@ -175,7 +175,7 @@ export function BankView() {
               else store.goBack();
             }}>← 返回{fromLabel(vp.from)}</button>
           )}
-          <button class="btn primary sm" onClick={pickRandom}>🎲 随机练一题</button>
+          <button class="btn primary sm" onClick={pickRandom}>随机练一题</button>
           {randomId && <button class="btn sm" onClick={() => setRandomId(null)}>返回列表</button>}
           <button class="btn sm" onClick={() => store.confirm('清空刷题进度', '将清空所有题目的作答记录、错题本和连对计数（保留收藏、笔记与考点勾选），确定吗？', async () => { await store.act('clearRecords', { confirm: true, clearWrong: true }); setRandomId(null); store.toast('刷题进度已清空'); }, true)}>清空进度</button>
         </div>
@@ -188,6 +188,7 @@ export function BankView() {
           </div>
           <button type="button" class="btn sm" data-testid="m-focus-toggle" onClick={toggleFocusMode}>{focusMode ? '列表模式' : '单题模式'}</button>
           <button type="button" class={`btn sm ${filtersOpen ? 'primary' : ''}`} data-testid="m-filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(v => !v)}>{filtersOpen ? '收起筛选' : '筛选 / 搜索'}</button>
+          <button type="button" class="btn sm m-clear-btn" data-testid="m-clear-progress" onClick={() => store.confirm('清空刷题进度', '将清空所有题目的作答记录、错题本和连对计数（保留收藏、笔记与考点勾选），确定吗？', async () => { await store.act('clearRecords', { confirm: true, clearWrong: true }); setRandomId(null); store.toast('刷题进度已清空'); }, true)}>清空进度</button>
           {focusMode && items.length > 0 && (
             <div class="m-bank-progress" aria-hidden="true"><i style={{ width: `${Math.min(100, ((safeFocusIdx + 1) / Math.max(1, items.length)) * 100)}%` }} /></div>
           )}
@@ -210,6 +211,7 @@ export function BankView() {
       </div>
 
       <div class={`toolbar-wrap m-bank-toolbar ${filtersOpen ? 'open' : ''}`}>
+        {mobileShell && <div class="m-filter-stat">共 {result.total} 题 · 已做 {st.done}/{st.totalQ} · 正确率 {st.rate}%</div>}
         <SubjectTabs value={subject} onChange={v => { setSubject(v); setTopic('all'); setPage(0); setRandomId(null); }} />
         <input class="input search-input" placeholder="搜索题干、编号或知识点…" value={queryInput} onInput={e => { setQueryInput((e.target as HTMLInputElement).value); setRandomId(null); }} />
         <div class="seg wrap-seg v5-status-tabs" role="tablist" aria-label="做题状态">
@@ -598,7 +600,7 @@ export function MockView() {
             <div class="sub">交卷成绩由 C++ 内核计算 · 共 {review.total} 题：答对 {review.correct}、答错 {wrongCount - pendingSelfCount}、未答 {unAnsweredCount}{pendingSelfCount ? `、待自评 ${pendingSelfCount}` : ''} · 用时 {fmtDuration(review.secs)}</div>
           </div>
           <div class="page-head-actions">
-            <button class="btn" onClick={addReviewWrongToBook}>📕 错题一键加入错题本</button>
+            <button class="btn" onClick={addReviewWrongToBook}>错题一键加入错题本</button>
             <button class="btn primary" onClick={() => { setReview(null); setRunning(false); }}>再来一套</button>
           </div>
         </div>
@@ -721,7 +723,7 @@ export function MockView() {
           </div>
         </div>
 
-        <div class="mock-closed-tip">🔒 闭卷考试模式：选项可随时修改，不会自动跳题、不提前显示对错；全部答完后交卷查看整卷复盘。</div>
+        <div class="mock-closed-tip">闭卷考试模式：选项可随时修改，不会自动跳题、不提前显示对错；全部答完后交卷查看整卷复盘。</div>
 
         <div class="mock-body-layout">
           <div class="mock-q-area">
@@ -789,7 +791,7 @@ export function MockView() {
       <div class="settings-col">
         {store.state.mocklast && store.state.mocklast.snapshot?.qs?.length ? (
           <div class="card resume-card" data-last-review="true">
-            <h3>📋 最近一次整卷复盘</h3>
+            <h3>最近一次整卷复盘</h3>
             <p class="muted">{store.state.mocklast.paper} · 得分 <b class="accent-text">{store.state.mocklast.score}</b>（答对 {store.state.mocklast.correct}/{store.state.mocklast.total}）· 用时 {fmtDuration(store.state.mocklast.secs)}</p>
             <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
               <button class="btn primary" onClick={() => { setReviewFilter('all'); setReview(store.state.mocklast!); }}>查看上次整张卷子复盘</button>
@@ -804,7 +806,7 @@ export function MockView() {
           </div>
         )}
         <div class="card">
-          <h3>📄 真题整卷模考</h3>
+          <h3>真题整卷模考</h3>
           <p class="muted" style="margin-bottom:12px">全站共 {store.bundles.eb.exams.length} 套，当前科目显示 {visibleExamEntries.length} 套。闭卷作答期间可自由改选选项、不显示答案，交卷后统一出分并展示整张卷子。</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <select class="select grow" value={paperIdx} onChange={e => setPaperIdx(Number((e.target as HTMLSelectElement).value))}>
@@ -816,7 +818,7 @@ export function MockView() {
         </div>
 
         <div class="card">
-          <h3>🎲 智能组卷（C++ 筛选 + 题库 {store.bundles.qb.questions.length} 题）</h3>
+          <h3>智能组卷（C++ 筛选 + 题库 {store.bundles.qb.questions.length} 题）</h3>
           <p class="muted" style="margin:6px 0 12px">约 40% 选择题 + 60% 填空/解答题。闭卷作答、交卷评分后可整卷复盘、一键收录错题。</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <select class="select" value={count} onChange={e => setCount(Number((e.target as HTMLSelectElement).value))}>

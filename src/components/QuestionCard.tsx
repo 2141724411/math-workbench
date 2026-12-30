@@ -91,7 +91,7 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
         {rec && <span class={`tag ${rec.ok ? 's1' : 's2'}`} data-q-status={rec.ok ? 'done-correct' : 'done-wrong'}>{rec.ok ? '✓ 已做·对' : '✗ 已做·错'}</span>}
         {!rec && <span class="tag q-untried-tag" data-q-status="untried">未做</span>}
         <div class="q-top-actions">
-          <button type="button" class={`icon-btn ${note || noteDraft ? 'accent' : ''}`} title="我的笔记" onClick={() => setNoteOpen(!noteOpen)}>📝</button>
+          <button type="button" class={`icon-btn ${note || noteDraft ? 'accent' : ''}`} title="我的笔记" onClick={() => setNoteOpen(!noteOpen)}>记</button>
           <button type="button" class={`icon-btn ${isFav ? 'warn' : ''}`} title={isFav ? '取消收藏' : '收藏'} onClick={() => store.act('toggleFav', { id: q.id })}>
             {isFav ? '★' : '☆'}
           </button>
@@ -134,13 +134,13 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
           </div>
         </div>
       )}
-      {!noteOpen && note && <div class="my-note">📝 {note}</div>}
+      {!noteOpen && note && <div class="my-note">{note}</div>}
 
       {showHints && q.hints && (
         <div class="q-hints" data-hints-for={q.id}>
-          <button type="button" class={`btn sm ${hintLevel >= 1 ? 'primary' : ''}`} aria-expanded={hintLevel >= 1} onClick={() => { setHintLevel(l => Math.max(l, 1)); if (hintLevel < 1) recordHint(q.id, 1); }}>💡 思路提示</button>
-          <button type="button" class={`btn sm ${hintLevel >= 2 ? 'primary' : ''}`} disabled={hintLevel < 1} aria-expanded={hintLevel >= 2} onClick={() => { setHintLevel(l => Math.max(l, 2)); if (hintLevel < 2) recordHint(q.id, 2); }}>🧭 关键步骤</button>
-          <button type="button" class={`btn sm ${hintLevel >= 3 ? 'primary' : ''}`} disabled={hintLevel < 2} onClick={() => { setHintLevel(3); setRevealed(true); recordHint(q.id, 3); }}>📖 完整解答</button>
+          <button type="button" class={`btn sm ${hintLevel >= 1 ? 'primary' : ''}`} aria-expanded={hintLevel >= 1} onClick={() => { setHintLevel(l => Math.max(l, 1)); if (hintLevel < 1) recordHint(q.id, 1); }}>思路提示</button>
+          <button type="button" class={`btn sm ${hintLevel >= 2 ? 'primary' : ''}`} disabled={hintLevel < 1} aria-expanded={hintLevel >= 2} onClick={() => { setHintLevel(l => Math.max(l, 2)); if (hintLevel < 2) recordHint(q.id, 2); }}>关键步骤</button>
+          <button type="button" class={`btn sm ${hintLevel >= 3 ? 'primary' : ''}`} disabled={hintLevel < 2} onClick={() => { setHintLevel(3); setRevealed(true); recordHint(q.id, 3); }}>完整解答</button>
         </div>
       )}
       {showHints && q.hints && hintLevel >= 1 && (
@@ -159,9 +159,9 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
           </>
         )}
         {q.hasMulti && (
-          <button type="button" class="btn sm purple-text" onClick={() => { setAltOpen(!altOpen); if (!revealed) setRevealed(true); }}>{altOpen ? '收起解法二' : '💡 解法二'}</button>
+          <button type="button" class="btn sm purple-text" onClick={() => { setAltOpen(!altOpen); if (!revealed) setRevealed(true); }}>{altOpen ? '收起解法二' : '解法二'}</button>
         )}
-        <button type="button" class={`btn sm subtle ${reason ? 'has-reason' : ''}`} onClick={() => { const el = document.getElementById(`rp-${q.id}`); if (el) el.classList.toggle('open'); }}>🏷 {reason ? REASON_NAMES[reason] : '错因'}</button>
+        <button type="button" data-action="reason" class={`btn sm subtle ${reason ? 'has-reason' : ''}`} onClick={() => { const el = document.getElementById(`rp-${q.id}`); if (el) el.classList.toggle('open'); }}>{reason ? REASON_NAMES[reason] : '错因'}</button>
         {q.topic && <button type="button" class="btn sm subtle" data-action="goto-knowledge" onClick={() => {
           // V5.1：优先按题目 kpIds 找知识库中对应那一节，找不到再退回章节级 topic
           const kb: any[] = store.bundles.core.kb || [];
@@ -193,7 +193,7 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
           <div><b>答案：</b>{correctLabel()}{selResult && <span class={`ans-badge ${selResult.ok ? 'ok' : 'bad'}`}>{selResult.ok ? '回答正确' : '回答错误'}</span>}{judgeResult && !selResult && <span class={`ans-badge ${judgeResult.ok ? 'ok' : 'bad'}`}>{judgeResult.ok ? '自评：已掌握' : '自评：需巩固'}</span>}</div>
           <div style="margin-top:8px"><b>解析：</b><Rich nodes={q.expAst} /></div>
           {altOpen && q.hasMulti && store.bundles.qb.multiSolAst[q.id] && (
-            <div class="alt-sol"><b class="purple-text">💡 解法二</b><div style="margin-top:6px"><Rich nodes={store.bundles.qb.multiSolAst[q.id]} /></div></div>
+            <div class="alt-sol"><b class="purple-text">解法二</b><div style="margin-top:6px"><Rich nodes={store.bundles.qb.multiSolAst[q.id]} /></div></div>
           )}
         </div>
       )}

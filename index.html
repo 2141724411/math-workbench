@@ -38,12 +38,56 @@
 <body>
   <div id="app">
     <noscript><p style="padding:24px;text-align:center">请启用 JavaScript 以运行数学工作台（离线学习数据保存在你的浏览器本机）。</p></noscript>
-    <div class="boot-splash">
+    <div class="boot-splash" id="boot-splash">
       <div class="boot-logo">∫</div>
       <div class="boot-title">因为热爱 · 所以数学</div>
-      <div class="boot-sub">正在启动 C++20 数学内核与 KaTeX 渲染引擎…</div>
+      <div class="boot-sub" id="boot-sub">正在准备运行环境…</div>
+      <div class="boot-detail" id="boot-detail"></div>
+      <div class="boot-fail" id="boot-fail" hidden>
+        <button type="button" onclick="location.reload()">重新加载</button>
+        <button type="button" onclick="window.__V4_BOOT_CLEAR__()">清除离线缓存并重载</button>
+      </div>
     </div>
   </div>
+  <script>
+    // 启动看门狗：WASM / 内容资源挂住时不再无限停在启动文字，给出可读原因与恢复入口。
+    (function () {
+      var sub = document.getElementById('boot-sub');
+      var detail = document.getElementById('boot-detail');
+      var failBox = document.getElementById('boot-fail');
+      var failed = false;
+      window.__V4_BOOT_STAGE__ = 'bootstrap';
+      window.__V4_BOOT_SET__ = function (msg, extra) {
+        if (sub && msg) sub.textContent = msg;
+        if (detail && extra !== undefined) detail.textContent = extra;
+      };
+      window.__V4_BOOT_FAIL__ = function (reason) {
+        if (failed || window.__V4_READY__) return;
+        failed = true;
+        window.__V4_BOOT_ERROR__ = String(reason || '未知启动错误');
+        if (sub) sub.textContent = '启动未完成：' + window.__V4_BOOT_ERROR__;
+        if (failBox) failBox.hidden = false;
+      };
+      window.__V4_BOOT_CLEAR__ = function () {
+        if ('caches' in window) {
+          caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })
+            .finally(function () { location.reload(); });
+        } else { location.reload(); }
+      };
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
+          window.__V4_BOOT_FAIL__('资源无法加载：' + (t.src || t.href || '未知资源'));
+        } else if (e.message) { window.__V4_BOOT_FAIL__(e.message); }
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        window.__V4_BOOT_FAIL__(String((e.reason && e.reason.message) || e.reason || '未捕获的异步错误'));
+      });
+      setTimeout(function () {
+        if (!window.__V4_READY__) window.__V4_BOOT_FAIL__('内核或内容加载超过 12 秒（当前阶段：' + window.__V4_BOOT_STAGE__ + '）。请检查网络，或清除离线缓存后重试。');
+      }, 12000);
+    })();
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

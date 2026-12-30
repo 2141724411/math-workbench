@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { store, useStore, VIEWS, type ViewId } from './store';
-import { V5HubTabs, V5HubNav, V5BottomNav, LearningPath } from './components/V5Nav';
+import { V5HubTabs, V5HubNav, V5BottomNav } from './components/V5Nav';
 import { BrandLogo, Icon, ModalHost, ToastHost, Rich } from './components/ui';
 import { LAZY_VIEWS } from './components/LazyView';
 import { MobileShellExtras, MobileDesktopHint } from './components/MobileShell';
@@ -12,6 +12,7 @@ import { AboutView, SettingsView } from './views/SystemViews';
 import { ResourceView } from './views/ResourceView';
 import { VideoView, AnalysisView, WeakView, FavoritesView, RecommendView, ReviewView } from './views/V5Views';
 import { PURE_VIEWS, copyText, openExternal, plainInlineText } from './lib/utils';
+import { handleLoginClick } from './lib/loginEntry';
 
 declare const __SINGLE_FILE__: boolean;
 // 离线单文件必须静态打包全部视图（file:// 无法加载额外 chunk）；Web 走路由懒加载
@@ -74,8 +75,8 @@ function GlobalSearch() {
       <kbd>⌘K</kbd>
       {focus && q.trim() && (
         <div class="search-dropdown">
-          {results.study.length > 0 && <div class="sd-group"><div class="sd-title">自学课堂</div>{results.study.map((s, i) => <button key={i} onMouseDown={() => go('study', { chapter: s.chapter, secIndex: s.secIndex })}>📖 {s.label}</button>)}</div>}
-          {results.kb.length > 0 && <div class="sd-group"><div class="sd-title">知识库</div>{results.kb.map((s, i) => <button key={i} onMouseDown={() => go('kb', { ch: s.ch, sec: s.sec })}>📚 {s.t}</button>)}</div>}
+          {results.study.length > 0 && <div class="sd-group"><div class="sd-title">自学课堂</div>{results.study.map((s, i) => <button key={i} onMouseDown={() => go('study', { chapter: s.chapter, secIndex: s.secIndex })}>{s.label}</button>)}</div>}
+          {results.kb.length > 0 && <div class="sd-group"><div class="sd-title">知识库</div>{results.kb.map((s, i) => <button key={i} onMouseDown={() => go('kb', { ch: s.ch, sec: s.sec })}>{s.t}</button>)}</div>}
           {results.questions.length > 0 && <div class="sd-group"><div class="sd-title">题库题目</div>{results.questions.map(s => <button key={s.id} onMouseDown={() => go('bank', { qid: s.id })}>#{s.id} {plainInlineText(s.qAst).slice(0, 38)}</button>)}</div>}
           {!hasAny && <div class="sd-empty">未找到匹配内容</div>}
         </div>
@@ -135,7 +136,10 @@ export function App() {
         <BrandLogo size={56} />
         <h2>启动遇到问题</h2>
         <p style="max-width:560px;text-align:center;color:var(--tx-2);line-height:1.8">{s.fatalError || '正在初始化…'}</p>
-        <button class="btn primary" onClick={() => location.reload()}>重新加载</button>
+        <div class="boot-fail-actions">
+          <button class="btn primary" onClick={() => location.reload()}>重新加载</button>
+          <button class="btn" onClick={() => (window as any).__V4_BOOT_CLEAR__?.()}>清除离线缓存并重载</button>
+        </div>
       </div>
     );
   }
@@ -175,12 +179,6 @@ export function App() {
       data-desktop-ui={classicDesktop ? 'classic-v44' : undefined}
     >
       {isMobileOnlyEntry() && <MobileDesktopHint />}
-      {st.flyOn && !pure && (
-        <div class="fly-quotes" aria-hidden="true">
-          {s.bundles.core.quotes.slice(0, 8).map((q, i) => <span key={i} style={{ left: `${8 + (i * 11) % 82}%`, animationDelay: `${i * -5}s`, animationDuration: `${38 + i * 4}s` }}>{q.q.slice(0, 22)}</span>)}
-        </div>
-      )}
-
       <div class={`mobile-nav-scrim ${s.mobileNavOpen ? 'show' : ''}`} onClick={() => { s.mobileNavOpen = false; (s as any).emit?.(); }} />
 
       <aside class={`sidebar ${s.mobileNavOpen ? 'open' : ''}`}>
@@ -229,20 +227,19 @@ export function App() {
           {mobileShell && !['study', 'bank', 'analysis', 'settings'].includes(s.view) && (
             <button type="button" class="icon-btn m-back-btn" data-testid="m-back-btn" aria-label="返回上一页" onClick={() => s.goBack()}><span aria-hidden="true">←</span></button>
           )}
+          {mobileShell && <span class="era-mobile-logo"><img src="./brand/e-era-logo.jpg" alt="E时代" width={24} height={24} /></span>}
           <div class="breadcrumb"><span class="crumb-home">E时代数学工作台</span><span class="sep">/</span><b>{currentMeta.label}</b></div>
           {classicDesktop && <span class="classic-version-tag" data-testid="classic-version-tag" title="经典界面 · 功能基线同 V5.2">v4.6 · 经典界面</span>}
           <GlobalSearch />
           <div class="topbar-actions">
-            <button class="btn top-btn" onClick={() => s.setSetting('theme', dark ? 'light' : 'dark')}><Icon name={dark ? 'sun' : 'moon'} size={16} /> <span class="top-label">{dark ? '浅色' : '深色'}</span></button>
-            <button class="btn top-btn" onClick={async () => { if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '因为热爱·所以数学 数学工作台', text: `高数学习利器，QQ群 ${QQ_GROUP}`, url: location.href }); return; } catch {} } const ok = await copyText(`${location.origin}${location.pathname} · QQ群 ${QQ_GROUP}`); s.toast(ok ? '链接与群号已复制' : '当前环境请手动复制地址栏'); }}><Icon name="share" size={16} /> <span class="top-label">分享</span></button>
-            <button class="btn top-btn" onClick={() => s.exportData()}><Icon name="download" size={16} /> <span class="top-label">导出</span></button>
+            <button class="btn top-btn" aria-label={dark ? '切换为浅色' : '切换为深色'} title={dark ? '切换为浅色' : '切换为深色'} onClick={() => s.setSetting('theme', dark ? 'light' : 'dark')}><Icon name={dark ? 'sun' : 'moon'} size={16} /> <span class="top-label">{dark ? '浅色' : '深色'}</span></button>
             {s.oidcStatus === 'authenticated' && s.oidcUser ? (
               <button class="btn top-btn oidc-btn oidc-top-btn" title={`已登录：${s.oidcUser.name || s.oidcUser.sub}`} onClick={() => s.oidcLogout()}>
                 <Icon name="check" size={15} /> <span class="top-label">{s.oidcUser.name || 'E时代用户'} · 退出</span>
               </button>
             ) : (
-              <button class="btn top-btn oidc-btn oidc-top-btn" title="使用 E时代通行证 登录（可选）" onClick={() => s.startOidcLogin()}>
-                <Icon name="heart" size={15} /> <span class="top-label">E时代通行证登录</span>
+              <button class="btn top-btn oidc-btn oidc-top-btn" title="使用 E时代通行证 登录（可选）" onClick={() => handleLoginClick()}>
+                <span class="top-label">E时代通行证登录</span>
               </button>
             )}
           </div>
@@ -250,7 +247,7 @@ export function App() {
 
         {s.updateReady && (
           <div class="update-banner" role="status">
-            <span>🚀 新版本已下载完毕（不会在答题中途自动刷新）。</span>
+            <span>新版本已下载完毕（不会在答题中途自动刷新）。</span>
             <button class="btn primary sm" onClick={() => s.applySwUpdate()}>立即更新</button>
             <button class="btn sm subtle" onClick={() => { s.updateReady = false; s.emit(); }}>稍后</button>
           </div>
@@ -262,6 +259,25 @@ export function App() {
           <div class="view-stage" key={routeKey}>
             {__SINGLE_FILE__ && ViewComp ? (() => { const C = ViewComp; return <C />; })() : (ViewComp ? <ViewComp viewKey={routeKey} /> : null)}
           </div>
+          <nav class="era-site-footer" aria-label="站点链接">
+            <span class="era-footer-tagline">E时代 · 科技创新，连接未来</span>
+            <span class="era-footer-links">
+              <button class="link-btn" onClick={() => s.navigate('about')}>关于我们</button>
+              <button class="link-btn" onClick={() => s.openModal({
+                title: '更新日志',
+                render: (close) => (
+                  <div style="line-height:1.9;color:var(--tx-2)">
+                    <p style="margin:0 0 10px"><b>v4.7 · 界面与体验</b>：一键自检中心、E时代视觉与品牌标识、手机题库首屏直接作答、设置页精简。</p>
+                    <p style="margin:0 0 10px"><b>v4.6 · 内容与内核</b>：1640 题与 26 套真题同步，修复公式解析残缺，启动看门狗与超时兜底。</p>
+                    <p style="margin:0"><b>v4.5 · 手机专属版</b>：单题一屏、手势切题、离线缓存与图文安装指引。</p>
+                    <div style="margin-top:16px"><button class="btn primary sm" onClick={close}>知道了</button></div>
+                  </div>
+                )
+              })}>更新日志</button>
+              <button class="link-btn" onClick={() => s.navigate('about')}>技术支持</button>
+              <button class="link-btn" onClick={async () => { const ok = await copyText(QQ_GROUP); s.toast(`意见反馈 QQ 群 ${QQ_GROUP}${ok ? ' 已复制' : ''}`); }}>意见反馈</button>
+            </span>
+          </nav>
         </main>
 
         <footer class="status-footer">

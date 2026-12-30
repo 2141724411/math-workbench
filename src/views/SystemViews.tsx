@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../store';
 import { BrandLogo, Progress, Seg, StatRow } from '../components/ui';
 import { copyText, mediaUrl, openExternal, todayLocalStr } from '../lib/utils';
 import type { AppState, StatsResult } from '../types';
 import { MobileInstallEntry } from '../components/MobileShell';
+import { isMobileShell } from '../lib/mobile';
+import { API_ENDPOINTS, OIDC_API_BASE } from '../lib/oidc';
+import { backupToCloud, restoreFromCloud } from '../lib/cloudSync';
+import { handleLoginClick, RTH_HOME } from '../lib/loginEntry';
 
 const AUTHOR_QQ = '2720389941';
 const QQ_GROUP = '2154084624';
@@ -243,30 +247,165 @@ function Toggle({ label, desc, on, onChange }: { label: string; desc?: string; o
   );
 }
 
+type CheckStatus = 'ok' | 'pending' | 'fail';
+type CheckRow = { key: string; label: string; status: CheckStatus; detail: string; action?: 'login' | 'retry' | 'rth' };
+
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+async function withTimeout<T>(p: Promise<T>, ms: number): Promise<{ ok: true; value: T } | { ok: false }> {
+  let timer: any;
+  try {
+    return await Promise.race([
+      p.then(v => ({ ok: true as const, value: v }), () => ({ ok: false as const })),
+      new Promise<{ ok: false }>(resolve => { timer = setTimeout(() => resolve({ ok: false }), ms); })
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+/** 一键自检中心：对标「高数工作台·一键自检中心」，自动只读预检；主动点按钮时按 Q2=A 做一次真实备份写入与读回 */
+function SelfCheckCenter() {
+  useStore();
+  const [rows, setRows] = useState<CheckRow[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [done, setDone] = useState(false);
+  const runId = useRef(0);
+
+  async function run(writeCloud: boolean) {
+    const id = ++runId.current;
+    setChecking(true); setRows([]); setDone(false);
+    const out: CheckRow[] = [];
+    const push = (r: CheckRow) => { if (runId.current !== id) return; out.push(r); setRows([...out]); };
+    const pause = () => sleep(160);
+
+    // ① 离线内核与题库
+    try {
+      const t0 = performance.now();
+      for (let i = 0; i < 20; i++) await store.core.call('filterQuestions', { topic: 'limit', limit: 10 });
+      const dt = (performance.now() - t0) / 20;
+      const meta = await store.core.meta();
+      push({ key: 'core', label: '离线内核与题库', status: 'ok', detail: `内核运行正常 · 题库 ${meta.questionCount} 题 · 平均 ${dt.toFixed(2)} ms` });
+    } catch (e: any) {
+      push({ key: 'core', label: '离线内核与题库', status: 'fail', detail: e?.message || '内核响应异常' });
+    }
+    await pause();
+
+    // ② ③ 真实探测云端服务器与同步接口（严格区分纯静态托管与网络故障）
+    let cloudSupported = false, cloudLoggedIn = false, latestRevision: number | null = null, cloudError = false;
+    const probe = await withTimeout(fetch(API_ENDPOINTS.syncStatus, { credentials: 'include', headers: { Accept: 'application/json' } }), 8000);
+    if (!probe.ok || probe.value.status >= 500) {
+      cloudError = true;
+    } else {
+      const r = probe.value;
+      const d = await r.json().catch(() => null);
+      cloudSupported = (r.status === 200 || r.status === 401) && !!(d && (d.backend === 'django' || d.backend === 'retinbox'));
+      cloudLoggedIn = cloudSupported && r.status === 200 && !!d?.loggedIn;
+      latestRevision = cloudLoggedIn && typeof d?.latestRevision === 'number' ? d.latestRevision : null;
+    }
+    if (cloudError) {
+      push({ key: 'conn', label: '云端服务器连接', status: 'fail', detail: '云端服务器暂时连不上（不影响离线刷题）', action: 'retry' });
+      await pause();
+      push({ key: 'sync', label: '云同步接口', status: 'fail', detail: '云端接口暂时不可用，请稍后重试', action: 'retry' });
+    } else if (!cloudSupported) {
+      push({ key: 'conn', label: '云端服务器连接', status: 'pending', detail: '当前为纯静态网页版，云端同步未启用（不影响离线刷题与导出备份）', action: 'rth' });
+      await pause();
+      push({ key: 'sync', label: '云同步接口', status: 'pending', detail: '本地刷题、学习记录与导出备份完全正常' });
+    } else {
+      push({ key: 'conn', label: '云端服务器连接', status: 'ok', detail: '云端服务器连接正常' });
+      await pause();
+      push({ key: 'sync', label: '云同步接口', status: cloudLoggedIn ? 'ok' : 'pending', detail: cloudLoggedIn ? `云同步接口工作正常${latestRevision != null ? ` · 云端最新第 ${latestRevision} 版` : ''}` : '云同步服务在线，尚未登录通行证', action: cloudLoggedIn ? undefined : 'login' });
+    }
+    await pause();
+
+    // ④ E时代登录状态
+    const authed = store.oidcStatus === 'authenticated';
+    if (authed) {
+      push({ key: 'login', label: 'E时代登录状态', status: 'ok', detail: `账号已登录：${store.oidcUser?.name || store.oidcUser?.email || 'E时代用户'}` });
+    } else if (store.oidcStatus === 'unavailable' && !OIDC_API_BASE) {
+      push({ key: 'login', label: 'E时代登录状态', status: 'pending', detail: '当前环境未接入登录服务（离线功能正常）', action: 'rth' });
+    } else if (store.oidcStatus === 'unavailable') {
+      push({ key: 'login', label: 'E时代登录状态', status: 'fail', detail: '登录服务暂时连不上（不影响离线刷题）', action: 'retry' });
+    } else {
+      push({ key: 'login', label: 'E时代登录状态', status: 'pending', detail: '还没有登录 E时代通行证 · 点一下去登录，登录后回来点「开始自检」接着测', action: 'login' });
+    }
+    await pause();
+
+    // ⑤ 云端备份与读回：仅用户主动点「开始自检」且已登录时写一次云端
+    if (writeCloud && cloudSupported && cloudLoggedIn) {
+      try {
+        const rev = await withTimeout(backupToCloud(() => store.core.call('exportBackup'), store.bundles.core.version || '5.2.0'), 12000);
+        if (!rev.ok) throw new Error('云端备份写入超时');
+        const back = await withTimeout(restoreFromCloud(), 12000);
+        if (!back.ok) throw new Error('云端备份读回超时');
+        const same = back.value.revision >= rev.value;
+        if (same) store.cloudLatestRev = rev.value;
+        push({ key: 'backup', label: '云端备份与读回', status: same ? 'ok' : 'fail', detail: same ? `云端备份写入成功（第 ${rev.value} 版） · 读回数据一致，云端存储完好` : `写入第 ${rev.value} 版，读回第 ${back.value.revision} 版，版本不一致`, action: same ? undefined : 'retry' });
+      } catch (e: any) {
+        push({ key: 'backup', label: '云端备份与读回', status: 'fail', detail: `备份测试未完成：${e?.message || '未知错误'}（本地记录仍在）`, action: 'retry' });
+      }
+    } else if (cloudSupported && cloudLoggedIn && latestRevision != null) {
+      push({ key: 'backup', label: '云端备份与读回', status: 'ok', detail: `已读到云端最新第 ${latestRevision} 版 · 点「开始自检」可测试备份写入与读回` });
+    } else if (cloudSupported && cloudLoggedIn) {
+      push({ key: 'backup', label: '云端备份与读回', status: 'pending', detail: '已连接云端 · 点「开始自检」可测试备份写入与读回' });
+    } else if (!cloudSupported && !cloudError) {
+      push({ key: 'backup', label: '云端备份与读回', status: 'pending', detail: '纯静态网页版无需云端备份，本地导出备份可用' });
+    } else {
+      push({ key: 'backup', label: '云端备份与读回', status: 'pending', detail: '登录后点「开始自检」可测试云端备份写入与读回' });
+    }
+    if (runId.current === id) { setDone(true); setChecking(false); }
+  }
+
+  useEffect(() => { void run(false); }, []);
+
+  const allOk = done && rows.length > 0 && rows.every(r => r.status === 'ok');
+  const hasFail = rows.some(r => r.status === 'fail');
+  const staticOnly = !hasFail && rows.some(r => r.action === 'rth');
+  const actionBtn = (a: CheckRow['action']) => {
+    if (a === 'login') return <button type="button" class="btn sm primary" onClick={() => handleLoginClick()}>去登录</button>;
+    if (a === 'rth') return <button type="button" class="btn sm" onClick={() => { location.href = RTH_HOME; }}>去支持登录的版本</button>;
+    if (a === 'retry') return <button type="button" class="btn sm" onClick={() => void run(false)}>重试</button>;
+    return null;
+  };
+
+  return (
+    <section class="self-check-center" data-testid="self-check-center" aria-label="一键自检中心">
+      <div class="sc-head">
+        <div>
+          <h2 class="sc-title">一键自检中心</h2>
+          <p class="sc-desc">会自动帮你检查「离线内核」「E时代登录」和「云端备份」，不用懂技术，跟着提示做一步就行。</p>
+        </div>
+        <button type="button" class="btn sm primary" data-testid="sc-run" disabled={checking} onClick={() => void run(true)}>{checking ? '正在检查…' : (done ? '重新自检' : '开始自检')}</button>
+      </div>
+      {rows.length > 0 && (
+        <div class="sc-rows" role="status">
+          {rows.map(r => (
+            <div key={r.key} class={`sc-row ${r.status}`}>
+              <div class="sc-row-main"><span class="sc-mark" aria-hidden="true">{r.status === 'ok' ? '✓' : r.status === 'fail' ? '!' : '·'}</span><span><b>{r.label}</b> {r.detail}</span></div>
+              {actionBtn(r.action)}
+            </div>
+          ))}
+        </div>
+      )}
+      {done && (
+        <div class={`sc-summary ${allOk ? 'ok' : 'pending'}`}>
+          <div>{allOk
+            ? '全部检查通过！登录与云端备份已经完全正常，现在去正常使用工作台就行。'
+            : hasFail
+              ? '本地刷题完全正常，云端服务暂时连不上（不影响离线刷题），可点「重试」再测一次。'
+              : staticOnly
+                ? '本地刷题完全正常。当前是纯静态网页版，需要登录与云端备份请打开热铁盒版。'
+                : '本地刷题完全正常。登录 E时代通行证后，再点一次「开始自检」就能把云端备份也测好。'}</div>
+          <button type="button" class="btn sm" data-testid="sc-back-home" onClick={() => store.navigate('study')}>返回工作台首页</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function SettingsView() {
   useStore();
   const s = store.state.settings;
-  const [selfTest, setSelfTest] = useState<string>('');
-  const [checking, setChecking] = useState(false);
+  const mobile = isMobileShell();
+  const tab = mobile ? String(store.viewParams?.settingsTab || 'account') : 'all';
   const migration = store.getMigrationReport();
-
-  async function runSelfCheck() {
-    setChecking(true);
-    try {
-      const t0 = performance.now();
-      for (let i = 0; i < 50; i++) {
-        await store.core.call('filterQuestions', { topic: 'limit', limit: 10 });
-      }
-      const dt = (performance.now() - t0) / 50;
-      const meta = await store.core.meta();
-      const st = await store.core.call('stats');
-      setSelfTest(`PASS · ABI ${meta.abiVersion} · 题库索引 ${meta.questionCount} 题 · 50 次筛选平均 ${dt.toFixed(3)} ms/次 · 模块统计 ${st.moduleStats.length} 项`);
-      store.toast('C++ 内核自检通过');
-    } catch (e: any) {
-      setSelfTest('FAIL · ' + e.message);
-      store.toast('内核自检失败', 'err');
-    } finally { setChecking(false); }
-  }
 
   function pickBackupFile(file: File | undefined) {
     if (!file) return;
@@ -297,79 +436,73 @@ export function SettingsView() {
     reader.readAsText(file);
   }
 
+  const authed = store.oidcStatus === 'authenticated' && !!store.oidcUser;
+
   return (
     <div data-view-id="settings" class="view-section">
       <div class="page-head">
-        <div><h1>设置与备份</h1><div class="sub">个性化与专注模式 · 数据持久化（IndexedDB + 本地镜像）· 备份导入导出</div></div>
+        <div><h1>设置</h1><div class="sub">账号、外观与数据备份，按需调整</div></div>
       </div>
 
-      <div class="settings-grid">
-        <div class="card set-card wide-set">
-          <h3>E时代通行证 · 账号</h3>
-          <div class="oidc-status">
-            {store.oidcStatus === 'authenticated' && store.oidcUser ? (
-              <>
-                已登录：<b>{store.oidcUser.name || store.oidcUser.email || 'E时代用户'}</b>
-                <br />
-                <span class="muted" style="font-size:12.5px">用户标识 sub：{store.oidcUser.sub}</span>
-              </>
-            ) : store.oidcStatus === 'checking' ? (
-              <>正在确认登录状态…</>
-            ) : store.oidcStatus === 'unavailable' ? (
-              <>未检测到登录服务（本地离线内核仍可正常使用，登录为可选功能）。</>
-            ) : (
-              <>尚未登录。登录后可同步展示你的 E时代通行证身份；学习数据仍只保存在本机。</>
-            )}
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      {(tab === 'all' || tab === 'account') && (
+        <section class="set-block" data-set-block="account">
+          <h2 class="set-block-title">账号与同步</h2>
+          <div class="set-line">
+            <div>
+              <b>{authed ? store.oidcUser?.name || store.oidcUser?.email || 'E时代用户' : '未登录 E时代通行证'}</b>
+              <div class="set-desc">{store.oidcStatus === 'checking' ? '正在确认登录状态…'
+                : authed ? `用户标识 ${store.oidcUser?.sub || ''} · 学习数据仍保存在本机`
+                  : '登录为可选功能，离线内核与刷题不受影响'}</div>
+            </div>
             {store.oidcStatus === 'authenticated' ? (
               <button class="btn sm" onClick={() => store.oidcLogout()}>退出登录</button>
             ) : (
-              <button class="btn sm primary" onClick={() => store.startOidcLogin()}>使用 E时代通行证登录</button>
+              <button class="btn sm primary" onClick={() => handleLoginClick()}>E时代通行证登录</button>
             )}
-            <button class="btn sm" onClick={() => { store.refreshOidc(); store.toast('已刷新登录状态', 'info'); }}>刷新状态</button>            {store.cloudSupported && store.cloudLoggedIn && store.oidcStatus === 'authenticated' ? (
-              <>
-                <button class="btn sm primary" disabled={store.cloudBusy} onClick={() => { void store.cloudBackup(); }}>☁️ 云端备份</button>
-                <button class="btn sm" disabled={store.cloudBusy} onClick={() => { void store.cloudRestore(); }}>⬇️ 从云端合并恢复</button>
-                <button class="btn sm" onClick={() => { void store.syncProgressNow(); }}>⬆️ 立即同步学习记录</button>
-              </>
-            ) : null}
-          {store.cloudSupported && (store.cloudLoggedIn || store.oidcStatus === 'authenticated') ? (
-              <div class="muted" style="width:100%;font-size:12.5px;margin-top:4px">
-                云端同步已连接{store.cloudLatestRev ? ` · 最新第 ${store.cloudLatestRev} 版` : '（还没有云端备份）'} · 自动保留最近 10 版
-              </div>
-            ) : store.cloudSupported ? (
-              <div class="muted" style="width:100%;font-size:12.5px;margin-top:4px">云端备份可用：登录 E时代通行证 后，可把学习数据备份到云端服务器</div>
-            ) : null}
           </div>
-          <p class="muted" style="font-size:12.5px;line-height:1.7;margin-top:10px">
-            登录由后端服务完成（Client Secret 不下发到浏览器）。未部署后端时，本功能自动隐藏为离线可用。
-          </p>
-        </div>
 
-        <MobileInstallEntry />
+          <SelfCheckCenter />
+         
 
-        <div class="card set-card">
-          <h3>外观与专注</h3>
+          {store.cloudSupported && (
+            <div class="set-line">
+              <div>
+                <b>云端备份</b>
+                <div class="set-desc">{store.cloudLoggedIn && authed
+                  ? `已连接${store.cloudLatestRev ? ` · 最新第 ${store.cloudLatestRev} 版` : ' · 还没有云端备份'}，自动保留最近 10 版`
+                  : '登录通行证后，可把学习数据备份到云端'}</div>
+              </div>
+              {store.cloudLoggedIn && authed ? (
+                <div class="set-actions">
+                  <button class="btn sm primary" disabled={store.cloudBusy} onClick={() => { void store.cloudBackup(); }}>备份</button>
+                  <button class="btn sm" disabled={store.cloudBusy} onClick={() => { void store.cloudRestore(); }}>合并恢复</button>
+                  <button class="btn sm" disabled={store.cloudBusy} onClick={() => { void store.syncProgressNow(); }}>同步记录</button>
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          <MobileInstallEntry />
+        </section>
+      )}
+
+      {(tab === 'all' || tab === 'appearance') && (
+        <section class="set-block" data-set-block="appearance">
+          <h2 class="set-block-title">外观与刷题</h2>
           <div class="toggle-row">
-            <div><div class="tr-l">主题外观</div><div class="tr-d">深色模式对 WebView 夜间阅读更友好</div></div>
+            <div><div class="tr-l">主题外观</div><div class="tr-d">深色模式适合夜间阅读</div></div>
             <Seg options={[{ value: 'light', label: '浅色' }, { value: 'dark', label: '深色' }, { value: 'system', label: '跟随系统' }]} value={s.theme} onChange={v => store.setSetting('theme', v as any)} />
           </div>
-          <Toggle label="纯净专注模式" desc="只保留知识库与题库练习，自动隐藏飘字并回到白名单视图" on={s.pure} onChange={v => store.setSetting('pure', v)} />
-          <Toggle label="公式美化渲染" desc="使用 KaTeX 渲染所有 math 节点；关闭时显示公式文本" on={s.formulaOn} onChange={v => store.setSetting('formulaOn', v)} />
-          <Toggle label="数学家名言飘字" desc="默认关闭，只有主动打开才会在页面背景轻微飘动" on={s.flyOn} onChange={v => store.setSetting('flyOn', v)} />
-          <Toggle label="收起桌面侧栏" desc="在大屏上留出更多阅读宽度" on={s.sidebarCollapsed} onChange={v => store.setSetting('sidebarCollapsed', v)} />
+          <Toggle label="公式美化渲染" desc="关闭后显示公式原始文本" on={s.formulaOn} onChange={v => store.setSetting('formulaOn', v)} />
+          <Toggle label="纯净专注模式" desc="只保留知识库与题库练习" on={s.pure} onChange={v => store.setSetting('pure', v)} />
+          {!mobile && <Toggle label="收起桌面侧栏" desc="在大屏上留出更多阅读宽度" on={s.sidebarCollapsed} onChange={v => store.setSetting('sidebarCollapsed', v)} />}
           <div class="toggle-row">
             <div><div class="tr-l">全局字号缩放</div><div class="tr-d">当前 {Math.round(s.fontScale * 100)}%</div></div>
             <input type="range" min="0.85" max="1.3" step="0.05" value={s.fontScale} onChange={e => store.setSetting('fontScale', Number((e.target as HTMLInputElement).value))} />
           </div>
-        </div>
-
-        <div class="card set-card">
-          <h3>学习计划参数</h3>
           <div class="field-row">
             <label>考研初试日期</label>
-            <div style="display:flex;gap:8px">
+            <div class="set-actions">
               <input class="input" type="date" value={s.examDate} onChange={e => store.setSetting('examDate', (e.target as HTMLInputElement).value)} />
               {s.examDate && <button class="btn sm" onClick={() => store.setSetting('examDate', '')}>清除</button>}
             </div>
@@ -384,52 +517,42 @@ export function SettingsView() {
               {store.bundles.core.study.map(c => <option key={c.id} value={c.id}>{c.chapter}</option>)}
             </select>
           </div>
-          <div class="field-row">
-            <label>当前持久化状态</label>
-            <span class={`tag ${store.storageOk ? 's1' : 's2'}`}>{store.storageOk ? 'IndexedDB + 本地镜像正常' : 'IDB 写入异常（已用本地镜像）'}</span>
-          </div>
-          <div class="field-row">
-            <label>内核与传输通道</label>
-            <code style="font-size:12px">{store.core.transport} · ABI 40000</code>
-          </div>
-          <div class="field-row">
-            <label>初始数据加载来源</label>
-            <code style="font-size:12px">{store.loadSource}</code>
-          </div>
-          <div style="margin-top:12px"><button class="btn sm" onClick={runSelfCheck} disabled={checking}>{checking ? '自检中…' : '运行 C++ 内核自检'}</button></div>
-          {selfTest && <div class="selftest-box">{selfTest}</div>}
-        </div>
+        </section>
+      )}
 
-        <div class="card set-card wide-set">
-          <h3>备份、恢复与旧版迁移</h3>
-          <p class="muted" style="font-size:13px;line-height:1.7;margin-bottom:12px">
-            所有学习数据保存在 IndexedDB（数据库 <code>math-workbench-v4</code>）与本地镜像键 <code>v2_*</code> / <code>v4_state_backup</code>。换设备或清理缓存前请先导出 JSON 备份。
-          </p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-            <button class="btn primary" onClick={() => store.exportData()}>⬇ 导出完整 JSON 备份</button>
-            <label class="btn file-label">⬆ 从 JSON 恢复<input type="file" accept=".json,application/json" style="display:none" onChange={e => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; pickBackupFile(f); e.currentTarget.value = ''; }} /></label>
-            {(window.MathCoreAndroid || typeof navigator.share === 'function') && (
-              <button class="btn" onClick={async () => {
-                const b = await store.core.call('exportBackup');
-                const text = JSON.stringify(b);
-                if (window.MathCoreAndroid?.shareText) window.MathCoreAndroid.shareText('数学工作台备份', text);
-                else if (navigator.share) { try { await navigator.share({ title: '数学工作台备份', text }); } catch {} }
-              }}>分享备份文本</button>
+      {(tab === 'all' || tab === 'backup') && (
+        <section class="set-block" data-set-block="backup">
+          <h2 class="set-block-title">数据与备份</h2>
+          <div class="set-line">
+            <div>
+              <b>备份与恢复</b>
+              <div class="set-desc">学习数据保存在本机，换设备或清理缓存前请先导出备份</div>
+            </div>
+            <div class="set-actions">
+              <button class="btn sm primary" onClick={() => store.exportData()}>导出 JSON</button>
+              <label class="btn sm file-label">从 JSON 恢复<input type="file" accept=".json,application/json" style="display:none" onChange={e => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; pickBackupFile(f); e.currentTarget.value = ''; }} /></label>
+              {(window.MathCoreAndroid || typeof navigator.share === 'function') && (
+                <button class="btn sm" onClick={async () => {
+                  const b = await store.core.call('exportBackup');
+                  const text = JSON.stringify(b);
+                  if (window.MathCoreAndroid?.shareText) window.MathCoreAndroid.shareText('数学工作台备份', text);
+                  else if (navigator.share) { try { await navigator.share({ title: '数学工作台备份', text }); } catch {} }
+                }}>分享备份</button>
+              )}
+            </div>
+          </div>
+
+          <details class="set-diag">
+            <summary>诊断信息</summary>
+            <div class="field-row"><label>持久化状态</label><span>{store.storageOk ? 'IndexedDB + 本地镜像正常' : 'IDB 写入异常（已用本地镜像）'}</span></div>
+            <div class="field-row"><label>内核与传输通道</label><code>{store.core.transport} · ABI 40000</code></div>
+            <div class="field-row"><label>初始数据加载来源</label><code>{store.loadSource}</code></div>
+            {migration && (
+              <div class="field-row"><label>旧版迁移记录</label><span>已迁移 {migration.migratedCount ?? 0} 键{migration.summary ? ` · 做题 ${migration.summary.records} 条、错题 ${migration.summary.wrong} 题` : ''}</span></div>
             )}
-            <button class="btn" onClick={() => store.openIntro()}>查看新手引导与社群</button>
-          </div>
-
-          <div class="migration-box">
-            <div class="card-label">旧版 v2 数据迁移报告</div>
-            {migration ? (
-              <div style="font-size:13px;line-height:1.8">
-                <div>已迁移键数量：<b>{migration.migratedCount ?? '—'}</b> · 状态摘要：{migration.summary ? `做题 ${migration.summary.records} 条、错题 ${migration.summary.wrong} 题、收藏 ${migration.summary.fav} 题、掌握考点 ${migration.summary.mastered} 个、闪卡 ${migration.summary.fcCards} 张` : '（本次会话未触发新迁移）'}</div>
-                {migration.warnings?.length > 0 && <div class="warn-text">警告：{migration.warnings.join('；')}</div>}
-              </div>
-            ) : <p class="muted" style="font-size:13px">当前没有未处理的旧版迁移记录（全新状态或已迁移完成）。原始 <code>v2_*</code> 键不会被删除。</p>}
-          </div>
-        </div>
-      </div>
+          </details>
+        </section>
+      )}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { Icon } from './ui';
 import { HUB_TABS, hubOfView, resolveRoute } from '../core/vanilla/v5-route.mjs';
 
 const HUB_LABEL: Record<string, string> = { learn: '学习', practice: '练习', analysis: '分析', me: '我的' };
-const HUB_ICON: Record<string, string> = { learn: 'book', practice: 'pen', analysis: 'chart', me: 'heart' };
+const HUB_ICON: Record<string, string> = { learn: 'book', practice: 'pen', analysis: 'chart', me: 'user' };
 const HUBS = ['learn', 'practice', 'analysis', 'me'];
 /** 兼容锚点：旧测试/书签用 data-nav="<旧视图id>" 点击直达对应二级视图 */
 const LEGACY_TAB: Record<string, string> = {
@@ -23,9 +23,13 @@ export function V5HubTabs({ variant = 'main' }: { variant?: 'main' | 'side' }) {
   const hub = hubOfView(s.view);
   const tabs = HUB_TABS[hub] || [];
   const activeTab = (() => {
+    if (hub === 'me') {
+      if (s.view === 'about') return 'about';
+      const st = s.viewParams?.settingsTab;
+      return typeof st === 'string' && tabs.some(t => t.id === st && t.view === 'settings') ? st : 'account';
+    }
     const exact = tabs.find(t => t.view === s.view);
     if (exact) return exact.id;
-    if (hub === 'me' && s.view === 'settings' && s.state?.settings?.pure) return 'appearance';
     return tabs[0]?.id || '';
   })();
   if (variant === 'side') {
@@ -48,7 +52,7 @@ export function V5HubTabs({ variant = 'main' }: { variant?: 'main' | 'side' }) {
           aria-selected={activeTab === t.id}
           class={`v5-hub-tab ${activeTab === t.id ? 'active' : ''}`}
           data-tab={t.id}
-          onClick={() => s.navigate(t.view)}
+          onClick={() => hub === 'me' && t.view === 'settings' ? s.navigate('settings', { settingsTab: t.id }) : s.navigate(t.view)}
         >{t.label}</button>
       ))}
     </div>
@@ -100,34 +104,5 @@ export function V5BottomNav() {
         </button>
       ))}
     </nav>
-  );
-}
-
-/** 首页的「学习路径」条：知识点 → 例题 → 练习 → 错题 → 推荐，全部可点 */
-export function LearningPath() {
-  const s = useStore();
-  const ch = (s.bundles.core.study as any[]).find(c => c.id === s.state.settings.chapter) || s.bundles.core.study[0];
-  const firstSec = ch?.sections?.[0];
-  const done = s.stats?.done || 0;
-  const wrongN = s.state.wrong?.length || 0;
-  const steps = [
-    { k: 'knowledge', label: '知识点', desc: `${ch?.chapter || '课程'} · 先看讲解`, go: () => s.navigate('study', { chapter: ch?.id }) },
-    { k: 'example', label: '例题', desc: '跟着步骤走一遍', go: () => s.navigate('study', { chapter: ch?.id, secIndex: 0 }) },
-    { k: 'practice', label: '练习', desc: done ? `已练 ${done} 题` : '做 5 道练手题', go: () => s.navigate('bank', { subject: ch?.subject || 'calculus' }) },
-    { k: 'wrong', label: '错题', desc: wrongN ? `错题本 ${wrongN} 题，回看错因` : '暂时没有错题', go: () => s.navigate('collection') },
-    { k: 'recommend', label: '推荐', desc: '按薄弱点推荐 3 题', go: () => s.navigate('recommend') }
-  ];
-  return (
-    <div class="v5-path" role="navigation" aria-label="学习路径">
-      <div class="v5-path-title">学习路径</div>
-      <div class="v5-path-steps">
-        {steps.map((st, i) => (
-          <button key={st.k} type="button" class="v5-path-step" data-step={st.k} onClick={st.go}>
-            <b>{i + 1}. {st.label}</b>
-            <small>{st.desc}</small>
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }

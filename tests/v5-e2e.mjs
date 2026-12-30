@@ -26,9 +26,11 @@ try {
   const tabs = await page.locator('.sidebar .nav-item .nav-label').allInnerTexts();
   check('经典侧栏直达公式速查与视频讲解', tabs.map(s=>s.trim()).includes('公式速查') && tabs.map(s=>s.trim()).includes('视频讲解'), tabs);
 
-  // 2) 首页学习路径 5 步
-  const pathSteps = await page.locator('.v5-path-step').evaluateAll(els => els.map(e => e.dataset.step));
-  check('学习路径可见 5 步（知识点→例题→练习→错题→推荐）', pathSteps.join(',') === 'knowledge,example,practice,wrong,recommend', pathSteps);
+  // 2) 首页去杂：学习路径已移除，状态行合并为一条
+  check('首页已移除学习路径，状态行合并为一条', await page.locator('.v5-path-step').count() === 0 && await page.locator('.study-status-line').count() === 1, {
+    pathSteps: await page.locator('.v5-path-step').count(),
+    statusLine: await page.locator('.study-status-line').count()
+  });
 
   // 3) 3 次点击可达：学习 → 公式 → 公式页
   await page.locator('.sidebar .nav-item[data-nav="formula"]').first().click();
