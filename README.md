@@ -93,6 +93,112 @@ node scripts/verify-all.mjs  # 一键总验收（C++/ASan/tsc/KaTeX/安全审计
 
 ---
 
+## 部署到自己的服务器（自托管）
+
+> **先记住最重要的一点：部署到服务器的是「构建产物」，不是 `main` 分支根目录。**
+> `main` 根目录是 Vite 源码，直接丢给 Nginx 会白屏。题库 JSON、讲义 WebP 图片和 C++ 编译出的 WASM 内核由构建管线现场生成，部署时必须使用构建生成的 `dist/`（或已构建好的静态包）。
+> 项目前端使用 `#/` 哈希路由、`base: './'` 相对路径，因此**放在服务器根目录或任意子目录都可以直接跑**，不需要额外的前端路由重写规则。
+
+三种常见需求对应三种做法：
+
+### 方式 A：免编译直接部署（推荐，最省事）
+
+适合只想把现成网站放到自己的服务器（Nginx / 宝塔 / Apache / 对象存储）上跑起来，不改代码、不在服务器上装编译工具链的情况。
+
+- 任选一种现成静态产物来源：
+  1. 直接下载仓库的 **`gh-pages` 分支 zip**（该分支就是最新 `main` 自动构建好的完整静态站点，含 `index.html`、`mobile.html`、`sw.js`、`content/`、`media/` 等全部文件）；
+  2. 或使用作者提供的「数学工作台-网站免编译部署包.zip」（内容同最新 `dist/`，不含历史 APK 大文件，体积更轻）。
+- 把压缩包里的网站文件全部放进网站根目录（例如 `/var/www/math-workbench`），让 Nginx 的 `root` 指向该目录即可。
+- 想放在子目录下（如 `https://你的域名/math/`）：把文件放进对应子目录（如 `/var/www/html/math/`）即可，无需改配置。
+
+Nginx 参考配置（以根目录部署为例）：
+
+```nginx
+server {
+    listen 80;
+    server_name 你的域名或IP;
+    root /var/www/math-workbench;
+    index index.html;
+
+    # 前端为 #/ 哈希路由，不存在的文件直接返回 404，不要把 JSON/图片请求回退成 index.html
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # Service Worker 不缓存，确保发新版能及时生效
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+        expires off;
+    }
+
+    location /assets/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+}
+```
+
+纯静态部署下的功能边界（前端已内置自动降级，无需改代码）：
+- **完全可用**：自学课堂、1640 道题库练习、模拟考、期末真题、知识手册、公式速查、讲义图片、资料中心、错题收藏、本地学习记录、导入导出备份、添加到手机桌面（PWA 离线缓存）。数据存在访问者自己的浏览器（IndexedDB / localStorage）中。
+- **默认关闭**：E时代通行证登录与云端备份同步。前端探测不到 `/auth/me` 与 `/api/sync` 后端时会自动降级，点击登录会弹出「纯静态网页版，本地刷题与导出备份不受影响」的说明弹窗，不会报错或白屏。
+
+### 方式 B：从 `main` 源码自己构建
+
+适合需要修改界面、题库内容或二次开发后部署到自己服务器的团队。
+
+1. **准备构建环境**（建议在本地电脑或 CI 构建好，再把 `dist/` 传到服务器）：
+   - Node.js 22 + pnpm 12.16.1（可运行 `corepack enable` 或 `npm i -g pnpm@12.16.1`）
+   - Python 3、cmake、ninja、g++（内容管线与 C++ 构建需要）
+   - Emscripten SDK（emsdk）**7.0.5**（与 `.github/workflows/deploy-pages.yml` 锁定版本一致）：
+
+     ```bash
+     git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+     ~/emsdk/emsdk install 7.0.5
+     ~/emsdk/emsdk activate 7.0.5
+     ```
+
+2. **执行构建**：
+
+   ```bash
+   git clone https://github.com/2141724411/math-workbench.git
+   cd math-workbench
+   pnpm install --frozen-lockfile
+   pnpm run build:wasm    # 编译 C++ 内核为 WASM；脚本会自动探测 emsdk
+   pnpm run content       # 内容管线：生成题库 JSON、讲义 WebP、图标到 public/
+   pnpm run build:web     # 构建纯静态 Web 产物到 dist/（含 sw.js）
+   ```
+
+   **关于 emsdk 路径**：`scripts/build-wasm.sh` 按以下顺序自动寻找 emsdk，一般无需手动配置：
+   1. 外部显式指定且有效的 `EMSDK_ROOT`（如 `export EMSDK_ROOT=/你的/emsdk路径`）；
+   2. 当前终端 PATH 中已激活的 `emcmake`（例如已执行 `source ~/emsdk/emsdk_env.sh`）；
+   3. 常见目录自动探测：`/opt/emsdk`、`~/emsdk`、项目目录内 `emsdk/`、项目同级目录 `../emsdk` 等。
+
+   如果 emsdk 装在其它位置，构建前执行 `export EMSDK_ROOT=/你的实际/emsdk路径` 即可。
+
+3. **部署产物**：把生成的 `dist/` 目录里的**所有文件**上传到服务器站点目录，按方式 A 的 Nginx 配置指向它即可。`dist/` 约 80 MB，纯静态、无 Node 服务端进程依赖。
+
+### 方式 C：在自己的服务器上启用 E时代通行证登录与云同步（可选后端）
+
+如果需要让访问者在**你的服务器域名下**用 E时代通行证登录并自动云端备份学习记录，需额外部署仓库自带的 Django 后端（`server-django/`），仓库已提供一键脚本和 Nginx 反代配置：
+
+1. 先在 **E时代通行证开发者后台**为你的应用登记回调地址：`https://你的域名/auth/callback`（或新建一个 OAuth 应用获取新的 Client ID / Secret）。
+2. 按 `server-django/README.md` 部署（Ubuntu/Debian 可直接运行 `sudo bash deploy-django.sh`）：
+   - 在 `/opt/math-workbench-django/.env` 中填写 `OIDC_CLIENT_SECRET`（**切勿提交到 Git**）、`OIDC_REDIRECT_URI`、`DJANGO_ALLOWED_HOSTS`、`CSRF_TRUSTED_ORIGINS`；启用 HTTPS 后设 `DJANGO_SECURE_COOKIES=1`。
+   - 把 `server-django/nginx-django.conf` 中的 `location /auth/`、`location /api/sync/`、`location = /healthz` 三段合并进你站点的 HTTPS `server {}` 块（与前端同源反代到 `127.0.0.1:8000`），`sudo nginx -t && sudo systemctl reload nginx`。
+3. 前端默认使用同源相对路径请求 `/auth/*` 与 `/api/sync/*`，`pnpm run build:web` 构建出的产物即可自动识别后端并开启登录与云同步，**不需要设置 `VITE_OIDC_BASE`**（跨域部署后端时才设置 `VITE_OIDC_BASE=https://后端域名` 重新构建）。
+4. 小提示：纯静态模式登录弹窗里的「打开热铁盒版」按钮默认跳转项目官方热铁盒主站（定义在 `src/lib/loginEntry.tsx` 的 `RTH_HOME`）。如果你部署的是纯静态站且不希望按钮跳到原站，可自行修改该常量或只保留「继续离线使用」。
+
+### 关于安卓 APK（和网站部署的关系）
+
+- **网站部署完全不需要编译 APK**。用户访问网站即可在手机浏览器刷题；需要安装安卓包时，页面下载按钮会指向官方下载页与 GitHub Release，照常能下载。
+- 如果想让**你自己的服务器也提供 APK 文件下载**：把正式版安装包 `MathWorkbench-V5-5.3.0.apk` 直接放进网站目录下的 `downloads/` 子目录即可（包已签名，无需重打包，签名证书与官方发布一致）。
+- 注意区分：仓库 `android/` 目录里的 Kotlin 工程源码是 **v4.0.0 原生离线壳工程**（包名 `com.vincent.mathworkbench`），用于自行研究或二次开发原生壳；它**不是线上发布的 v5.3.0 APK 的逆向打包工程**。自行打包 APK 需要 JDK 17、Android SDK/NDK，并在 `android/keystore.properties` 配自己的签名文件（签名私钥不入 Git；他人自签的包不能覆盖安装原作者签名的已安装包）。
+
+---
+
 ## 为什么要做这个网站
 
 刚开始刷高数时，我给自己排了一串练习：从极限、导数、积分，一路啃到无穷级数。后来发现，真正让人崩溃的往往不是某道题不会，而是错题散在十几页草稿纸里、公式要用时翻半天找不到、做完一整套卷却说不清自己到底弱在哪一块。
