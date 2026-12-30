@@ -7,7 +7,6 @@ import { ImageViewer } from '../components/ImageViewer';
 import { SymbolHelp } from '../components/SymbolHelp';
 import { DerivationStepper } from './V5Views';
 import { FunctionPlot } from '../components/plot/FunctionPlot';
-import { LearningPath } from '../components/V5Nav';
 
 /** 打开《高数不挂科（上）》原书对应页（页码为书内印刷页码，1 起） */
 function openBukeBookAt(page: number) {
@@ -55,12 +54,8 @@ export function StudyView() {
   const videos = (store.bundles as any).videos?.items || [];
   const relatedVideos = videos.filter((v: any) => sectionKpIds.some((k: string) => v.kpId === k || v.kpId.startsWith(k + '.') || k.startsWith(v.kpId + '.')));
 
-  const visibleTopics = new Set(chapters.flatMap(c => c.sections.map(s => s.selfTest).filter(Boolean)));
-  const weak = [...st.moduleStats].filter(m => m.total > 0 && (subject === 'all' || visibleTopics.has(m.topic))).sort((a, b) => a.rate - b.rate || b.total - a.total).slice(0, 3);
-
   return (
     <div data-view-id="study" class="view-section">
-      <LearningPath />
       <div class="page-head">
         <div>
           <h1>{ch.chapter}</h1>
@@ -81,30 +76,21 @@ export function StudyView() {
         })}
       </div>
 
-      {st.hasExamDate ? (
-        <div class="plan-banner ok-banner">
-          <div><b>距考研初试还有 {st.daysToExam} 天</b><div class="sub">今日目标 {st.dailyGoal} 题（今日已练 {st.todayDone} 题）· 建议优先攻克薄弱环节</div></div>
-          <div class="plan-weak">
-            {weak.map(w => <button key={w.topic} class="chip" onClick={() => store.navigate('bank', { topic: w.topic })}>{w.name} {w.rate}%</button>)}
+      <div class="study-status-line">
+        <div class="ssl-plan">
+          {st.hasExamDate ? (
+            <>距初试 <b>{st.daysToExam}</b> 天 · 今日 {st.todayDone}/{st.dailyGoal} 题</>
+          ) : (
+            <>还没设考试日期 · <button type="button" class="link-btn" onClick={() => store.navigate('settings', { settingsTab: 'appearance' })}>去设置</button></>
+          )}
+        </div>
+        {quote && (
+          <div class="ssl-quote" title={`${quote.q} —— ${quote.by}`}>
+            <span>{quote.q}</span>
+            <button type="button" class="link-btn" aria-label="换一句名言" onClick={() => setQuoteIdx((quoteIdx + 1) % Math.max(1, quotes.length))}>换一句</button>
           </div>
-        </div>
-      ) : (
-        <div class="plan-banner">
-          <span>还没设考试日期——到「设置与备份」填一个，自动生成考前冲刺计划</span>
-          <button class="btn sm" onClick={() => store.navigate('settings')}>去设置</button>
-        </div>
-      )}
-
-      {quote && (
-        <div class="quote-banner">
-          <div class="quote-mark">“</div>
-          <div style="flex:1">
-            <div class="quote-q">{quote.q}</div>
-            <div class="quote-by">—— {quote.by}{quote.tag ? ` · ${quote.tag}` : ''}</div>
-          </div>
-          <button class="btn sm" onClick={() => setQuoteIdx((quoteIdx + 1) % Math.max(1, quotes.length))}>换一句</button>
-        </div>
-      )}
+        )}
+      </div>
 
       <div class="card target-card">
         <div class="card-label">本章目标</div>

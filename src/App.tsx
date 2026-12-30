@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { store, useStore, VIEWS, type ViewId } from './store';
-import { V5HubTabs, V5HubNav, V5BottomNav, LearningPath } from './components/V5Nav';
+import { V5HubTabs, V5HubNav, V5BottomNav } from './components/V5Nav';
 import { BrandLogo, Icon, ModalHost, ToastHost, Rich } from './components/ui';
 import { LAZY_VIEWS } from './components/LazyView';
 import { MobileShellExtras, MobileDesktopHint } from './components/MobileShell';
@@ -178,12 +178,6 @@ export function App() {
       data-desktop-ui={classicDesktop ? 'classic-v44' : undefined}
     >
       {isMobileOnlyEntry() && <MobileDesktopHint />}
-      {st.flyOn && !pure && (
-        <div class="fly-quotes" aria-hidden="true">
-          {s.bundles.core.quotes.slice(0, 8).map((q, i) => <span key={i} style={{ left: `${8 + (i * 11) % 82}%`, animationDelay: `${i * -5}s`, animationDuration: `${38 + i * 4}s` }}>{q.q.slice(0, 22)}</span>)}
-        </div>
-      )}
-
       <div class={`mobile-nav-scrim ${s.mobileNavOpen ? 'show' : ''}`} onClick={() => { s.mobileNavOpen = false; (s as any).emit?.(); }} />
 
       <aside class={`sidebar ${s.mobileNavOpen ? 'open' : ''}`}>
@@ -245,7 +239,7 @@ export function App() {
               </button>
             ) : (
               <button class="btn top-btn oidc-btn oidc-top-btn" title="使用 E时代通行证 登录（可选）" onClick={() => s.startOidcLogin()}>
-                <Icon name="heart" size={15} /> <span class="top-label">E时代通行证登录</span>
+                <span class="top-label">E时代通行证登录</span>
               </button>
             )}
           </div>

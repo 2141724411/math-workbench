@@ -26,7 +26,7 @@ export const VIEWS: ViewMeta[] = [
   { id: 'learn', label: '学习', icon: 'book', group: '主导航' },
   { id: 'practice', label: '练习', icon: 'pen', group: '主导航' },
   { id: 'analysis', label: '分析', icon: 'chart', group: '主导航' },
-  { id: 'me', label: '我的', icon: 'heart', group: '主导航' },
+  { id: 'me', label: '我的', icon: 'user', group: '主导航' },
   { id: 'study', label: '自学课堂', icon: 'book', group: '学习空间' },
   { id: 'outline', label: '考点梳理', icon: 'list', group: '学习空间' },
   { id: 'kb', label: '知识手册', icon: 'book2', group: '学习空间' },
@@ -40,7 +40,7 @@ export const VIEWS: ViewMeta[] = [
   { id: 'flash', label: '闪卡速记', icon: 'cards', group: '训练' },
   { id: 'collection', label: '错题收藏', icon: 'bookmark', group: '训练' },
   { id: 'tree', label: '解题导图', icon: 'tree', group: '系统' },
-  { id: 'about', label: '关于我们', icon: 'heart', group: '系统' },
+  { id: 'about', label: '关于我们', icon: 'user', group: '系统' },
   { id: 'settings', label: '设置备份', icon: 'settings', group: '系统' },
   { id: 'videos', label: '视频讲解', icon: 'play', group: '学习' },
   { id: 'weak', label: '薄弱点', icon: 'target', group: '分析' },
@@ -53,7 +53,7 @@ export const VIEWS: ViewMeta[] = [
 export const MAIN_NAV: { id: ViewId; label: string; icon: string }[] = [
   { id: 'learn', label: '学习', icon: 'book' },
   { id: 'practice', label: '练习', icon: 'pen' },
-  { id: 'me', label: '我的', icon: 'heart' }
+  { id: 'me', label: '我的', icon: 'user' }
 ];
 
 /** V5 一级入口与二级页签 */
