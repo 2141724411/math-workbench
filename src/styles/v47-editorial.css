@@ -638,7 +638,7 @@ html.mw-mobile .v5-mobile-bank.is-focus .q-actions .btn {
 html.mw-mobile .v5-mobile-bank.is-focus .q-actions {
   display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; margin-top: 6px !important;
 }
-html.mw-mobile .v5-mobile-bank.is-focus .q-actions > :not([data-action="reason"]) { display: none !important; }
+html.mw-mobile .v5-mobile-bank.is-focus .q-actions > :not([data-action="reason"]):not([data-action="goto-knowledge"]) { display: none !important; }
 html.mw-mobile .v5-mobile-bank.is-focus .reason-pick:not(.open) { display: none !important; }
 html.mw-mobile .main-content { padding-top: 8px !important; }
 html.mw-mobile .era-site-footer { margin-top: 28px !important; padding-top: 12px !important; }
