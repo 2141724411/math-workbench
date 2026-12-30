@@ -275,6 +275,7 @@ export function App() {
                 )
               })}>更新日志</button>
               <button class="link-btn" onClick={() => s.navigate('about')}>技术支持</button>
+              {!__SINGLE_FILE__ && <a class="link-btn" href="./download.html" data-testid="download-page-link">安卓安装包</a>}
               <button class="link-btn" onClick={async () => { const ok = await copyText(QQ_GROUP); s.toast(`意见反馈 QQ 群 ${QQ_GROUP}${ok ? ' 已复制' : ''}`); }}>意见反馈</button>
             </span>
           </nav>
