@@ -379,7 +379,12 @@ html.mw-mobile .stat:nth-child(odd) { border-left: none !important; padding-left
 html.mw-mobile .stat:nth-child(n+3) { border-top: 1px solid var(--border) !important; padding-top: 16px !important; }
 html.mw-mobile .stat .n { font-size: 26px !important; }
 html.mw-mobile .sidebar { width: 260px !important; }
+html.mw-mobile .topbar .global-search { display: none !important; }
 html.mw-mobile .topbar-actions .top-btn:not(.oidc-btn) { display: none !important; }
+html.mw-mobile .topbar-actions .oidc-top-btn {
+  flex: 0 0 auto !important; width: auto !important; max-width: 136px !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+}
 html.mw-mobile .topbar-actions .oidc-top-btn .top-label { display: inline !important; font-size: 11.5px !important; }
 .m-install-banner {
   border: none !important; border-bottom: 1px solid var(--border) !important;
