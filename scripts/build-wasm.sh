@@ -14,21 +14,25 @@ have_emscripten() {
 try_source_emsdk() {
   local dir="$1"
   [[ -n "$dir" && -f "$dir/emsdk_env.sh" ]] || return 1
-  # emsdk_env.sh 会重设 EMSDK_ROOT 为自身所在目录；屏蔽其提示输出，只保留可用性检查
+  # emsdk_env.sh 会清除并自行重设 EMSDK_ROOT，也可能引用未初始化变量；
+  # 因此临时关闭 nounset，且调用后不得再读取原 EMSDK_ROOT（由局部变量保存传入路径）
+  set +u
   source "$dir/emsdk_env.sh" >/dev/null 2>&1 || true
+  set -u
   have_emscripten
 }
 
 resolved=""
 # 1) 外部显式 EMSDK_ROOT 优先（路径无效时不直接报错，继续自动回退探测）
-if [[ -n "${EMSDK_ROOT:-}" && -f "${EMSDK_ROOT}/emsdk_env.sh" ]]; then
-  if try_source_emsdk "$EMSDK_ROOT"; then
-    resolved="$(cd "$(dirname "$EMSDK_ROOT/emsdk_env.sh")" && pwd)"
+explicit_dir="${EMSDK_ROOT:-}"
+if [[ -n "$explicit_dir" && -f "$explicit_dir/emsdk_env.sh" ]]; then
+  if try_source_emsdk "$explicit_dir"; then
+    resolved="$(cd "$explicit_dir" && pwd)"
   else
-    echo "[build-wasm] 提示：EMSDK_ROOT=${EMSDK_ROOT} 未能提供可用的 emcmake，继续尝试自动探测..." >&2
+    echo "[build-wasm] 提示：EMSDK_ROOT=${explicit_dir} 未能提供可用的 emcmake，继续尝试自动探测..." >&2
   fi
-elif [[ -n "${EMSDK_ROOT:-}" ]]; then
-  echo "[build-wasm] 提示：EMSDK_ROOT=${EMSDK_ROOT} 下未找到 emsdk_env.sh，改为自动探测 emsdk..." >&2
+elif [[ -n "$explicit_dir" ]]; then
+  echo "[build-wasm] 提示：EMSDK_ROOT=${explicit_dir} 下未找到 emsdk_env.sh，改为自动探测 emsdk..." >&2
 fi
 
 # 2) 当前 shell 已激活的 Emscripten 环境
