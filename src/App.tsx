@@ -74,8 +74,8 @@ function GlobalSearch() {
       <kbd>⌘K</kbd>
       {focus && q.trim() && (
         <div class="search-dropdown">
-          {results.study.length > 0 && <div class="sd-group"><div class="sd-title">自学课堂</div>{results.study.map((s, i) => <button key={i} onMouseDown={() => go('study', { chapter: s.chapter, secIndex: s.secIndex })}>📖 {s.label}</button>)}</div>}
-          {results.kb.length > 0 && <div class="sd-group"><div class="sd-title">知识库</div>{results.kb.map((s, i) => <button key={i} onMouseDown={() => go('kb', { ch: s.ch, sec: s.sec })}>📚 {s.t}</button>)}</div>}
+          {results.study.length > 0 && <div class="sd-group"><div class="sd-title">自学课堂</div>{results.study.map((s, i) => <button key={i} onMouseDown={() => go('study', { chapter: s.chapter, secIndex: s.secIndex })}>{s.label}</button>)}</div>}
+          {results.kb.length > 0 && <div class="sd-group"><div class="sd-title">知识库</div>{results.kb.map((s, i) => <button key={i} onMouseDown={() => go('kb', { ch: s.ch, sec: s.sec })}>{s.t}</button>)}</div>}
           {results.questions.length > 0 && <div class="sd-group"><div class="sd-title">题库题目</div>{results.questions.map(s => <button key={s.id} onMouseDown={() => go('bank', { qid: s.id })}>#{s.id} {plainInlineText(s.qAst).slice(0, 38)}</button>)}</div>}
           {!hasAny && <div class="sd-empty">未找到匹配内容</div>}
         </div>
@@ -135,7 +135,10 @@ export function App() {
         <BrandLogo size={56} />
         <h2>启动遇到问题</h2>
         <p style="max-width:560px;text-align:center;color:var(--tx-2);line-height:1.8">{s.fatalError || '正在初始化…'}</p>
-        <button class="btn primary" onClick={() => location.reload()}>重新加载</button>
+        <div class="boot-fail-actions">
+          <button class="btn primary" onClick={() => location.reload()}>重新加载</button>
+          <button class="btn" onClick={() => (window as any).__V4_BOOT_CLEAR__?.()}>清除离线缓存并重载</button>
+        </div>
       </div>
     );
   }
@@ -250,7 +253,7 @@ export function App() {
 
         {s.updateReady && (
           <div class="update-banner" role="status">
-            <span>🚀 新版本已下载完毕（不会在答题中途自动刷新）。</span>
+            <span>新版本已下载完毕（不会在答题中途自动刷新）。</span>
             <button class="btn primary sm" onClick={() => s.applySwUpdate()}>立即更新</button>
             <button class="btn sm subtle" onClick={() => { s.updateReady = false; s.emit(); }}>稍后</button>
           </div>

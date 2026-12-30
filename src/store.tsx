@@ -172,10 +172,17 @@ class AppStore {
 
   async init() {
     let legacyMockReset = false;
+    const stage = (key: string, text: string) => {
+      (window as any).__V4_BOOT_STAGE__ = key;
+      (window as any).__V4_BOOT_SET__?.(text, '');
+    };
     try {
+      stage('core', '正在启动 C++20 数学内核与 KaTeX 渲染引擎…');
       this.core = await createCoreClient();
+      stage('bundles', '正在载入题库、知识库与资料中心…');
       this.bundles = await loadBundles();
       await this.core.call('setContent', { questions: this.bundles.core.questionsMeta, dedupAlias: this.bundles.qb.dedupAlias || {} });
+      stage('state', '正在恢复本机学习进度…');
       const out = await loadInitialState(this.core);
       // 题库查重：快照恢复后做一次幂等映射清洗，确保旧版本遗留的被删重复题 id 回流时被正确合并
       const remapOut = await this.core.call<{ changed: boolean }>('remapQuestionIds', { alias: this.bundles.qb.dedupAlias || {} }).catch(() => ({ changed: false }));
@@ -202,6 +209,7 @@ class AppStore {
       this.setupBackBridge();
       this.ready = true;
       (window as any).__V4_READY__ = true;
+      (window as any).__V4_BOOT_STAGE__ = 'ready';
       this.emit();
       if (out.source === 'legacy' || remapOut.changed) persistSnapshot(this.state);
       if (legacyMockReset) setTimeout(() => this.toast('旧版学习记录已迁移；进行中的旧版模考卷已重置，请重新开考', 'info'), 500);
@@ -212,6 +220,8 @@ class AppStore {
     } catch (e: any) {
       this.fatalError = String(e?.message || e);
       this.ready = false;
+      (window as any).__V4_BOOT_STAGE__ = 'error';
+      (window as any).__V4_BOOT_FAIL__?.(this.fatalError);
       this.emit();
       throw e;
     }

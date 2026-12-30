@@ -83,14 +83,14 @@ export function StudyView() {
 
       {st.hasExamDate ? (
         <div class="plan-banner ok-banner">
-          <div><b>⏳ 距考研初试还有 {st.daysToExam} 天</b><div class="sub">今日目标 {st.dailyGoal} 题（今日已练 {st.todayDone} 题）· 建议优先攻克薄弱环节</div></div>
+          <div><b>距考研初试还有 {st.daysToExam} 天</b><div class="sub">今日目标 {st.dailyGoal} 题（今日已练 {st.todayDone} 题）· 建议优先攻克薄弱环节</div></div>
           <div class="plan-weak">
             {weak.map(w => <button key={w.topic} class="chip" onClick={() => store.navigate('bank', { topic: w.topic })}>{w.name} {w.rate}%</button>)}
           </div>
         </div>
       ) : (
         <div class="plan-banner">
-          <span>⏳ 还没设考试日期——到「设置与备份」填一个，自动生成考前冲刺计划</span>
+          <span>还没设考试日期——到「设置与备份」填一个，自动生成考前冲刺计划</span>
           <button class="btn sm" onClick={() => store.navigate('settings')}>去设置</button>
         </div>
       )}

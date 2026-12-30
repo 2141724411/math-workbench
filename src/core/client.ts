@@ -99,6 +99,13 @@ async function pingWorker(w: Worker, timeoutMs = 8000): Promise<void> {
   });
 }
 
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${label}超时（${ms / 1000} 秒）`)), ms))
+  ]);
+}
+
 export async function createCoreClient(): Promise<CoreClient> {
   const native = typeof window !== 'undefined' ? window.MathCoreAndroid : undefined;
   if (native && typeof native.dispatch === 'function') {
@@ -122,12 +129,12 @@ export async function createCoreClient(): Promise<CoreClient> {
     }
   }
   const runner = new WasmRunner();
-  await runner.init();
+  await withTimeout(runner.init(), 15000, 'C++20 数学内核初始化');
   return new MainWasmClient(runner, 'wasm-main-thread');
 }
 
 async function fetchJson<T>(path: string): Promise<T> {
-  const res = await fetch(path, { cache: 'no-cache' });
+  const res = await withTimeout(fetch(path, { cache: 'no-cache' }), 12000, `加载 ${path}`);
   if (!res.ok) throw new Error(`加载资源失败 ${path}: HTTP ${res.status}`);
   return res.json() as Promise<T>;
 }
