@@ -188,6 +188,7 @@ export function BankView() {
           </div>
           <button type="button" class="btn sm" data-testid="m-focus-toggle" onClick={toggleFocusMode}>{focusMode ? '列表模式' : '单题模式'}</button>
           <button type="button" class={`btn sm ${filtersOpen ? 'primary' : ''}`} data-testid="m-filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(v => !v)}>{filtersOpen ? '收起筛选' : '筛选 / 搜索'}</button>
+          <button type="button" class="btn sm m-clear-btn" data-testid="m-clear-progress" onClick={() => store.confirm('清空刷题进度', '将清空所有题目的作答记录、错题本和连对计数（保留收藏、笔记与考点勾选），确定吗？', async () => { await store.act('clearRecords', { confirm: true, clearWrong: true }); setRandomId(null); store.toast('刷题进度已清空'); }, true)}>清空进度</button>
           {focusMode && items.length > 0 && (
             <div class="m-bank-progress" aria-hidden="true"><i style={{ width: `${Math.min(100, ((safeFocusIdx + 1) / Math.max(1, items.length)) * 100)}%` }} /></div>
           )}

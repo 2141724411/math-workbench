@@ -83,7 +83,7 @@ html, body {
 }
 
 /* 隐藏纯装饰图层与满屏线性图标；保留安装引导示意图（信息载体） */
-.fly-quotes, .era-brand-logo, .offline-dot, .status-dot, .intro-kicker,
+.fly-quotes, .offline-dot, .status-dot, .intro-kicker,
 .sidebar-nav .nav-item > svg, .sidebar-nav .nav-item > .icon,
 .topbar .top-btn > svg, .topbar .top-btn > .icon,
 .global-search > svg, .global-search > .icon,
@@ -467,3 +467,180 @@ html.mw-mobile.mw-mobile-only .app-shell { max-width: 430px; }
   .main-content { padding: 32px 28px 72px !important; }
   .topbar { padding: 12px 28px !important; }
 }
+
+/* ==========================================================================
+   v4.9 E时代视觉贴近度（Q1=A / Q3 拍板：白底圆角细边卡用于设置/自检/资料/首页状态；
+   题卡与长文阅读保持开放排版，不加卡片壳）
+   ========================================================================== */
+:root {
+  --e-card-radius: 13px;
+  --e-btn-radius: 8px;
+  --check-ok-bg: #ECFDF3;
+  --check-ok-border: #A7F3D0;
+  --check-ok-fg: #15803D;
+  --check-warn-bg: #FFFBEB;
+  --check-warn-border: #FDE68A;
+  --check-warn-fg: #92400E;
+  --check-fail-bg: #FFF1F2;
+  --check-fail-border: #FECDD3;
+  --check-fail-fg: #BE123C;
+}
+[data-theme="dark"] {
+  --check-ok-bg: rgba(34, 197, 94, .12);
+  --check-ok-border: rgba(74, 222, 128, .32);
+  --check-ok-fg: #86EFAC;
+  --check-warn-bg: rgba(245, 158, 11, .12);
+  --check-warn-border: rgba(251, 191, 36, .3);
+  --check-warn-fg: #FCD34D;
+  --check-fail-bg: rgba(244, 63, 94, .12);
+  --check-fail-border: rgba(251, 113, 133, .3);
+  --check-fail-fg: #FDA4AF;
+}
+
+/* G1：E标方块 logo 恢复可见，圆角白底细边框 */
+.era-brand-logo {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 42px !important; height: 42px !important; padding: 2px !important; flex-shrink: 0 !important;
+  background: var(--panel) !important; border: 1px solid var(--border) !important; border-radius: 10px !important;
+}
+.era-brand-logo img { display: block !important; width: 36px !important; height: 36px !important; border-radius: 8px !important; }
+.sidebar-brand { align-items: center !important; gap: 12px !important; }
+.sidebar-brand::after { display: none !important; }
+.era-mobile-logo {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 26px; height: 26px; padding: 1px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
+}
+.era-mobile-logo img { display: block; width: 22px; height: 22px; border-radius: 5px; }
+html.mw-mobile .topbar .crumb-home, html.mw-mobile .topbar .breadcrumb .sep { display: none !important; }
+html.mw-mobile .topbar .breadcrumb b { font-size: 14px !important; }
+
+/* Q1=A：E时代白底圆角细边卡，仅用于设置分组 / 自检中心 / 资料卡 / 首页状态模块 */
+.set-block, .self-check-center,
+.view-section[data-view-id="resources"] .resource-card,
+.study-status-line {
+  background: var(--panel) !important; border: 1px solid var(--border) !important;
+  border-radius: var(--e-card-radius) !important; padding: 20px 24px !important;
+  box-shadow: none !important;
+}
+.set-block + .set-block { margin-top: 16px !important; }
+.view-section[data-view-id="resources"] .resource-card + .resource-card { margin-top: 12px !important; }
+.study-status-line { margin: 0 0 24px !important; }
+.set-line, .toggle-row, .field-row { border-top: 1px solid var(--border) !important; }
+.set-line:first-of-type, .toggle-row:first-of-type, .field-row:first-of-type { border-top: none !important; }
+.set-line:first-child, .toggle-row:first-child, .field-row:first-child { border-top: none !important; }
+
+/* 按钮与开关：圆角方按钮 + 胶囊轨道圆形滑块 */
+.btn, .topbar-actions .btn, .icon-btn, .seg, .seg.chapter-pills, .input, .select, .textarea {
+  border-radius: var(--e-btn-radius) !important;
+}
+.btn.sm, .btn.xs { border-radius: 7px !important; }
+.switch {
+  width: 44px !important; height: 24px !important; border-radius: 999px !important;
+  background: #CBD5E1 !important; border: none !important; position: relative !important; padding: 0 !important;
+}
+.switch span {
+  position: absolute !important; top: 3px !important; left: 3px !important;
+  width: 18px !important; height: 18px !important; border-radius: 50% !important;
+  background: #fff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .2) !important;
+}
+.switch.on { background: var(--accent) !important; }
+.switch.on span { left: 23px !important; }
+.topbar-actions .top-btn { width: 36px !important; height: 34px !important; padding: 0 !important; justify-content: center !important; }
+.topbar-actions .oidc-top-btn { width: auto !important; padding: 0 12px !important; }
+.topbar-actions .top-btn:not(.oidc-btn) .top-label { display: none !important; }
+.topbar-actions .top-btn > svg, .topbar-actions .top-btn > .icon { display: block !important; }
+.sidebar-brand .sb-text b { font-size: 15px !important; white-space: nowrap !important; }
+.era-brand-logo { width: 38px !important; height: 38px !important; }
+.era-brand-logo img { width: 32px !important; height: 32px !important; }
+
+/* 自检中心：逐条 ✓ 浅绿横条 + 绿框结论 */
+.self-check-center { margin: 18px 0 20px !important; }
+.sc-head { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 16px !important; flex-wrap: wrap !important; }
+.sc-title { font-size: 17px !important; font-weight: 700 !important; margin: 0 0 6px !important; color: var(--tx) !important; }
+.sc-desc { font-size: 12.5px !important; color: var(--tx-2) !important; margin: 0 !important; line-height: 1.7 !important; max-width: 620px !important; }
+.sc-rows { display: flex !important; flex-direction: column !important; gap: 8px !important; margin-top: 16px !important; }
+.sc-row {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  gap: 12px !important; padding: 10px 14px !important; font-size: 13px !important; line-height: 1.55 !important;
+  border: 1px solid transparent !important; border-radius: 8px !important;
+}
+.sc-row-main { display: flex !important; align-items: baseline !important; gap: 8px !important; min-width: 0 !important; }
+.sc-row-main b { font-weight: 600 !important; margin-right: 6px !important; }
+.sc-mark { font-family: var(--font-num) !important; font-weight: 700 !important; font-size: 14px !important; flex-shrink: 0 !important; }
+.sc-row.ok { background: var(--check-ok-bg) !important; border-color: var(--check-ok-border) !important; color: var(--check-ok-fg) !important; }
+.sc-row.pending { background: var(--check-warn-bg) !important; border-color: var(--check-warn-border) !important; color: var(--check-warn-fg) !important; }
+.sc-row.fail { background: var(--check-fail-bg) !important; border-color: var(--check-fail-border) !important; color: var(--check-fail-fg) !important; }
+.sc-summary {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  gap: 16px !important; flex-wrap: wrap !important; margin-top: 14px !important; padding: 16px 18px !important;
+  font-size: 14px !important; font-weight: 600 !important; line-height: 1.65 !important;
+  border: 1px solid transparent !important; border-radius: 10px !important;
+}
+.sc-summary.ok { background: var(--check-ok-bg) !important; border-color: var(--check-ok-border) !important; color: var(--check-ok-fg) !important; }
+.sc-summary.pending { background: var(--check-warn-bg) !important; border-color: var(--check-warn-border) !important; color: var(--check-warn-fg) !important; }
+
+/* Q3：E时代风格站点链接页脚（无备案号/导航站域名） */
+.era-site-footer {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  gap: 8px 24px !important; flex-wrap: wrap !important; border-top: 1px solid var(--border) !important;
+  margin: 56px 0 0 !important; padding: 18px 0 0 !important; font-size: 12.5px !important; color: var(--tx-3) !important;
+}
+.era-footer-links { display: flex !important; gap: 20px !important; flex-wrap: wrap !important; }
+.era-footer-links .link-btn { color: var(--tx-2) !important; font-size: 12.5px !important; }
+.era-footer-links .link-btn:hover { color: var(--accent) !important; }
+
+/* ---------- 手机题库真·零滚动（G2+G3）：压缩首屏上方与题卡内部，固定栏位置不动 ---------- */
+html.mw-mobile .v5-mobile-bank .page-head { display: none !important; }
+html.mw-mobile .v5-mobile-bank .v5-hub-tabs {
+  padding: 0 0 4px !important; margin: 0 0 8px !important; gap: 18px !important;
+}
+html.mw-mobile .v5-mobile-bank .v5-hub-tab { font-size: 12.5px !important; padding: 2px 0 !important; }
+html.mw-mobile .v5-mobile-bank .m-bank-top {
+  position: sticky !important; top: 0 !important; z-index: 20 !important;
+  display: flex !important; flex-direction: row !important; align-items: center !important; flex-wrap: nowrap !important;
+  gap: 6px !important; background: var(--bg) !important; border-bottom: 1px solid var(--border) !important;
+  padding: 4px 0 !important; margin: 0 !important; min-height: 32px !important;
+}
+html.mw-mobile .v5-mobile-bank .m-bank-pos { font-size: 12px !important; white-space: nowrap !important; margin-right: auto !important; }
+html.mw-mobile .v5-mobile-bank .m-bank-top .btn {
+  min-height: 28px !important; padding: 2px 7px !important; font-size: 11.5px !important; white-space: nowrap !important;
+}
+html.mw-mobile .v5-mobile-bank .m-bank-progress { display: none !important; }
+html.mw-mobile .v5-mobile-bank .m-focus-stage {
+  padding: 8px 0 134px !important;
+}
+html.mw-mobile .v5-mobile-bank.is-focus .q-card {
+  padding: 6px 0 8px !important; border-top: none !important;
+}
+html.mw-mobile .v5-mobile-bank.is-focus .q-top {
+  flex-wrap: nowrap !important; overflow: hidden !important; gap: 6px !important;
+  padding-bottom: 6px !important; margin-bottom: 6px !important; border-bottom: 1px solid var(--border) !important;
+}
+html.mw-mobile .v5-mobile-bank.is-focus .q-top > .tag:not([data-q-status]) { display: none !important; }
+html.mw-mobile .v5-mobile-bank.is-focus .q-top > .tag:first-of-type { display: inline !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+html.mw-mobile .v5-mobile-bank.is-focus .q-id { font-size: 12px !important; white-space: nowrap !important; }
+html.mw-mobile .v5-mobile-bank.is-focus .q-top-actions .icon-btn { min-width: 28px !important; min-height: 28px !important; padding: 0 4px !important; }
+html.mw-mobile .v5-mobile-bank.is-focus .q-text {
+  font-size: 16px !important; line-height: 1.55 !important; margin: 4px 0 6px !important;
+}
+html.mw-mobile .v5-mobile-bank.is-focus .q-opts { display: flex !important; flex-direction: column !important; gap: 4px !important; }
+html.mw-mobile .v5-mobile-bank.is-focus .q-opt {
+  min-height: 38px !important; padding: 5px 8px !important; font-size: 14.5px !important; line-height: 1.45 !important;
+  border-radius: 6px !important; align-items: center !important;
+}
+html.mw-mobile .v5-mobile-bank.is-focus .q-hints {
+  display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; margin-top: 8px !important;
+}
+html.mw-mobile .v5-mobile-bank.is-focus .q-hints .btn,
+html.mw-mobile .v5-mobile-bank.is-focus .q-actions .btn {
+  min-height: 28px !important; padding: 3px 8px !important; font-size: 11.5px !important; white-space: nowrap !important;
+}
+html.mw-mobile .v5-mobile-bank.is-focus .q-actions {
+  display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; margin-top: 6px !important;
+}
+html.mw-mobile .v5-mobile-bank.is-focus .q-actions > :not([data-action="reason"]) { display: none !important; }
+html.mw-mobile .v5-mobile-bank.is-focus .reason-pick:not(.open) { display: none !important; }
+html.mw-mobile .main-content { padding-top: 8px !important; }
+html.mw-mobile .era-site-footer { margin-top: 28px !important; padding-top: 12px !important; }
+html.mw-mobile .sc-row { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
+html.mw-mobile .sc-row .btn { white-space: nowrap !important; }

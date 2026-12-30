@@ -12,6 +12,7 @@ import { AboutView, SettingsView } from './views/SystemViews';
 import { ResourceView } from './views/ResourceView';
 import { VideoView, AnalysisView, WeakView, FavoritesView, RecommendView, ReviewView } from './views/V5Views';
 import { PURE_VIEWS, copyText, openExternal, plainInlineText } from './lib/utils';
+import { handleLoginClick } from './lib/loginEntry';
 
 declare const __SINGLE_FILE__: boolean;
 // 离线单文件必须静态打包全部视图（file:// 无法加载额外 chunk）；Web 走路由懒加载
@@ -226,19 +227,18 @@ export function App() {
           {mobileShell && !['study', 'bank', 'analysis', 'settings'].includes(s.view) && (
             <button type="button" class="icon-btn m-back-btn" data-testid="m-back-btn" aria-label="返回上一页" onClick={() => s.goBack()}><span aria-hidden="true">←</span></button>
           )}
+          {mobileShell && <span class="era-mobile-logo"><img src="./brand/e-era-logo.jpg" alt="E时代" width={24} height={24} /></span>}
           <div class="breadcrumb"><span class="crumb-home">E时代数学工作台</span><span class="sep">/</span><b>{currentMeta.label}</b></div>
           {classicDesktop && <span class="classic-version-tag" data-testid="classic-version-tag" title="经典界面 · 功能基线同 V5.2">v4.6 · 经典界面</span>}
           <GlobalSearch />
           <div class="topbar-actions">
-            <button class="btn top-btn" onClick={() => s.setSetting('theme', dark ? 'light' : 'dark')}><Icon name={dark ? 'sun' : 'moon'} size={16} /> <span class="top-label">{dark ? '浅色' : '深色'}</span></button>
-            <button class="btn top-btn" onClick={async () => { if (navigator.share && location.protocol.startsWith('http')) { try { await navigator.share({ title: '因为热爱·所以数学 数学工作台', text: `高数学习利器，QQ群 ${QQ_GROUP}`, url: location.href }); return; } catch {} } const ok = await copyText(`${location.origin}${location.pathname} · QQ群 ${QQ_GROUP}`); s.toast(ok ? '链接与群号已复制' : '当前环境请手动复制地址栏'); }}><Icon name="share" size={16} /> <span class="top-label">分享</span></button>
-            <button class="btn top-btn" onClick={() => s.exportData()}><Icon name="download" size={16} /> <span class="top-label">导出</span></button>
+            <button class="btn top-btn" aria-label={dark ? '切换为浅色' : '切换为深色'} title={dark ? '切换为浅色' : '切换为深色'} onClick={() => s.setSetting('theme', dark ? 'light' : 'dark')}><Icon name={dark ? 'sun' : 'moon'} size={16} /> <span class="top-label">{dark ? '浅色' : '深色'}</span></button>
             {s.oidcStatus === 'authenticated' && s.oidcUser ? (
               <button class="btn top-btn oidc-btn oidc-top-btn" title={`已登录：${s.oidcUser.name || s.oidcUser.sub}`} onClick={() => s.oidcLogout()}>
                 <Icon name="check" size={15} /> <span class="top-label">{s.oidcUser.name || 'E时代用户'} · 退出</span>
               </button>
             ) : (
-              <button class="btn top-btn oidc-btn oidc-top-btn" title="使用 E时代通行证 登录（可选）" onClick={() => s.startOidcLogin()}>
+              <button class="btn top-btn oidc-btn oidc-top-btn" title="使用 E时代通行证 登录（可选）" onClick={() => handleLoginClick()}>
                 <span class="top-label">E时代通行证登录</span>
               </button>
             )}
@@ -259,6 +259,25 @@ export function App() {
           <div class="view-stage" key={routeKey}>
             {__SINGLE_FILE__ && ViewComp ? (() => { const C = ViewComp; return <C />; })() : (ViewComp ? <ViewComp viewKey={routeKey} /> : null)}
           </div>
+          <nav class="era-site-footer" aria-label="站点链接">
+            <span class="era-footer-tagline">E时代 · 科技创新，连接未来</span>
+            <span class="era-footer-links">
+              <button class="link-btn" onClick={() => s.navigate('about')}>关于我们</button>
+              <button class="link-btn" onClick={() => s.openModal({
+                title: '更新日志',
+                render: (close) => (
+                  <div style="line-height:1.9;color:var(--tx-2)">
+                    <p style="margin:0 0 10px"><b>v4.7 · 界面与体验</b>：一键自检中心、E时代视觉与品牌标识、手机题库首屏直接作答、设置页精简。</p>
+                    <p style="margin:0 0 10px"><b>v4.6 · 内容与内核</b>：1640 题与 26 套真题同步，修复公式解析残缺，启动看门狗与超时兜底。</p>
+                    <p style="margin:0"><b>v4.5 · 手机专属版</b>：单题一屏、手势切题、离线缓存与图文安装指引。</p>
+                    <div style="margin-top:16px"><button class="btn primary sm" onClick={close}>知道了</button></div>
+                  </div>
+                )
+              })}>更新日志</button>
+              <button class="link-btn" onClick={() => s.navigate('about')}>技术支持</button>
+              <button class="link-btn" onClick={async () => { const ok = await copyText(QQ_GROUP); s.toast(`意见反馈 QQ 群 ${QQ_GROUP}${ok ? ' 已复制' : ''}`); }}>意见反馈</button>
+            </span>
+          </nav>
         </main>
 
         <footer class="status-footer">

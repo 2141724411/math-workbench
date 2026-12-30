@@ -161,7 +161,7 @@ export function QuestionCard({ q, mode = 'bank', extraTags = [], showAnswer = fa
         {q.hasMulti && (
           <button type="button" class="btn sm purple-text" onClick={() => { setAltOpen(!altOpen); if (!revealed) setRevealed(true); }}>{altOpen ? '收起解法二' : '解法二'}</button>
         )}
-        <button type="button" class={`btn sm subtle ${reason ? 'has-reason' : ''}`} onClick={() => { const el = document.getElementById(`rp-${q.id}`); if (el) el.classList.toggle('open'); }}>{reason ? REASON_NAMES[reason] : '错因'}</button>
+        <button type="button" data-action="reason" class={`btn sm subtle ${reason ? 'has-reason' : ''}`} onClick={() => { const el = document.getElementById(`rp-${q.id}`); if (el) el.classList.toggle('open'); }}>{reason ? REASON_NAMES[reason] : '错因'}</button>
         {q.topic && <button type="button" class="btn sm subtle" data-action="goto-knowledge" onClick={() => {
           // V5.1：优先按题目 kpIds 找知识库中对应那一节，找不到再退回章节级 topic
           const kb: any[] = store.bundles.core.kb || [];

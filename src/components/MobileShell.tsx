@@ -284,7 +284,8 @@ export function MobileShellExtras() {
 
   if (!shell) return null;
 
-  const canInstall = !st.installed && !dismissed && location.protocol !== 'file:';
+  // 安装横幅只在首页出现；刷题等视图不占首屏空间（设置页仍有常驻安装入口）
+  const canInstall = !st.installed && !dismissed && location.protocol !== 'file:' && store.view === 'study';
   const dismiss = () => {
     setDismissed(true);
     try { localStorage.setItem(MOBILE_INSTALL_DISMISS_KEY, '1'); } catch { /* ignore */ }

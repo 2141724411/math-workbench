@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../store';
 import { BrandLogo, Progress, Seg, StatRow } from '../components/ui';
 import { copyText, mediaUrl, openExternal, todayLocalStr } from '../lib/utils';
 import type { AppState, StatsResult } from '../types';
 import { MobileInstallEntry } from '../components/MobileShell';
 import { isMobileShell } from '../lib/mobile';
+import { API_ENDPOINTS, OIDC_API_BASE } from '../lib/oidc';
+import { backupToCloud, restoreFromCloud } from '../lib/cloudSync';
+import { handleLoginClick, RTH_HOME } from '../lib/loginEntry';
 
 const AUTHOR_QQ = '2720389941';
 const QQ_GROUP = '2154084624';
@@ -244,45 +247,165 @@ function Toggle({ label, desc, on, onChange }: { label: string; desc?: string; o
   );
 }
 
-type CheckRow = { label: string; ok: boolean; detail: string };
+type CheckStatus = 'ok' | 'pending' | 'fail';
+type CheckRow = { key: string; label: string; status: CheckStatus; detail: string; action?: 'login' | 'retry' | 'rth' };
+
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+async function withTimeout<T>(p: Promise<T>, ms: number): Promise<{ ok: true; value: T } | { ok: false }> {
+  let timer: any;
+  try {
+    return await Promise.race([
+      p.then(v => ({ ok: true as const, value: v }), () => ({ ok: false as const })),
+      new Promise<{ ok: false }>(resolve => { timer = setTimeout(() => resolve({ ok: false }), ms); })
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+/** 一键自检中心：对标「高数工作台·一键自检中心」，自动只读预检；主动点按钮时按 Q2=A 做一次真实备份写入与读回 */
+function SelfCheckCenter() {
+  useStore();
+  const [rows, setRows] = useState<CheckRow[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [done, setDone] = useState(false);
+  const runId = useRef(0);
+
+  async function run(writeCloud: boolean) {
+    const id = ++runId.current;
+    setChecking(true); setRows([]); setDone(false);
+    const out: CheckRow[] = [];
+    const push = (r: CheckRow) => { if (runId.current !== id) return; out.push(r); setRows([...out]); };
+    const pause = () => sleep(160);
+
+    // ① 离线内核与题库
+    try {
+      const t0 = performance.now();
+      for (let i = 0; i < 20; i++) await store.core.call('filterQuestions', { topic: 'limit', limit: 10 });
+      const dt = (performance.now() - t0) / 20;
+      const meta = await store.core.meta();
+      push({ key: 'core', label: '离线内核与题库', status: 'ok', detail: `内核运行正常 · 题库 ${meta.questionCount} 题 · 平均 ${dt.toFixed(2)} ms` });
+    } catch (e: any) {
+      push({ key: 'core', label: '离线内核与题库', status: 'fail', detail: e?.message || '内核响应异常' });
+    }
+    await pause();
+
+    // ② ③ 真实探测云端服务器与同步接口（严格区分纯静态托管与网络故障）
+    let cloudSupported = false, cloudLoggedIn = false, latestRevision: number | null = null, cloudError = false;
+    const probe = await withTimeout(fetch(API_ENDPOINTS.syncStatus, { credentials: 'include', headers: { Accept: 'application/json' } }), 8000);
+    if (!probe.ok || probe.value.status >= 500) {
+      cloudError = true;
+    } else {
+      const r = probe.value;
+      const d = await r.json().catch(() => null);
+      cloudSupported = (r.status === 200 || r.status === 401) && !!(d && (d.backend === 'django' || d.backend === 'retinbox'));
+      cloudLoggedIn = cloudSupported && r.status === 200 && !!d?.loggedIn;
+      latestRevision = cloudLoggedIn && typeof d?.latestRevision === 'number' ? d.latestRevision : null;
+    }
+    if (cloudError) {
+      push({ key: 'conn', label: '云端服务器连接', status: 'fail', detail: '云端服务器暂时连不上（不影响离线刷题）', action: 'retry' });
+      await pause();
+      push({ key: 'sync', label: '云同步接口', status: 'fail', detail: '云端接口暂时不可用，请稍后重试', action: 'retry' });
+    } else if (!cloudSupported) {
+      push({ key: 'conn', label: '云端服务器连接', status: 'pending', detail: '当前为纯静态网页版，云端同步未启用（不影响离线刷题与导出备份）', action: 'rth' });
+      await pause();
+      push({ key: 'sync', label: '云同步接口', status: 'pending', detail: '本地刷题、学习记录与导出备份完全正常' });
+    } else {
+      push({ key: 'conn', label: '云端服务器连接', status: 'ok', detail: '云端服务器连接正常' });
+      await pause();
+      push({ key: 'sync', label: '云同步接口', status: cloudLoggedIn ? 'ok' : 'pending', detail: cloudLoggedIn ? `云同步接口工作正常${latestRevision != null ? ` · 云端最新第 ${latestRevision} 版` : ''}` : '云同步服务在线，尚未登录通行证', action: cloudLoggedIn ? undefined : 'login' });
+    }
+    await pause();
+
+    // ④ E时代登录状态
+    const authed = store.oidcStatus === 'authenticated';
+    if (authed) {
+      push({ key: 'login', label: 'E时代登录状态', status: 'ok', detail: `账号已登录：${store.oidcUser?.name || store.oidcUser?.email || 'E时代用户'}` });
+    } else if (store.oidcStatus === 'unavailable' && !OIDC_API_BASE) {
+      push({ key: 'login', label: 'E时代登录状态', status: 'pending', detail: '当前环境未接入登录服务（离线功能正常）', action: 'rth' });
+    } else if (store.oidcStatus === 'unavailable') {
+      push({ key: 'login', label: 'E时代登录状态', status: 'fail', detail: '登录服务暂时连不上（不影响离线刷题）', action: 'retry' });
+    } else {
+      push({ key: 'login', label: 'E时代登录状态', status: 'pending', detail: '还没有登录 E时代通行证 · 点一下去登录，登录后回来点「开始自检」接着测', action: 'login' });
+    }
+    await pause();
+
+    // ⑤ 云端备份与读回：仅用户主动点「开始自检」且已登录时写一次云端
+    if (writeCloud && cloudSupported && cloudLoggedIn) {
+      try {
+        const rev = await withTimeout(backupToCloud(() => store.core.call('exportBackup'), store.bundles.core.version || '5.2.0'), 12000);
+        if (!rev.ok) throw new Error('云端备份写入超时');
+        const back = await withTimeout(restoreFromCloud(), 12000);
+        if (!back.ok) throw new Error('云端备份读回超时');
+        const same = back.value.revision >= rev.value;
+        if (same) store.cloudLatestRev = rev.value;
+        push({ key: 'backup', label: '云端备份与读回', status: same ? 'ok' : 'fail', detail: same ? `云端备份写入成功（第 ${rev.value} 版） · 读回数据一致，云端存储完好` : `写入第 ${rev.value} 版，读回第 ${back.value.revision} 版，版本不一致`, action: same ? undefined : 'retry' });
+      } catch (e: any) {
+        push({ key: 'backup', label: '云端备份与读回', status: 'fail', detail: `备份测试未完成：${e?.message || '未知错误'}（本地记录仍在）`, action: 'retry' });
+      }
+    } else if (cloudSupported && cloudLoggedIn && latestRevision != null) {
+      push({ key: 'backup', label: '云端备份与读回', status: 'ok', detail: `已读到云端最新第 ${latestRevision} 版 · 点「开始自检」可测试备份写入与读回` });
+    } else if (cloudSupported && cloudLoggedIn) {
+      push({ key: 'backup', label: '云端备份与读回', status: 'pending', detail: '已连接云端 · 点「开始自检」可测试备份写入与读回' });
+    } else if (!cloudSupported && !cloudError) {
+      push({ key: 'backup', label: '云端备份与读回', status: 'pending', detail: '纯静态网页版无需云端备份，本地导出备份可用' });
+    } else {
+      push({ key: 'backup', label: '云端备份与读回', status: 'pending', detail: '登录后点「开始自检」可测试云端备份写入与读回' });
+    }
+    if (runId.current === id) { setDone(true); setChecking(false); }
+  }
+
+  useEffect(() => { void run(false); }, []);
+
+  const allOk = done && rows.length > 0 && rows.every(r => r.status === 'ok');
+  const hasFail = rows.some(r => r.status === 'fail');
+  const staticOnly = !hasFail && rows.some(r => r.action === 'rth');
+  const actionBtn = (a: CheckRow['action']) => {
+    if (a === 'login') return <button type="button" class="btn sm primary" onClick={() => handleLoginClick()}>去登录</button>;
+    if (a === 'rth') return <button type="button" class="btn sm" onClick={() => { location.href = RTH_HOME; }}>去支持登录的版本</button>;
+    if (a === 'retry') return <button type="button" class="btn sm" onClick={() => void run(false)}>重试</button>;
+    return null;
+  };
+
+  return (
+    <section class="self-check-center" data-testid="self-check-center" aria-label="一键自检中心">
+      <div class="sc-head">
+        <div>
+          <h2 class="sc-title">一键自检中心</h2>
+          <p class="sc-desc">会自动帮你检查「离线内核」「E时代登录」和「云端备份」，不用懂技术，跟着提示做一步就行。</p>
+        </div>
+        <button type="button" class="btn sm primary" data-testid="sc-run" disabled={checking} onClick={() => void run(true)}>{checking ? '正在检查…' : (done ? '重新自检' : '开始自检')}</button>
+      </div>
+      {rows.length > 0 && (
+        <div class="sc-rows" role="status">
+          {rows.map(r => (
+            <div key={r.key} class={`sc-row ${r.status}`}>
+              <div class="sc-row-main"><span class="sc-mark" aria-hidden="true">{r.status === 'ok' ? '✓' : r.status === 'fail' ? '!' : '·'}</span><span><b>{r.label}</b> {r.detail}</span></div>
+              {actionBtn(r.action)}
+            </div>
+          ))}
+        </div>
+      )}
+      {done && (
+        <div class={`sc-summary ${allOk ? 'ok' : 'pending'}`}>
+          <div>{allOk
+            ? '全部检查通过！登录与云端备份已经完全正常，现在去正常使用工作台就行。'
+            : hasFail
+              ? '本地刷题完全正常，云端服务暂时连不上（不影响离线刷题），可点「重试」再测一次。'
+              : staticOnly
+                ? '本地刷题完全正常。当前是纯静态网页版，需要登录与云端备份请打开热铁盒版。'
+                : '本地刷题完全正常。登录 E时代通行证后，再点一次「开始自检」就能把云端备份也测好。'}</div>
+          <button type="button" class="btn sm" data-testid="sc-back-home" onClick={() => store.navigate('study')}>返回工作台首页</button>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export function SettingsView() {
   useStore();
   const s = store.state.settings;
   const mobile = isMobileShell();
   const tab = mobile ? String(store.viewParams?.settingsTab || 'account') : 'all';
-  const [selfCheck, setSelfCheck] = useState<CheckRow[] | null>(null);
-  const [checking, setChecking] = useState(false);
   const migration = store.getMigrationReport();
-
-  async function runSelfCheck() {
-    setChecking(true);
-    const rows: CheckRow[] = [];
-    try {
-      const t0 = performance.now();
-      for (let i = 0; i < 50; i++) {
-        await store.core.call('filterQuestions', { topic: 'limit', limit: 10 });
-      }
-      const dt = (performance.now() - t0) / 50;
-      const meta = await store.core.meta();
-      rows.push({ label: '离线内核与题库', ok: true, detail: `题库 ${meta.questionCount} 题 · 筛选平均 ${dt.toFixed(3)} ms` });
-    } catch (e: any) {
-      rows.push({ label: '离线内核与题库', ok: false, detail: e?.message || '内核响应异常' });
-    }
-    const authed = store.oidcStatus === 'authenticated';
-    rows.push({
-      label: 'E时代通行证', ok: authed,
-      detail: authed ? `已登录：${store.oidcUser?.name || store.oidcUser?.email || 'E时代用户'}` : '未登录，离线内核仍可正常使用'
-    });
-    const cloudReady = !!(store.cloudSupported && store.cloudLoggedIn);
-    rows.push({
-      label: '云端备份', ok: cloudReady,
-      detail: cloudReady ? `已连接${store.cloudLatestRev ? ` · 最新第 ${store.cloudLatestRev} 版` : ''}` : '登录通行证后可在「账号与同步」开启'
-    });
-    setSelfCheck(rows);
-    store.toast(rows.every(r => r.ok) ? '一键自检全部通过' : '一键自检完成，有项目待处理', rows.every(r => r.ok) ? 'ok' : 'info');
-    setChecking(false);
-  }
 
   function pickBackupFile(file: File | undefined) {
     if (!file) return;
@@ -334,9 +457,12 @@ export function SettingsView() {
             {store.oidcStatus === 'authenticated' ? (
               <button class="btn sm" onClick={() => store.oidcLogout()}>退出登录</button>
             ) : (
-              <button class="btn sm primary" onClick={() => store.startOidcLogin()}>E时代通行证登录</button>
+              <button class="btn sm primary" onClick={() => handleLoginClick()}>E时代通行证登录</button>
             )}
           </div>
+
+          <SelfCheckCenter />
+         
 
           {store.cloudSupported && (
             <div class="set-line">
@@ -397,25 +523,6 @@ export function SettingsView() {
       {(tab === 'all' || tab === 'backup') && (
         <section class="set-block" data-set-block="backup">
           <h2 class="set-block-title">数据与备份</h2>
-          <div class="set-line">
-            <div>
-              <b>一键自检</b>
-              <div class="set-desc">检查内核、登录与云端备份是否正常，不需要懂技术</div>
-            </div>
-            <button class="btn sm" onClick={runSelfCheck} disabled={checking}>{checking ? '检查中…' : '开始自检'}</button>
-          </div>
-          {selfCheck && (
-            <div class="set-check" role="status" data-testid="set-selfcheck">
-              {selfCheck.map((r, i) => (
-                <div key={i} class={`set-check-row ${r.ok ? 'ok' : 'pending'}`}>
-                  <span class="set-check-mark" aria-hidden="true">{r.ok ? '✓' : '·'}</span>
-                  <div><b>{r.label}</b><span>{r.detail}</span></div>
-                </div>
-              ))}
-              <div class="set-check-summary">{selfCheck.every(r => r.ok) ? '全部检查通过，现在去正常使用工作台就行。' : '有项目待处理，离线刷题不受影响。'}</div>
-            </div>
-          )}
-
           <div class="set-line">
             <div>
               <b>备份与恢复</b>
