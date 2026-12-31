@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>下载安卓安装包（2026 正式版） · 数学工作台</title>
+<title>下载安卓安装包（2026.1 正式版） · 数学工作台</title>
 <style>
 :root{--ink:#14201F;--muted:#52625F;--line:#DCE3E2;--paper:#FFFFFF;--bg:#F6F7F7;--primary:#256A64;--accent:#B4503E}
 *{box-sizing:border-box}
@@ -45,43 +45,44 @@ ol b{color:var(--ink)}
   <div class="top"><b>数学工作台 · Math Developer</b><a href="./index.html">返回主站</a></div>
 
   <h1>安卓安装包</h1>
-  <p class="status" data-testid="download-candidate-status">正式版 · 2026 · 原生 Release 源码构建</p>
-  <p class="subnote">本版基于正式 Kotlin 源码以非调试（非 debug）Release 模式构建，已通过 v2/v3 验签、zipalign 对齐、离线内置内核与本地资源映射门禁检查。桌面图标名称已更新为「数学工作台」，不再带「预览」后缀。</p>
+  <p class="status" data-testid="download-candidate-status">正式版 · 2026.1 · 外观焕新正式版</p>
+  <p class="subnote">本版基于正式 Kotlin 源码以非调试（非 debug）Release 模式构建，已通过 v2/v3 验签、zipalign 对齐、离线内置内核与本地资源映射门禁检查。桌面图标名称为「数学工作台」。</p>
 
   <div class="cols">
     <div class="main-col">
       <h2>下载</h2>
       <p class="lead">两个地址指向同一个文件，任选其一；下载完成后可对照右侧 SHA256 校验。</p>
-      <a class="dl" data-testid="download-link-pages" href="https://2141724411.github.io/math-workbench/downloads/math-workbench-2026.apk">Pages 镜像下载<small>math-workbench-2026.apk · 92,011,113 B</small></a>
-      <a class="dl" data-testid="download-link-release" href="https://github.com/2141724411/math-workbench/releases/download/v2026/MathWorkbench-2026.apk">GitHub Release 下载<small>v2026 正式版附件（MathWorkbench-2026.apk） · 同一文件</small></a>
+      <a class="dl" data-testid="download-link-pages" href="https://2141724411.github.io/math-workbench/downloads/math-workbench-2026.1.apk">Pages 镜像下载<small>math-workbench-2026.1.apk · 92,015,945 B</small></a>
+      <a class="dl" data-testid="download-link-release" href="https://github.com/2141724411/math-workbench/releases/download/v2026.1/MathWorkbench-2026.1.apk">GitHub Release 下载<small>v2026.1 正式版附件（MathWorkbench-2026.1.apk） · 同一文件</small></a>
     </div>
     <div class="meta-col">
       <h2>文件信息</h2>
       <dl>
-        <dt>版本</dt><dd>2026（2026 正式版）/ versionCode 40100</dd>
+        <dt>版本</dt><dd>2026.1（外观焕新正式版）/ versionCode 40110</dd>
         <dt>包名</dt><dd>com.vincent.mathworkbench.v5preview</dd>
-        <dt>大小</dt><dd>92,011,113 B</dd>
-        <dt>SHA256</dt><dd>025e6d7f61ff92280dd3a5b15e01f0af99f5ef1ac5706618448940f227f161c0</dd>
-        <dt>签名</dt><dd>v2 + v3 签名（与 v5.3.0 正式版证书相同，可直接覆盖安装）</dd>
+        <dt>大小</dt><dd>92,015,945 B</dd>
+        <dt>SHA256</dt><dd>c9b96a9bee6c098d6bd54f59d369b49693ece645466fe1ec51a31dae4f95fa29</dd>
+        <dt>签名</dt><dd>v2 + v3 签名（与 v2026、v5.3.0 证书相同，可直接覆盖安装）</dd>
       </dl>
     </div>
   </div>
 
   <div class="section">
-    <h2>2026 正式版更新了什么</h2>
+    <h2>2026.1 正式版更新了什么</h2>
     <ul class="plain">
-      <li><b>内置离线完整版升级</b>：断网内置题库从 1461 题升至 <b>1640 题</b>（与在线正式站题量一致），闪卡从 345 张升至 <b>542 张</b>，并补齐 E 时代标识与新增资料本地映射。</li>
-      <li><b>源码工程正式化</b>：改用原生 Kotlin 工程直接编译非调试 Release 包（不再依赖 apktool 二次回编），源码已公开于主仓 <code>android-v5/</code> 目录。</li>
-      <li><b>视觉与入口保留</b>：完整保留「正式站 / 内置完整版 / 原生离线版」三套模式目录、外观主题与字号调节面板；清理界面与文案中的旧预览版本号和候选包字样。</li>
+      <li><b>三套配色主题（晴空 / 青砚 / 星轨）</b>：外观设置升级为配色卡片选择（参考 APK 原生版配色），与「浅色 / 深色 / 跟随系统」自由组合，网站与 APK 内置网页同步换肤。</li>
+      <li><b>数学名言飘字与名言条落实</b>：内置 30 条华罗庚、陈省身、希尔伯特、高斯等大师名言，开启后在页面低透明缓缓飘过（不挡鼠标点击）；也可单独开启顶部名言条点「换一句」。</li>
+      <li><b>桌面侧栏完全收纳</b>：顶栏新增常驻折叠按钮，收起后侧栏完全隐藏、正文全宽；鼠标移到屏幕左边缘可临时拉出侧栏抽屉，选完自动收回，也可一键固定展开。</li>
+      <li><b>题库保持满配</b>：内置离线完整版维持 <b>1640 题 / 542 闪卡</b>（含全套讲义图与资料本地映射），原生离线版 711 题独立保留。</li>
     </ul>
   </div>
 
   <div class="section">
     <h2>怎么安装（按你当前装的是哪一版对号入座）</h2>
     <ol>
-      <li><b>当前是 v5.3.0 正式版（推荐路径，最省事）</b>：两者签名证书完全相同，<b>直接覆盖安装即可</b>，本机学习记录保留。为稳妥起见，建议安装前先在「我的 → 数据与备份 → 导出 JSON」备份一份。</li>
-      <li><b>当前是 v4.0 正式版、原版 DS 预览包（preview5/6/7 官方原签包）或其它签名不同的包</b>：因证书不同无法直接覆盖安装，请严格按顺序操作——<b>① 先在旧版内导出备份</b> → <b>② 卸载旧包</b> → <b>③ 安装本 2026 正式版</b> → <b>④ 在新版内导入备份</b>（若旧版有「原生离线版」的 Preview 3 记录，可在新版的「版本与数据 → 合并 Preview 3 学习记录」中合并）。</li>
-      <li><b>系统与离线提示</b>：本包支持 Android 8.0（API 24）及以上。内置完整版与原生离线版在断网/飞行模式下即可刷题；「正式站」模式需要联网，E时代通行证登录与云同步仅在联网正式站模式下提供。</li>
+      <li><b>当前是 v2026 正式版或 v5.3.0 正式版（推荐路径）</b>：两者签名证书与版本号完全兼容，<b>直接覆盖安装即可</b>，本机学习记录保留。建议安装前在「我的 → 数据与备份 → 导出 JSON」顺手备份一份。</li>
+      <li><b>当前是 v4.0 正式版、原版 DS 预览包（preview5/6/7 官方原签包）或其它签名不同的包</b>：因证书不同无法直接覆盖安装——<b>① 先在旧版内导出备份</b> → <b>② 卸载旧包</b> → <b>③ 安装本 2026.1 正式版</b> → <b>④ 在新版内导入备份</b>。</li>
+      <li><b>系统与离线提示</b>：支持 Android 8.0（API 24）及以上。内置完整版与原生离线版在断网/飞行模式下即可刷题；「正式站」模式需要联网，E时代通行证登录与云同步在联网正式站模式下提供。</li>
     </ol>
   </div>
 
@@ -89,9 +90,9 @@ ol b{color:var(--ink)}
     <h2>回退与历史版本存档</h2>
     <p class="lead">历史安装包均原样保留、不做覆盖。回退安装属于降级，Android 同样需要先备份并卸载后再安装。</p>
     <ul class="plain">
-      <li>回退至上一正式版（v5.3.0，签名相同但 versionCode 较低，需先备份卸载）：<a href="https://2141724411.github.io/math-workbench/downloads/math-workbench-v5.3.0.apk">math-workbench-v5.3.0.apk（82,011,363 B）</a> · <a href="https://github.com/2141724411/math-workbench/releases/tag/v5.3.0">v5.3.0 Release 页</a></li>
-      <li>回退至 v4.0 正式版（需卸载重装）：<a href="https://2141724411.github.io/math-workbench/downloads/%E9%AB%98%E6%95%B0%E5%B7%A5%E4%BD%9C%E5%8F%B0_v4.0.apk">高数工作台_v4.0.apk（24,553,728 B）</a></li>
-      <li>历史候选包（v5.0.0-preview7 重签版，仅供存档）：<a href="https://2141724411.github.io/math-workbench/downloads/math-workbench-v5.0.0-preview7.apk">math-workbench-v5.0.0-preview7.apk</a></li>
+      <li>上一正式版（v2026，不含新配色外观）：<a href="https://2141724411.github.io/math-workbench/downloads/math-workbench-2026.apk">math-workbench-2026.apk（92,011,113 B）</a> · <a href="https://github.com/2141724411/math-workbench/releases/tag/v2026">v2026 Release 页</a></li>
+      <li>更早正式版（v5.3.0）：<a href="https://2141724411.github.io/math-workbench/downloads/math-workbench-v5.3.0.apk">math-workbench-v5.3.0.apk（82,011,363 B）</a> · <a href="https://github.com/2141724411/math-workbench/releases/tag/v5.3.0">v5.3.0 Release 页</a></li>
+      <li>历史 v4.0 正式版：<a href="https://2141724411.github.io/math-workbench/downloads/%E9%AB%98%E6%95%B0%E5%B7%A5%E4%BD%9C%E5%8F%B0_v4.0.apk">高数工作台_v4.0.apk（24,553,728 B）</a></li>
     </ul>
   </div>
 
@@ -101,7 +102,7 @@ ol b{color:var(--ink)}
       <li>稳定版主站（热铁盒）：<a href="https://math-developer.rth1.xyz/">https://math-developer.rth1.xyz/</a></li>
       <li>Pages 官方同步镜像：<a href="https://2141724411.github.io/math-workbench/">https://2141724411.github.io/math-workbench/</a></li>
       <li>手机网页直达：<a href="https://2141724411.github.io/math-workbench/mobile.html">https://2141724411.github.io/math-workbench/mobile.html</a></li>
-      <li>网页源码与更新记录：<a href="https://github.com/2141724411/math-workbench">https://github.com/2141724411/math-workbench</a>（安卓工程源码在 <code>android-v5/</code> 目录）</li>
+      <li>网页与安卓源码：<a href="https://github.com/2141724411/math-workbench">https://github.com/2141724411/math-workbench</a>（安卓工程源码在 <code>android-v5/</code> 目录）</li>
     </ul>
   </div>
 
