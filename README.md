@@ -4,7 +4,7 @@
 
 > 一个完全离线、打开就能学的随身高数教室。不登录、不联网、不付费，数据只留在你自己的设备里。
 
-作者：**李汶泽（文森特）** ｜ 在线网页版本：**v4.6（v4.6.0 · 桌面 v4.4 经典界面 + 手机软件级焕新 + UI 精致度 / 流畅度优化，`versionCode=50600`，功能基线继承 V5.2）** ｜ APK 正式版：**2026.1（versionCode 40110）** ｜ 历史回退：**v5.3.0 / v4.0.0**
+作者：**李汶泽（文森特）** ｜ 在线网页版本：**v4.6（v4.6.0 · 桌面 v4.4 经典界面 + 手机软件级焕新 + UI 精致度 / 流畅度优化，`versionCode=50600`，功能基线继承 V5.2）** ｜ APK 正式版：**2026.2（versionCode 40120）** ｜ 历史回退：**v5.3.0 / v4.0.0**
 
 ## 在哪里用 · 三入口
 
@@ -194,9 +194,9 @@ server {
 ### 关于安卓 APK（和网站部署的关系）
 
 - **网站部署完全不需要编译 APK**。用户访问网站即可在手机浏览器刷题；需要安装安卓包时，页面下载按钮会指向官方下载页与 GitHub Release，照常能下载。
-- 如果想让**你自己的服务器也提供 APK 文件下载**：把正式版安装包 `MathWorkbench-2026.1.apk` 放进网站目录下的 `downloads/` 子目录（若沿用自带下载页，文件名需与 `public/download.html` 中的链接一致，包已签名，无需重打包）。
+- 如果想让**你自己的服务器也提供 APK 文件下载**：把正式版安装包 `MathWorkbench-2026.2.apk` 放进网站目录下的 `downloads/` 子目录（若沿用自带下载页，文件名需与 `public/download.html` 中的链接一致，包已签名，无需重打包）。
 - 仓库里有两个原生安卓工程目录，注意区分：
-  - **`android-v5/`**：当前线上 **2026 正式版 APK**（包名 `com.vincent.mathworkbench.v5preview`，`versionName=2026.1`、`versionCode=40110`）对应的 **Kotlin / Jetpack Compose + WebView + C++ JNI 源码工程**，已原生实现三套模式目录路由与非调试 Release 构建配置（内含 `README.md` 说明构建环境 JDK 17 / SDK 36 / NDK 30 / CMake 3.22.1 与签名环境变量 `PREVIEW_KEYSTORE_PATH` 等）。
+  - **`android-v5/`**：当前线上 **2026.2 正式版 APK**（包名 `com.vincent.mathworkbench.v5preview`，`versionName=2026.2`、`versionCode=40120`）对应的 **Kotlin / Jetpack Compose + WebView + C++ JNI 源码工程**，已原生实现三套模式目录路由与非调试 Release 构建配置（内含 `README.md` 说明构建环境 JDK 17 / SDK 36 / NDK 30 / CMake 3.22.1 与签名环境变量 `PREVIEW_KEYSTORE_PATH` 等）。
   - **`android/`**：更早的 **v4.0.0 原生离线壳工程**（包名 `com.vincent.mathworkbench`），保留作历史参考，不是当前发布的 2026 正式版包。
 - 自行编译 Android 工程需配自己的签名私钥（私钥不入 Git）；他人自签的包不能覆盖安装官方签名包，官方 2026 正式版与 v5.3.0 证书相同可互相覆盖（降级需先备份卸载）。
 

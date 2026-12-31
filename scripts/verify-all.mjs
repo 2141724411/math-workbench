@@ -86,7 +86,8 @@ assertCheck('内容管线报告：KaTeX 0 错误 + 裸公式零回退 + Schema �
   if (r.expandedQuestionsCount <= 0) throw new Error(`扩充题库数量异常: ${r.expandedQuestionsCount}`);
   if (r.sh750QuestionsCount !== 750) throw new Error(`宋浩750题库数量异常（应 750）: ${r.sh750QuestionsCount}`);
   // 题库总数 = 五个来源之和（原高数查重后 + 扩充 + 宋浩750 + 半期 + 线代/概率全卷）
-  const sourcesSum = r.legacyQuestionsCount + r.expandedQuestionsCount + r.sh750QuestionsCount + r.rdyQuestionsCount + r.lqQuestionsCount;
+  const sourcesSum = r.legacyQuestionsCount + r.expandedQuestionsCount + r.sh750QuestionsCount + r.rdyQuestionsCount + r.lqQuestionsCount + r.sh450QuestionsCount;
+  if (r.sh450QuestionsCount !== 159) throw new Error(`宋浩线代 SH450 来源题数异常（应 159）: ${r.sh450QuestionsCount}`);
   if (r.questionsCount !== sourcesSum) throw new Error(`题库总数异常: ${r.questionsCount} ≠ 各来源之和 ${sourcesSum}`);
   // 知识点数不再写死：从 outline 的线代/概率章推导，防止「改内容忘了改门禁」
   if (r.examsCount <= 14 || r.resourcesCount < 32 || r.expandedStudyChapters !== 18) throw new Error(`V4.3 内容数量异常: ${JSON.stringify(r)}`);

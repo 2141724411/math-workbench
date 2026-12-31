@@ -14,6 +14,7 @@ import { buildKpIndex, attachKpIds, matchKbSectionKpIds } from './v5-kp.mjs';
 import { sh750Questions, sh750Meta, sh750KnowledgeSections } from './sh750-content.mjs';
 import { rdyQuestions, rdyMeta, rdyExams } from './rdy-content.mjs';
 import { lqQuestions, lqMeta, lqExams, lqImgKeys } from './lq-content.mjs';
+import { sh450Questions } from './sh450-content.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -355,7 +356,7 @@ try {
   throw new Error('题库查重门禁未通过（存在未人工裁决的高相似候选题对），已停止构建。请先裁决 dedup-decisions.json。\n' + String(err.stderr || err.stdout || err.message));
 }
 const qDedupBundle = loadRaw('QUESTIONS_DEDUP');
-const qRaw = [...qDedupBundle.questions, ...expandedQuestions, ...sh750Questions, ...rdyQuestions, ...lqQuestions];
+const qRaw = [...qDedupBundle.questions, ...expandedQuestions, ...sh750Questions, ...rdyQuestions, ...lqQuestions, ...sh450Questions];
 const dedupAlias = qDedupBundle.dedupAlias || {};
 const inExamsMap = qDedupBundle.inExams || {};
 const multiSolRaw = loadRaw('MULTI_SOL_DEDUP');
@@ -764,7 +765,7 @@ if (!study[0].sections.some(s => s.id === 'c1s4b' && s.num === '1.5' && s.title.
 }
 if (qDedupBundle.questions.length !== 644) throw new Error(`原高数题库查重后题数异常（应为 644）：${qDedupBundle.questions.length}`);
 if (sh750Questions.length !== 750) throw new Error(`宋浩750题库导入数量异常（应为 750）：${sh750Questions.length}`);
-if (questions.length !== 644 + expandedQuestions.length + sh750Questions.length + rdyQuestions.length + lqQuestions.length) throw new Error(`扩充后题库题数异常：${questions.length}`);
+if (questions.length !== 644 + expandedQuestions.length + sh750Questions.length + rdyQuestions.length + lqQuestions.length + sh450Questions.length) throw new Error(`扩充后题库题数异常：${questions.length}`);
 if (rdyQuestions.length !== rdyMeta.items.length) throw new Error(`任大源模拟卷导入数量异常：${rdyQuestions.length}`);
 if (lqQuestions.length !== 149) throw new Error(`线代/概率全卷题库导入数量异常（应为 149）：${lqQuestions.length}`);
 if (lqQuestions.length !== lqMeta.items.filter(it => it.id).length) throw new Error(`LQ_META 新题数量与导入不一致：${lqQuestions.length}`);
@@ -965,7 +966,7 @@ const report = {
   studyChapter1Toc: toc,
   lhopitalSection: study[0].sections.find(s => s.id === 'c1s4b')?.title,
   questionsCount: questions.length, legacyQuestionsCount: qDedupBundle.questions.length, expandedQuestionsCount: expandedQuestions.length, sh750QuestionsCount: sh750Questions.length, rdyQuestionsCount: rdyQuestions.length, sh750ChoiceCount: sh750Meta.items.filter(x => x.type === 'choice').length, sh750KnowledgeCount: (sh750Meta.knowledge || []).length, sh750KnowledgeSections: sh750KnowledgeSections.length,
-  lqQuestionsCount: lqQuestions.length, lqExamsCount: lqExams.length, lqExamQuestionsTotal: lqMeta.items.length,
+  sh450QuestionsCount: sh450Questions.length, lqQuestionsCount: lqQuestions.length, lqExamsCount: lqExams.length, lqExamQuestionsTotal: lqMeta.items.length,
   examsCount: exams.length, expandedExamsCount: expandedExams.length, resourcesCount: resources.length, flashCardsCount: flashDeck.length,
   expandedStudyChapters: expandedStudy.length, expandedStudySections: expandedStudy.reduce((n, c) => n + c.sections.length, 0), expandedKnowledgePoints: expandedOutline().reduce((n, c) => n + c.items.length, 0),
   formulaItemsCount: formulaSheet.reduce((a, g) => a + g.items.length, 0),

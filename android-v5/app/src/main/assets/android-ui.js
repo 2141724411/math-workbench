@@ -80,8 +80,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 // ---------- 三套模式的事实描述（题量取自安装包内数据，不随网站变化） ----------
 const modesInfo=[
-  {no:'01',name:'正式站',desc:'联网加载网站上的最新内容，支持 E时代通行证登录与云备份',meta:'1640 题 · 联网',target:'root'},
-  {no:'02',name:'内置完整版',desc:'题库与资料装在安装包里，飞行模式也能用；随本包固定，不随网站更新',meta:'1640 题 · 离线',target:'local'},
+  {no:'01',name:'正式站',desc:'联网加载网站上的最新内容，支持 E时代通行证登录与云备份',meta:'1799 题 · 联网',target:'root'},
+  {no:'02',name:'内置完整版',desc:'题库与资料装在安装包里，飞行模式也能用；随本包固定，不随网站更新',meta:'1799 题 · 离线',target:'local'},
   {no:'03',name:'原生离线版',desc:'更轻的原生界面，纯离线刷题与浏览资料，学习记录单独存放',meta:'711 题 · 离线',target:'legacy'}
 ]
 const currentTarget=()=>location.pathname==='/__mw_android_46/mobile.html'?'local':(location.pathname==='/'||location.pathname==='/index.html'||location.pathname==='/mobile.html')?'root':''
@@ -106,7 +106,7 @@ function buildModes(){
     '<span class="mw-desc">把旧版答题记录并入当前内置完整版</span></button></div>'+
     '<hr class="mw-rule">'+
     '<div class="mw-group"><div class="mw-label">新版安装包</div></div>'+
-    '<div class="mw-foot">2026.1 · 正式版（外观焕新）。已装 v2026 / v5.3.0 可直接覆盖升级。</div>'+
+    '<div class="mw-foot">2026.2 · 正式版。已装 v2026.1 / v2026 / v5.3.0 可直接覆盖升级。</div>'+
     '<div class="mw-foot">下载页：https://2141724411.github.io/math-workbench/download.html</div>'+
     '<div class="mw-body"><button class="mw-entry" data-download-copy>复制正式版下载页链接</button></div>'+
     '<div class="mw-foot" data-copy-msg hidden>已复制，到系统浏览器打开即可下载</div>'+

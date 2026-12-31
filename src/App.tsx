@@ -351,7 +351,7 @@ export function App() {
                 render: (close) => (
                   <div style="line-height:1.9;color:var(--tx-2)">
                     <p style="margin:0 0 10px"><b>v4.7 · 界面与体验</b>：一键自检中心、E时代视觉与品牌标识、手机题库首屏直接作答、设置页精简。</p>
-                    <p style="margin:0 0 10px"><b>v4.6 · 内容与内核</b>：1640 题与 26 套真题同步，修复公式解析残缺，启动看门狗与超时兜底。</p>
+                    <p style="margin:0 0 10px"><b>v4.6 · 内容与内核</b>：1799 题（含宋浩线代 159 题）与 26 套真题同步，修复公式解析残缺，启动看门狗与超时兜底。</p>
                     <p style="margin:0"><b>v4.5 · 手机专属版</b>：单题一屏、手势切题、离线缓存与图文安装指引。</p>
                     <div style="margin-top:16px"><button class="btn primary sm" onClick={close}>知道了</button></div>
                   </div>
