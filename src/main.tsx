@@ -4,6 +4,7 @@ import './styles.css';
 import './styles/v45-edition.css';
 import './styles/v46-polish.css';
 import './styles/v47-editorial.css';
+import './styles/palette-2026.css';
 import { initInstallPromptCapture } from './lib/installPrompt';
 
 // v4.5：在 render 与 store.init 之前尽早捕获 beforeinstallprompt，防止安装事件丢失

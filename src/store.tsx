@@ -431,6 +431,7 @@ class AppStore {
     const s = this.state.settings;
     const dark = s.theme === 'dark' || (s.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.palette = s.palette || 'sky';
     document.documentElement.style.setProperty('--font-scale', String(s.fontScale || 1));
   }
 

@@ -1,0 +1,445 @@
+/* 2026 外观焕新：晴空 / 青砚 / 星轨 三套配色（× 浅色/深色/跟随系统）+ 名言飘字 + 桌面侧栏完全收纳
+   加载顺序位于 v47-editorial.css 之后，html[data-palette] 特异性更高，干净覆盖全站 CSS 变量。 */
+
+/* ---------- 01 晴空（Sky：蓝为主、青为点缀） ---------- */
+html[data-palette="sky"] {
+  --accent: #145ADA;
+  --accent-dark: #0E46B0;
+  --accent-2: #0E9BB8;
+  --purple: #0E9BB8;
+  --accent-dim: rgba(20, 90, 218, 0.09);
+  --pink-dim: rgba(14, 155, 184, 0.10);
+  --purple-dim: rgba(14, 155, 184, 0.10);
+  --ok: #0B7A53;
+  --ok-dim: rgba(11, 122, 83, 0.10);
+  --warn: #B45309;
+  --warn-dim: rgba(180, 83, 9, 0.11);
+  --bad: #D64545;
+  --bad-dim: rgba(214, 69, 69, 0.10);
+  --bg: #F3F7FC;
+  --bg-grad: #F3F7FC;
+  --panel: #FFFFFF;
+  --panel-2: #F0F6FF;
+  --panel-3: #E8F1FF;
+  --tx: #162A46;
+  --tx-1: #162A46;
+  --tx-2: #3D5470;
+  --tx-3: #647B94;
+  --border: #DDE7F5;
+  --border-2: #BFD2EC;
+  --v46-hairline: #DDE7F5;
+  --v46-accent-400: #145ADA;
+  --on-accent: #FFFFFF;
+  --fly-fg: rgba(20, 90, 218, 0.17);
+  color-scheme: light;
+}
+html[data-palette="sky"][data-theme="dark"] {
+  --accent: #88C6FF;
+  --accent-dark: #6BAEFF;
+  --accent-2: #5EEAD4;
+  --purple: #5EEAD4;
+  --accent-dim: rgba(136, 198, 255, 0.13);
+  --pink-dim: rgba(94, 234, 212, 0.13);
+  --purple-dim: rgba(94, 234, 212, 0.13);
+  --ok: #4ADE80;
+  --ok-dim: rgba(74, 222, 128, 0.13);
+  --warn: #FBBF24;
+  --warn-dim: rgba(251, 191, 36, 0.13);
+  --bad: #FB7185;
+  --bad-dim: rgba(251, 113, 133, 0.13);
+  --bg: #0D1524;
+  --bg-grad: #0D1524;
+  --panel: #142237;
+  --panel-2: #1A2B47;
+  --panel-3: #1D3654;
+  --tx: #E7F1FF;
+  --tx-1: #E7F1FF;
+  --tx-2: #B4C9E2;
+  --tx-3: #8BA4C4;
+  --border: #283D58;
+  --border-2: #3D587B;
+  --v46-hairline: #283D58;
+  --v46-accent-400: #88C6FF;
+  --on-accent: #08284B;
+  --fly-fg: rgba(136, 198, 255, 0.16);
+  color-scheme: dark;
+}
+
+/* ---------- 02 青砚（Ink：墨绿为主、暖砂点缀、暖纸底） ---------- */
+html[data-palette="ink"] {
+  --accent: #166551;
+  --accent-dark: #0F4E3D;
+  --accent-2: #C4633C;
+  --purple: #C4633C;
+  --accent-dim: rgba(22, 101, 81, 0.09);
+  --pink-dim: rgba(196, 99, 60, 0.10);
+  --purple-dim: rgba(196, 99, 60, 0.10);
+  --ok: #16704A;
+  --ok-dim: rgba(22, 112, 74, 0.10);
+  --warn: #A16207;
+  --warn-dim: rgba(161, 98, 7, 0.11);
+  --bad: #B91C1C;
+  --bad-dim: rgba(185, 28, 28, 0.09);
+  --bg: #F6F3E9;
+  --bg-grad: #F6F3E9;
+  --panel: #FFFEF8;
+  --panel-2: #F5F3EA;
+  --panel-3: #E6EEE3;
+  --tx: #233832;
+  --tx-1: #233832;
+  --tx-2: #4A5E54;
+  --tx-3: #77887B;
+  --border: #E1DFCE;
+  --border-2: #C9C6B0;
+  --v46-hairline: #E1DFCE;
+  --v46-accent-400: #166551;
+  --on-accent: #FFFFFF;
+  --fly-fg: rgba(22, 101, 81, 0.17);
+  color-scheme: light;
+}
+html[data-palette="ink"][data-theme="dark"] {
+  --accent: #9CD3BA;
+  --accent-dark: #82BFA4;
+  --accent-2: #E8A87C;
+  --purple: #E8A87C;
+  --accent-dim: rgba(156, 211, 186, 0.13);
+  --pink-dim: rgba(232, 168, 124, 0.13);
+  --purple-dim: rgba(232, 168, 124, 0.13);
+  --ok: #86EFAC;
+  --ok-dim: rgba(134, 239, 172, 0.12);
+  --warn: #FCD34D;
+  --warn-dim: rgba(252, 211, 77, 0.12);
+  --bad: #FCA5A5;
+  --bad-dim: rgba(252, 165, 165, 0.12);
+  --bg: #121E1B;
+  --bg-grad: #121E1B;
+  --panel: #1B2A26;
+  --panel-2: #21332E;
+  --panel-3: #273C34;
+  --tx: #F3EFDB;
+  --tx-1: #F3EFDB;
+  --tx-2: #C6D2C5;
+  --tx-3: #97ABA0;
+  --border: #2E433B;
+  --border-2: #466356;
+  --v46-hairline: #2E433B;
+  --v46-accent-400: #9CD3BA;
+  --on-accent: #102C21;
+  --fly-fg: rgba(156, 211, 186, 0.16);
+  color-scheme: dark;
+}
+
+/* ---------- 03 星轨（Orbit：紫为主、粉为点缀） ---------- */
+html[data-palette="orbit"] {
+  --accent: #6442C7;
+  --accent-dark: #4E2FAC;
+  --accent-2: #D63384;
+  --purple: #D63384;
+  --accent-dim: rgba(100, 66, 199, 0.09);
+  --pink-dim: rgba(214, 51, 132, 0.10);
+  --purple-dim: rgba(214, 51, 132, 0.09);
+  --ok: #0F766E;
+  --ok-dim: rgba(15, 118, 110, 0.10);
+  --warn: #B45309;
+  --warn-dim: rgba(180, 83, 9, 0.11);
+  --bad: #E11D48;
+  --bad-dim: rgba(225, 29, 72, 0.09);
+  --bg: #F5F3FC;
+  --bg-grad: #F5F3FC;
+  --panel: #FFFFFF;
+  --panel-2: #F5F2FE;
+  --panel-3: #EEE9FF;
+  --tx: #2A224A;
+  --tx-1: #2A224A;
+  --tx-2: #50476E;
+  --tx-3: #7C7398;
+  --border: #E8E2F6;
+  --border-2: #CFC4EE;
+  --v46-hairline: #E8E2F6;
+  --v46-accent-400: #6442C7;
+  --on-accent: #FFFFFF;
+  --fly-fg: rgba(100, 66, 199, 0.17);
+  color-scheme: light;
+}
+html[data-palette="orbit"][data-theme="dark"] {
+  --accent: #C3B3FF;
+  --accent-dark: #AE99FF;
+  --accent-2: #F9A8D4;
+  --purple: #F9A8D4;
+  --accent-dim: rgba(195, 179, 255, 0.14);
+  --pink-dim: rgba(249, 168, 212, 0.13);
+  --purple-dim: rgba(249, 168, 212, 0.13);
+  --ok: #5EEAD4;
+  --ok-dim: rgba(94, 234, 212, 0.12);
+  --warn: #FDE68A;
+  --warn-dim: rgba(253, 230, 138, 0.13);
+  --bad: #FDA4AF;
+  --bad-dim: rgba(253, 164, 175, 0.13);
+  --bg: #111022;
+  --bg-grad: #111022;
+  --panel: #1E1D36;
+  --panel-2: #262441;
+  --panel-3: #332D54;
+  --tx: #F4F1FF;
+  --tx-1: #F4F1FF;
+  --tx-2: #CFC8EC;
+  --tx-3: #9F97C4;
+  --border: #383555;
+  --border-2: #544E7B;
+  --v46-hairline: #383555;
+  --v46-accent-400: #C3B3FF;
+  --on-accent: #281E47;
+  --fly-fg: rgba(195, 179, 255, 0.17);
+  color-scheme: dark;
+}
+
+/* 主按钮文字色跟随 --on-accent（解决深色模式下浅主色配白字看不清的问题） */
+.btn.primary, .topbar-actions .oidc-top-btn, .boot-fail button {
+  color: var(--on-accent) !important;
+}
+.btn.primary:hover:not(:disabled), .topbar-actions .oidc-top-btn:hover:not(:disabled) {
+  color: var(--on-accent) !important;
+}
+
+/* 清理少量历史写死蓝调的边框/背景，让三套配色更纯正 */
+.tag.s1, .tag.accent-tag, .mock-closed-tip {
+  border-color: color-mix(in srgb, var(--accent) 22%, transparent) !important;
+}
+.nav-item.active, html:not(.mw-mobile) .desk-classic .sidebar-nav .nav-item.active {
+  color: var(--accent) !important;
+}
+.quote-banner, .plan-banner.ok-banner, .community-card.highlight {
+  background: linear-gradient(105deg, var(--accent-dim), color-mix(in srgb, var(--accent-2) 8%, transparent)) !important;
+  border-color: var(--border) !important;
+}
+.heat-lv3, [data-theme="dark"] .heat-lv3 {
+  background: color-mix(in srgb, var(--accent) 30%, var(--panel)) !important;
+}
+
+/* ---------- 三套配色选择卡片（设置 → 外观与专注） ---------- */
+.palette-section {
+  padding: 14px 0 18px;
+  margin-bottom: 6px;
+}
+.palette-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin-bottom: 12px; flex-wrap: wrap;
+}
+.palette-head b { font-size: 14.5px; font-weight: 700; color: var(--tx); }
+.palette-head span { font-size: 12px; color: var(--tx-3); }
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.palette-card {
+  position: relative;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 13px 14px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--tx);
+  transition: border-color .15s ease, box-shadow .15s ease, transform .12s ease;
+}
+.palette-card:hover {
+  border-color: var(--accent);
+}
+.palette-card.is-active {
+  border-color: var(--accent) !important;
+  outline: 2px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  outline-offset: 1px;
+  background: var(--panel-3);
+}
+.pc-swatches {
+  display: flex; height: 22px; border-radius: 5px; overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+.pc-swatches i { flex: 1; display: block; height: 100%; }
+.pc-title {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 14px; font-weight: 700; color: var(--tx);
+}
+.pc-badge {
+  font-size: 11px; font-weight: 600; color: var(--accent);
+  padding: 1px 6px; background: var(--accent-dim); border-radius: 4px;
+  opacity: 0;
+}
+.palette-card.is-active .pc-badge { opacity: 1; }
+.pc-desc { font-size: 12px; line-height: 1.5; color: var(--tx-3); }
+@media (max-width: 640px) {
+  .palette-grid { grid-template-columns: 1fr; gap: 8px; }
+  .palette-card { padding: 10px 12px; gap: 6px; }
+  .pc-swatches { height: 16px; }
+}
+
+/* ---------- 数学名言飘字（flyOn） ---------- */
+.fly-quotes {
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  z-index: 30 !important;
+  user-select: none !important;
+}
+.fly-quotes span {
+  position: absolute !important;
+  left: 0 !important;
+  top: 20%;
+  white-space: nowrap !important;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: var(--fly-fg) !important;
+  pointer-events: none !important;
+  animation-name: mwFlyDriftLTR !important;
+  animation-duration: var(--dur, 50s) !important;
+  animation-delay: var(--delay, 0s) !important;
+  animation-timing-function: linear !important;
+  animation-iteration-count: infinite !important;
+  animation-direction: normal !important;
+  animation-fill-mode: none !important;
+  animation-play-state: running !important;
+  will-change: transform;
+}
+html body .fly-quotes span.dir-rtl { animation-name: mwFlyDriftRTL !important; }
+.fly-quotes span small {
+  font-size: 0.82em;
+  opacity: 0.85;
+  margin-left: 8px;
+  font-family: var(--font-body);
+}
+@keyframes mwFlyDriftLTR {
+  from { transform: translate3d(-55vw, 0, 0) rotate(-1.5deg); }
+  to { transform: translate3d(112vw, -3vh, 0) rotate(-1.5deg); }
+}
+@keyframes mwFlyDriftRTL {
+  from { transform: translate3d(112vw, 0, 0) rotate(1.5deg); }
+  to { transform: translate3d(-75vw, -3vh, 0) rotate(1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fly-quotes span { animation-duration: 120s !important; }
+}
+html.mw-mobile .fly-quotes { display: none !important; }
+
+/* ---------- 顶部名言条（quoteOn） ---------- */
+.mw-quote-banner {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 16px;
+  margin: 0 0 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent-dim) 55%, var(--panel));
+  color: var(--tx);
+  position: relative; z-index: 2;
+}
+.mw-quote-banner .mq-body { flex: 1; min-width: 0; }
+.mw-quote-banner .mq-q {
+  font-size: 14px; line-height: 1.55; font-weight: 600;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+  color: var(--tx);
+}
+.mw-quote-banner .mq-by {
+  margin-top: 2px; font-size: 12px; color: var(--tx-3);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.mw-quote-banner .mq-tag {
+  font-size: 11px; padding: 0 6px; border-radius: 4px;
+  background: var(--accent-dim); color: var(--accent);
+}
+
+/* ---------- 桌面侧栏完全收纳 + 左缘悬停临时拉出 ---------- */
+html:not(.mw-mobile) .app-shell { --sidebar-w: 224px; }
+html:not(.mw-mobile) .sidebar {
+  width: 224px;
+  transform: translateX(0);
+  transition: transform .24s ease !important;
+}
+html:not(.mw-mobile) .main-column {
+  margin-left: 224px;
+  transition: margin-left .24s ease !important;
+}
+
+.sb-toggle-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none;
+  width: 34px; height: 32px;
+  border: 1px solid var(--border-2);
+  background: var(--panel);
+  color: var(--tx-2);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.sb-toggle-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--panel-2); }
+.sb-toggle-btn svg { display: block; }
+
+.sb-edge-zone {
+  position: fixed; left: 0; top: 0; bottom: 0;
+  width: 14px; z-index: 61;
+  background: transparent;
+}
+.sb-peek-scrim {
+  position: fixed; inset: 0; z-index: 62;
+  background: rgba(15, 23, 42, 0.16);
+}
+
+@media (min-width: 861px) {
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed { --sidebar-w: 0px; }
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .sidebar {
+    transform: translateX(-105%);
+  }
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .main-column {
+    margin-left: 0 !important;
+  }
+  /* 临时拉出抽屉时恢复完整侧栏内部排版（抵消旧 86px 窄栏样式） */
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .sidebar.sb-peek {
+    transform: translateX(0) !important;
+    width: 224px !important;
+    z-index: 65 !important;
+    box-shadow: 14px 0 40px rgba(0, 0, 0, 0.2) !important;
+  }
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .sb-text {
+    display: flex !important; flex-direction: column !important;
+  }
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .sidebar-bottom { display: block !important; }
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .nav-badge { display: inline-block !important; }
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .sidebar.sb-peek .nav-item {
+    flex-direction: row !important; align-items: center !important;
+    justify-content: flex-start !important; gap: 10px !important;
+    padding: 8px 24px 8px 22px !important; font-size: 14px !important;
+  }
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .sidebar.sb-peek .nav-label {
+    display: block !important; flex: 1 !important; width: auto !important; font-size: 14px !important;
+  }
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .sidebar.sb-peek .nav-group-title {
+    display: block !important; font-size: 11px !important; text-align: left !important;
+    padding: 0 24px 8px !important;
+  }
+}
+
+/* 手机专属壳与超窄屏：保持原有无侧栏手机壳行为，隐藏桌面收纳部件 */
+html.mw-mobile .sb-toggle-btn,
+html.mw-mobile .sb-edge-zone,
+html.mw-mobile .sb-peek-scrim {
+  display: none !important;
+}
+html.mw-mobile .app-shell.sidebar-collapsed .sidebar,
+html.mw-mobile .app-shell.sidebar-collapsed .sidebar.open {
+  display: none !important;
+}
+html.mw-mobile .app-shell.sidebar-collapsed .main-column,
+html.mw-mobile .main-column {
+  margin-left: 0 !important;
+}
+@media (max-width: 860px) {
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .sidebar.open { transform: translateX(0); width: 260px !important; }
+  html:not(.mw-mobile) .main-column,
+  html:not(.mw-mobile) .app-shell.sidebar-collapsed .main-column { margin-left: 0 !important; }
+  .sb-edge-zone, .sb-peek-scrim { display: none !important; }
+}

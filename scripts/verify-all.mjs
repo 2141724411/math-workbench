@@ -236,6 +236,13 @@ assertCheck('V5 契约单测（事件校验/聚合/路由映射/薄弱分）', (
   return { passed: true };
 });
 
+// ---------- 2026 外观焕新专项 ----------
+assertCheck('2026 外观焕新专项 E2E（三套配色/名言飘字/名言条/侧栏完全收纳与左缘拉出）', () => {
+  const r = spawnSync('node', ['tests/appearance-2026-e2e.mjs'], { cwd: ROOT, encoding: 'utf8', timeout: 180000 });
+  if (r.status !== 0) throw new Error(r.stdout + r.stderr);
+  return { passed: true };
+});
+
 // 放在所有专项检查之后统一结算，保证报告与总数包含 V5.x 专项
 const pass = results.every(r => r.ok);
 const report = { timestamp: new Date().toISOString(), skipAndroid: SKIP_ANDROID, pass, results };

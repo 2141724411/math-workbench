@@ -108,6 +108,7 @@ export interface Bundles { core: CoreBundle; qb: QuestionsBundle; eb: ExamsBundl
 export interface AppSettings {
   examDate: string; theme: 'light' | 'dark' | 'system'; pure: boolean; chapter: string;
   formulaOn: boolean; mapsMode: string; sidebarCollapsed: boolean; flyOn: boolean; quoteOn: boolean;
+  palette: 'sky' | 'ink' | 'orbit';
   fontScale: number; dailyGoal: number; introSeen: boolean;
 }
 export interface AppState {

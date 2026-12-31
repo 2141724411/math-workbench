@@ -36,6 +36,7 @@
   --font-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-num: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --baseline: 8px;
+  --sidebar-w: 224px;
 }
 
 [data-theme="dark"] {
@@ -83,7 +84,7 @@ html, body {
 }
 
 /* 隐藏纯装饰图层与满屏线性图标；保留安装引导示意图（信息载体） */
-.fly-quotes, .offline-dot, .status-dot, .intro-kicker,
+.offline-dot, .status-dot, .intro-kicker,
 .sidebar-nav .nav-item > svg, .sidebar-nav .nav-item > .icon,
 .topbar .top-btn > svg, .topbar .top-btn > .icon,
 .global-search > svg, .global-search > .icon,
@@ -105,7 +106,7 @@ html, body {
 /* ---------- 二、开放式页面骨架 ---------- */
 .app-shell { min-height: 100vh; }
 .sidebar {
-  width: 224px !important;
+  width: var(--sidebar-w);
   background: var(--bg) !important;
   border-right: 1px solid var(--border) !important;
 }
@@ -141,7 +142,7 @@ html:not(.mw-mobile) .desk-classic .sidebar-nav .nav-item {
 .nav-item.active .nav-badge { color: var(--accent) !important; }
 .sidebar-bottom { border-top: 1px solid var(--border) !important; padding: 16px 24px !important; }
 
-html:not(.mw-mobile) .main-column { margin-left: 224px !important; }
+html:not(.mw-mobile) .main-column { margin-left: var(--sidebar-w); }
 html.mw-mobile .main-column { margin-left: 0 !important; }
 .topbar {
   background: var(--bg) !important; border-bottom: 1px solid var(--border) !important;

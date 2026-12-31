@@ -4,6 +4,7 @@ import { V5HubTabs, V5HubNav, V5BottomNav } from './components/V5Nav';
 import { BrandLogo, Icon, ModalHost, ToastHost, Rich } from './components/ui';
 import { LAZY_VIEWS } from './components/LazyView';
 import { MobileShellExtras, MobileDesktopHint } from './components/MobileShell';
+import { FlyQuotes, QuoteBanner } from './components/QuoteLayer';
 import { isMobileOnlyEntry, isMobileShell } from './lib/mobile';
 import { StudyView, OutlineView, KbView, FormulaView } from './views/StudyViews';
 import { BankView, ExamView, MockView, PapersView } from './views/PracticeViews';
@@ -145,7 +146,45 @@ export function App() {
   }
 
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [peekSidebar, setPeekSidebar] = useState(false);
+  const peekTimerRef = useRef<number | null>(null);
+  const edgeArmedRef = useRef(true);
+  const clearPeekTimer = () => { if (peekTimerRef.current !== null) { window.clearTimeout(peekTimerRef.current); peekTimerRef.current = null; } };
+  const closePeek = () => { clearPeekTimer(); edgeArmedRef.current = false; setPeekSidebar(false); };
+
   const toggleGroup = (name: string) => setCollapsedGroups(prev => ({ ...prev, [name]: !prev[name] }));
+  const collapsedForEdge = Boolean(s.state.settings.sidebarCollapsed);
+  useEffect(() => {
+    const mobile = isMobileShell();
+    if (mobile || !collapsedForEdge) { clearPeekTimer(); setPeekSidebar(false); return; }
+    const onMove = (e: MouseEvent) => {
+      const x = e.clientX;
+      if (x > 18) {
+        edgeArmedRef.current = true;
+      }
+      if (x <= 12) {
+        if (edgeArmedRef.current) {
+          clearPeekTimer();
+          setPeekSidebar(prev => (prev ? prev : true));
+        }
+        return;
+      }
+      if (x > 236) {
+        setPeekSidebar(prev => {
+          if (!prev) return prev;
+          if (peekTimerRef.current === null) {
+            peekTimerRef.current = window.setTimeout(() => closePeek(), 180);
+          }
+          return prev;
+        });
+      } else {
+        clearPeekTimer();
+      }
+    };
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => { window.removeEventListener('mousemove', onMove); clearPeekTimer(); };
+  }, [collapsedForEdge]);
+
   const st = s.state.settings;
   const pure = st.pure;
   const currentMeta = VIEWS.find(v => v.id === s.view) || VIEWS[0];
@@ -181,8 +220,23 @@ export function App() {
       {isMobileOnlyEntry() && <MobileDesktopHint />}
       <div class={`mobile-nav-scrim ${s.mobileNavOpen ? 'show' : ''}`} onClick={() => { s.mobileNavOpen = false; (s as any).emit?.(); }} />
 
-      <aside class={`sidebar ${s.mobileNavOpen ? 'open' : ''}`}>
-        <div class="sidebar-brand" onClick={() => s.navigate(pure ? 'kb' : 'study')}>
+      {st.sidebarCollapsed && peekSidebar && (
+        <div class="sb-peek-scrim" aria-hidden="true" onClick={() => closePeek()} />
+      )}
+      <aside
+        class={`sidebar ${s.mobileNavOpen ? 'open' : ''} ${peekSidebar && st.sidebarCollapsed ? 'sb-peek' : ''}`}
+        onClick={(e) => {
+          if (!st.sidebarCollapsed) return;
+          const t = e.target as HTMLElement | null;
+          if (t && t.closest && t.closest('[data-nav], button')) {
+            if (!t.closest('[data-testid="pin-sidebar-btn"]')) closePeek();
+          }
+        }}
+      >
+        <div class="sidebar-brand" onClick={() => {
+          if (st.sidebarCollapsed) { closePeek(); void s.setSetting('sidebarCollapsed', false); }
+          else s.navigate(pure ? 'kb' : 'study');
+        }}>
           <span class="era-brand-logo"><img src="./brand/e-era-logo.jpg" alt="E时代标识" width={38} height={38} /></span>
           <div class="sb-text"><b>E时代数学工作台</b><small>EMOERA · MATH</small></div>
           <button class="icon-btn sb-close" onClick={e => { e.stopPropagation(); s.mobileNavOpen = false; window.dispatchEvent(new Event('v4-force-render')); }}>×</button>
@@ -194,7 +248,7 @@ export function App() {
               {!collapsedGroups[g.name] && g.items.map(v => {
                 const badge = badgeFor(v);
                 return (
-                  <button key={v.id} type="button" class={`nav-item ${s.view === v.id ? 'active' : ''}`} data-nav={v.id} onClick={() => s.navigate(v.id)} title={v.label}>
+                  <button key={v.id} type="button" class={`nav-item ${s.view === v.id ? 'active' : ''}`} data-nav={v.id} onClick={() => { s.navigate(v.id); if (st.sidebarCollapsed) closePeek(); }} title={v.label}>
                     <Icon name={v.icon} size={18} />
                     <span class="nav-label">{v.label}</span>
                     {badge && <span class="nav-badge">{badge}</span>}
@@ -217,13 +271,41 @@ export function App() {
           )}
         </nav>
         <div class="sidebar-bottom">
-          <button class="btn sm full-btn" onClick={() => s.openIntro()}>认识工作台 / 加 QQ 群</button>
+          {st.sidebarCollapsed && (
+            <button type="button" class="btn sm full-btn" data-testid="pin-sidebar-btn" style={{ marginBottom: 8 }} onClick={() => { closePeek(); void s.setSetting('sidebarCollapsed', false); }}>固定展开侧栏</button>
+          )}
+          <button class="btn sm full-btn" onClick={() => { if (st.sidebarCollapsed) closePeek(); s.openIntro(); }}>认识工作台 / 加 QQ 群</button>
         </div>
       </aside>
 
       <div class="main-column">
         <header class="topbar">
           <button class="icon-btn menu-btn" onClick={() => { s.mobileNavOpen = !s.mobileNavOpen; window.dispatchEvent(new Event('v4-force-render')); }} aria-label="打开菜单"><Icon name="menu" /></button>
+          {!mobileShell && (
+            <button
+              type="button"
+              class="sb-toggle-btn"
+              data-testid="sidebar-toggle-btn"
+              aria-label={st.sidebarCollapsed ? '展开桌面侧栏' : '收纳桌面侧栏'}
+              aria-pressed={st.sidebarCollapsed}
+              title={st.sidebarCollapsed ? '展开侧栏' : '收纳侧栏（左边缘悬停可临时拉出）'}
+              onClick={() => {
+                if (window.innerWidth <= 860) {
+                  s.mobileNavOpen = !s.mobileNavOpen;
+                  window.dispatchEvent(new Event('v4-force-render'));
+                } else {
+                  setPeekSidebar(false);
+                  void s.setSetting('sidebarCollapsed', !st.sidebarCollapsed);
+                }
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <line x1="9" y1="4" x2="9" y2="20" />
+                {st.sidebarCollapsed ? <path d="M12.5 9l3 3-3 3" /> : <path d="M15.5 9l-3 3 3 3" />}
+              </svg>
+            </button>
+          )}
           {mobileShell && !['study', 'bank', 'analysis', 'settings'].includes(s.view) && (
             <button type="button" class="icon-btn m-back-btn" data-testid="m-back-btn" aria-label="返回上一页" onClick={() => s.goBack()}><span aria-hidden="true">←</span></button>
           )}
@@ -254,6 +336,7 @@ export function App() {
         )}
 
         <main class="main-content" id="main-content">
+          <QuoteBanner />
           <MobileShellExtras />
           {!classicDesktop && <V5HubTabs />}
           <div class="view-stage" key={routeKey}>
@@ -296,6 +379,7 @@ export function App() {
 
       <V5BottomNav />
 
+      <FlyQuotes />
       <IntroOverlay />
       <ModalHost />
       <ToastHost />

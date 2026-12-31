@@ -242,7 +242,7 @@ function Toggle({ label, desc, on, onChange }: { label: string; desc?: string; o
   return (
     <div class="toggle-row">
       <div><div class="tr-l">{label}</div>{desc && <div class="tr-d">{desc}</div>}</div>
-      <button type="button" role="switch" aria-checked={on} class={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)}><span /></button>
+      <button type="button" role="switch" aria-label={label} aria-checked={on} class={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)}><span /></button>
     </div>
   );
 }
@@ -488,14 +488,38 @@ export function SettingsView() {
 
       {(tab === 'all' || tab === 'appearance') && (
         <section class="set-block" data-set-block="appearance">
-          <h2 class="set-block-title">外观与刷题</h2>
+          <h2 class="set-block-title">外观与专注</h2>
+          <div class="palette-section" data-testid="palette-picker">
+            <div class="palette-head">
+              <b>主题配色</b>
+              <span>参考 APK 内置版三套配色 · 与明暗模式自由组合</span>
+            </div>
+            <div class="palette-grid">
+              {([
+                { id: 'sky', name: '晴空', desc: '晴空蓝为主，青色点缀 · 清爽专注', chips: ['#145ADA', '#88C6FF', '#F3F7FC', '#0E9BB8'] },
+                { id: 'ink', name: '青砚', desc: '墨绿为主，暖砂点缀 · 温润纸感', chips: ['#166551', '#C4633C', '#F6F3E9', '#E6EEE3'] },
+                { id: 'orbit', name: '星轨', desc: '星紫为主，柔粉点缀 · 轻盈浪漫', chips: ['#6442C7', '#D63384', '#F5F3FC', '#EEE9FF'] }
+              ] as const).map(p => {
+                const active = (s.palette || 'sky') === p.id;
+                return (
+                  <button type="button" key={p.id} class={`palette-card ${active ? 'is-active' : ''}`} data-palette-option={p.id} aria-pressed={active} onClick={() => { void store.setSetting('palette', p.id); }}>
+                    <span class="pc-swatches">{p.chips.map(c => <i key={c} style={{ background: c }} />)}</span>
+                    <span class="pc-title">{p.name}<span class="pc-badge">当前使用</span></span>
+                    <span class="pc-desc">{p.desc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div class="toggle-row">
-            <div><div class="tr-l">主题外观</div><div class="tr-d">深色模式适合夜间阅读</div></div>
+            <div><div class="tr-l">明暗模式</div><div class="tr-d">深色模式适合夜间阅读，也可跟随系统自动切换</div></div>
             <Seg options={[{ value: 'light', label: '浅色' }, { value: 'dark', label: '深色' }, { value: 'system', label: '跟随系统' }]} value={s.theme} onChange={v => store.setSetting('theme', v as any)} />
           </div>
+          <Toggle label="数学名言飘字" desc="数学家名言在页面背景低透明缓缓飘过，不挡鼠标点击做题" on={s.flyOn} onChange={v => store.setSetting('flyOn', v)} />
+          <Toggle label="顶部名言条" desc="在内容区顶部展示一句数学名言，可随时换一句" on={s.quoteOn} onChange={v => store.setSetting('quoteOn', v)} />
           <Toggle label="公式美化渲染" desc="关闭后显示公式原始文本" on={s.formulaOn} onChange={v => store.setSetting('formulaOn', v)} />
           <Toggle label="纯净专注模式" desc="只保留知识库与题库练习" on={s.pure} onChange={v => store.setSetting('pure', v)} />
-          {!mobile && <Toggle label="收起桌面侧栏" desc="在大屏上留出更多阅读宽度" on={s.sidebarCollapsed} onChange={v => store.setSetting('sidebarCollapsed', v)} />}
+          {!mobile && <Toggle label="收纳桌面侧栏" desc="收起后侧栏隐藏、正文全宽；鼠标移到屏幕左边缘可临时拉出，也可点顶栏折叠按钮" on={s.sidebarCollapsed} onChange={v => store.setSetting('sidebarCollapsed', v)} />}
           <div class="toggle-row">
             <div><div class="tr-l">全局字号缩放</div><div class="tr-d">当前 {Math.round(s.fontScale * 100)}%</div></div>
             <input type="range" min="0.85" max="1.3" step="0.05" value={s.fontScale} onChange={e => store.setSetting('fontScale', Number((e.target as HTMLInputElement).value))} />

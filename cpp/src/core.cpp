@@ -77,7 +77,7 @@ json defaultSettings() {
     return json{
         {"examDate", ""}, {"theme", "light"}, {"pure", false}, {"chapter", "ch1"},
         {"formulaOn", true}, {"mapsMode", "map"}, {"sidebarCollapsed", false},
-        {"flyOn", false}, {"quoteOn", false}, {"fontScale", 1.0}, {"dailyGoal", 20}, {"introSeen", false}
+        {"flyOn", true}, {"quoteOn", false}, {"palette", "sky"}, {"fontScale", 1.0}, {"dailyGoal", 20}, {"introSeen", false}
     };
 }
 
@@ -328,6 +328,10 @@ State State::fromJson(const json& j) {
                     std::string t = it.value().get<std::string>();
                     if (t == "light" || t == "dark" || t == "system") tmp.settings[k] = t;
                 } else if (k == "examDate" && it.value().is_string()) tmp.settings[k] = it.value();
+                else if (k == "palette" && it.value().is_string()) {
+                    const std::string p = it.value().get<std::string>();
+                    if (p == "sky" || p == "ink" || p == "orbit") tmp.settings[k] = p;
+                }
                 else if (k == "fontScale" && it.value().is_number()) tmp.settings[k] = std::clamp(it.value().get<double>(), 0.85, 1.3);
                 else if (k == "dailyGoal" && it.value().is_number_integer()) tmp.settings[k] = std::clamp(it.value().get<int>(), 1, 500);
                 else if (tmp.settings.contains(k) && tmp.settings[k].is_boolean() && it.value().is_boolean()) tmp.settings[k] = it.value();
@@ -440,6 +444,7 @@ void Engine::applySetting(const std::string& key, const json& value) {
     static const std::map<std::string, std::string> types = {
         {"examDate","string"},{"theme","string"},{"pure","boolean"},{"chapter","string"},
         {"formulaOn","boolean"},{"mapsMode","string"},{"sidebarCollapsed","boolean"},
+        {"palette","string"},
         {"flyOn","boolean"},{"quoteOn","boolean"},{"fontScale","number"},{"dailyGoal","integer"},{"introSeen","boolean"}
     };
     auto it = types.find(key);
@@ -451,6 +456,10 @@ void Engine::applySetting(const std::string& key, const json& value) {
     if (key == "theme") {
         std::string t = value.get<std::string>();
         if (t != "light" && t != "dark" && t != "system") throw DomainError("INVALID_THEME", "theme 只能是 light/dark/system");
+    }
+    if (key == "palette") {
+        std::string p = value.get<std::string>();
+        if (p != "sky" && p != "ink" && p != "orbit") throw DomainError("INVALID_PALETTE", "palette 只能是 sky/ink/orbit");
     }
     if (key == "examDate" && value.get<std::string>() != "") {
         int64_t d; if (!parseDate(value.get<std::string>(), d)) throw DomainError("INVALID_DATE", "考试日期格式须为 YYYY-MM-DD");

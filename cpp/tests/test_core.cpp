@@ -128,6 +128,9 @@ int main() {
     // Settings validation
     assert(call(h, "setSetting", {{"key", "theme"}, {"value", "dark"}})["settings"]["theme"] == "dark");
     assert(callErr(h, json({{"method","setSetting"},{"params",{{"key","theme"},{"value","neon"}}}}).dump())["error"]["code"] == "INVALID_THEME");
+    assert(call(h, "setSetting", {{"key", "palette"}, {"value", "ink"}})["settings"]["palette"] == "ink");
+    assert(callErr(h, json({{"method","setSetting"},{"params",{{"key","palette"},{"value","neon"}}}}).dump())["error"]["code"] == "INVALID_PALETTE");
+    assert(call(h, "setSetting", {{"key", "palette"}, {"value", "sky"}})["settings"]["palette"] == "sky");
     assert(callErr(h, json({{"method","setSetting"},{"params",{{"key","examDate"},{"value","2027/12/25"}}}}).dump())["error"]["code"] == "INVALID_DATE");
 
     // Legacy migration with localStorage raw strings
