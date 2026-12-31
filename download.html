@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>下载安卓安装包（2026.1 正式版） · 数学工作台</title>
+<title>下载安卓安装包（2026.2 正式版） · 数学工作台</title>
 <style>
 :root{--ink:#14201F;--muted:#52625F;--line:#DCE3E2;--paper:#FFFFFF;--bg:#F6F7F7;--primary:#256A64;--accent:#B4503E}
 *{box-sizing:border-box}
@@ -45,35 +45,35 @@ ol b{color:var(--ink)}
   <div class="top"><b>数学工作台 · Math Developer</b><a href="./index.html">返回主站</a></div>
 
   <h1>安卓安装包</h1>
-  <p class="status" data-testid="download-candidate-status">正式版 · 2026.1 · 外观焕新正式版</p>
+  <p class="status" data-testid="download-candidate-status">正式版 · 2026.2 · 线代题库扩充版</p>
   <p class="subnote">本版基于正式 Kotlin 源码以非调试（非 debug）Release 模式构建，已通过 v2/v3 验签、zipalign 对齐、离线内置内核与本地资源映射门禁检查。桌面图标名称为「数学工作台」。</p>
 
   <div class="cols">
     <div class="main-col">
       <h2>下载</h2>
       <p class="lead">两个地址指向同一个文件，任选其一；下载完成后可对照右侧 SHA256 校验。</p>
-      <a class="dl" data-testid="download-link-pages" href="https://2141724411.github.io/math-workbench/downloads/math-workbench-2026.1.apk">Pages 镜像下载<small>math-workbench-2026.1.apk · 92,015,945 B</small></a>
-      <a class="dl" data-testid="download-link-release" href="https://github.com/2141724411/math-workbench/releases/download/v2026.1/MathWorkbench-2026.1.apk">GitHub Release 下载<small>v2026.1 正式版附件（MathWorkbench-2026.1.apk） · 同一文件</small></a>
+      <a class="dl" data-testid="download-link-pages" href="https://2141724411.github.io/math-workbench/downloads/math-workbench-2026.2.apk">Pages 镜像下载<small>math-workbench-2026.2.apk · 92,080,653 B</small></a>
+      <a class="dl" data-testid="download-link-release" href="https://github.com/2141724411/math-workbench/releases/download/v2026.2/MathWorkbench-2026.2.apk">GitHub Release 下载<small>v2026.2 正式版附件（MathWorkbench-2026.2.apk） · 同一文件</small></a>
+      <a class="dl" data-testid="download-link-offline-html" href="https://github.com/2141724411/math-workbench/releases/download/v2026.2/MathWorkbench-2026.2-Offline.html" style="margin-top:10px">离线网页单文件（免安装）<small>math-workbench-2026.2-offline.html · 含 1799 题库 · 浏览器直接打开</small></a>
     </div>
     <div class="meta-col">
       <h2>文件信息</h2>
       <dl>
-        <dt>版本</dt><dd>2026.1（外观焕新正式版）/ versionCode 40110</dd>
+        <dt>版本</dt><dd>2026.2（线代题库扩充正式版）/ versionCode 40120</dd>
         <dt>包名</dt><dd>com.vincent.mathworkbench.v5preview</dd>
-        <dt>大小</dt><dd>92,015,945 B</dd>
-        <dt>SHA256</dt><dd>c9b96a9bee6c098d6bd54f59d369b49693ece645466fe1ec51a31dae4f95fa29</dd>
+        <dt>大小</dt><dd>92,080,653 B</dd>
+        <dt>SHA256</dt><dd>ff820c584311351a3eb6baf1d7d5fd5f9104bc8f50959c7efa01d9d4b602ae70</dd>
         <dt>签名</dt><dd>v2 + v3 签名（与 v2026、v5.3.0 证书相同，可直接覆盖安装）</dd>
       </dl>
     </div>
   </div>
 
   <div class="section">
-    <h2>2026.1 正式版更新了什么</h2>
+    <h2>2026.2 正式版更新了什么</h2>
     <ul class="plain">
-      <li><b>三套配色主题（晴空 / 青砚 / 星轨）</b>：外观设置升级为配色卡片选择（参考 APK 原生版配色），与「浅色 / 深色 / 跟随系统」自由组合，网站与 APK 内置网页同步换肤。</li>
-      <li><b>数学名言飘字与名言条落实</b>：内置 30 条华罗庚、陈省身、希尔伯特、高斯等大师名言，开启后在页面低透明缓缓飘过（不挡鼠标点击）；也可单独开启顶部名言条点「换一句」。</li>
-      <li><b>桌面侧栏完全收纳</b>：顶栏新增常驻折叠按钮，收起后侧栏完全隐藏、正文全宽；鼠标移到屏幕左边缘可临时拉出侧栏抽屉，选完自动收回，也可一键固定展开。</li>
-      <li><b>题库保持满配</b>：内置离线完整版维持 <b>1640 题 / 542 闪卡</b>（含全套讲义图与资料本地映射），原生离线版 711 题独立保留。</li>
+      <li><b>题库新增宋浩线代精选 159 题（纯文本 LaTeX 公式）</b>：线代模块从 141 题扩至 <b>300 题</b>，全站题库从 <b>1640 题升至 1799 题</b>。其中含 <b>23 道选择题自动判分</b>与 <b>136 道解答/证明自评题</b>（均附完整推导解析），公式全部由 KaTeX 原生渲染，清晰可复制，无扫描图片体积负担。</li>
+      <li><b>完整保留 2026.1 外观能力</b>：继续支持「晴空 / 青砚 / 星轨」三套配色、数学名言缓飘与顶部名言条、桌面侧栏完全收纳与左缘拉出。</li>
+      <li><b>题数口径</b>：内置离线完整版同步为 <b>1799 题 / 542 闪卡</b>，新增题可在题库里按来源标签「宋浩线代450」筛选；原生离线版 711 题独立保留。</li>
     </ul>
   </div>
 
@@ -81,7 +81,7 @@ ol b{color:var(--ink)}
     <h2>怎么安装（按你当前装的是哪一版对号入座）</h2>
     <ol>
       <li><b>当前是 v2026 正式版或 v5.3.0 正式版（推荐路径）</b>：两者签名证书与版本号完全兼容，<b>直接覆盖安装即可</b>，本机学习记录保留。建议安装前在「我的 → 数据与备份 → 导出 JSON」顺手备份一份。</li>
-      <li><b>当前是 v4.0 正式版、原版 DS 预览包（preview5/6/7 官方原签包）或其它签名不同的包</b>：因证书不同无法直接覆盖安装——<b>① 先在旧版内导出备份</b> → <b>② 卸载旧包</b> → <b>③ 安装本 2026.1 正式版</b> → <b>④ 在新版内导入备份</b>。</li>
+      <li><b>当前是 v4.0 正式版、原版 DS 预览包（preview5/6/7 官方原签包）或其它签名不同的包</b>：因证书不同无法直接覆盖安装——<b>① 先在旧版内导出备份</b> → <b>② 卸载旧包</b> → <b>③ 安装本 2026.2 正式版</b> → <b>④ 在新版内导入备份</b>。</li>
       <li><b>系统与离线提示</b>：支持 Android 8.0（API 24）及以上。内置完整版与原生离线版在断网/飞行模式下即可刷题；「正式站」模式需要联网，E时代通行证登录与云同步在联网正式站模式下提供。</li>
     </ol>
   </div>
@@ -90,7 +90,8 @@ ol b{color:var(--ink)}
     <h2>回退与历史版本存档</h2>
     <p class="lead">历史安装包均原样保留、不做覆盖。回退安装属于降级，Android 同样需要先备份并卸载后再安装。</p>
     <ul class="plain">
-      <li>上一正式版（v2026，不含新配色外观）：<a href="https://2141724411.github.io/math-workbench/downloads/math-workbench-2026.apk">math-workbench-2026.apk（92,011,113 B）</a> · <a href="https://github.com/2141724411/math-workbench/releases/tag/v2026">v2026 Release 页</a></li>
+      <li>上一正式版（v2026.1，外观焕新版）：<a href="https://2141724411.github.io/math-workbench/downloads/math-workbench-2026.1.apk">math-workbench-2026.1.apk</a> · <a href="https://github.com/2141724411/math-workbench/releases/tag/v2026.1">v2026.1 Release 页</a></li>
+      <li>历史正式版（v2026）：<a href="https://2141724411.github.io/math-workbench/downloads/math-workbench-2026.apk">math-workbench-2026.apk（92,011,113 B）</a> · <a href="https://github.com/2141724411/math-workbench/releases/tag/v2026">v2026 Release 页</a></li>
       <li>更早正式版（v5.3.0）：<a href="https://2141724411.github.io/math-workbench/downloads/math-workbench-v5.3.0.apk">math-workbench-v5.3.0.apk（82,011,363 B）</a> · <a href="https://github.com/2141724411/math-workbench/releases/tag/v5.3.0">v5.3.0 Release 页</a></li>
       <li>历史 v4.0 正式版：<a href="https://2141724411.github.io/math-workbench/downloads/%E9%AB%98%E6%95%B0%E5%B7%A5%E4%BD%9C%E5%8F%B0_v4.0.apk">高数工作台_v4.0.apk（24,553,728 B）</a></li>
     </ul>
