@@ -1,11 +1,11 @@
-# 数学工作台 Android · 2026 正式版
+# 数学工作台 Android · 2026.1 正式版（外观焕新版）
 
 基于 Preview 6 原生 Android 工程源码整理正式化的官方源码工程（Jetpack Compose + 系统 WebView + C++20 JNI 内核）。
 
 ## 2026 正式版规格
 
 - **包名**：`com.vincent.mathworkbench.v5preview`
-- **版本**：`versionName = "2026"`，`versionCode = 40100`
+- **版本**：`versionName = "2026.1"`，`versionCode = 40110`
 - **桌面应用名**：`数学工作台`（已移除「· 预览」后缀）
 - **构建类型**：正式 `Release`（`debuggable = false`，`minifyEnabled = false` 保持稳定性，启用 v2/v3 签名与 zipalign）
 - **三套内容模式**：
@@ -51,3 +51,7 @@
 ```
 
 （注：Robolectric 首次运行需从 Maven Central 拉取 Android SDK 镜像依赖；若内网无法访问，以 `assembleRelease`、APK 验签和 Web 层真浏览器离线门禁为准。）
+
+## 2026.1 更新（网页外观同步）
+
+内置离线网页同步升级至带「晴空 / 青砚 / 星轨」三套配色、数学名言缓飘与名言条的新版网页外观（内置题库保持 1640 题、闪卡 542 张）；修复全局扁平样式中误禁 CSS 动画导致名言不动的问题。

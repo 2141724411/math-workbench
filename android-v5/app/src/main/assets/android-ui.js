@@ -106,7 +106,7 @@ function buildModes(){
     '<span class="mw-desc">把旧版答题记录并入当前内置完整版</span></button></div>'+
     '<hr class="mw-rule">'+
     '<div class="mw-group"><div class="mw-label">新版安装包</div></div>'+
-    '<div class="mw-foot">2026 · 正式版（原生 Release 源码构建）。已装 v5.3.0 可直接覆盖升级。</div>'+
+    '<div class="mw-foot">2026.1 · 正式版（外观焕新）。已装 v2026 / v5.3.0 可直接覆盖升级。</div>'+
     '<div class="mw-foot">下载页：https://2141724411.github.io/math-workbench/download.html</div>'+
     '<div class="mw-body"><button class="mw-entry" data-download-copy>复制正式版下载页链接</button></div>'+
     '<div class="mw-foot" data-copy-msg hidden>已复制，到系统浏览器打开即可下载</div>'+

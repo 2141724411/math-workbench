@@ -21,7 +21,7 @@ class PortalTest {
             return null
         }
         val web=checkNotNull(locate(host.get().window.decorView))
-        check(BuildConfig.VERSION_NAME=="2026")
+        check(BuildConfig.VERSION_NAME=="2026.1")
         check(web.url==Portal.LOCAL)
         check(web.settings.javaScriptEnabled&&web.settings.domStorageEnabled&&!web.settings.allowFileAccess)
         fun read(addr:String)=web.webViewClient.shouldInterceptRequest(web,object:WebResourceRequest{
@@ -38,7 +38,7 @@ class PortalTest {
         val html=checkNotNull(read(Portal.LOCAL)).data.bufferedReader().use{it.readText()}
         check("id=\"mw-data\"" in html && "type=\"module\"" !in html && "wasm-main-thread" in html)
         check("sh750-750" in html && "mwImportP3" in html)
-        check("2026" in html && "5.0.0-preview6" !in html && "workbuddy.cn" !in html)
+        check("2026.1" in html && "5.0.0-preview6" !in html && "workbuddy.cn" !in html)
         val files=MobileFiles(host.get().applicationContext.assets)
         check(files.intercept(Uri.parse(Portal.ROOT+"api/sync/status.node.js"))==null)
         check(files.intercept(Uri.parse("https://example.com"+Portal.PREFIX+"mobile.html"))==null)
