@@ -323,7 +323,8 @@ html body .fly-quotes span.dir-rtl { animation-name: mwFlyDriftRTL !important; }
 @media (prefers-reduced-motion: reduce) {
   .fly-quotes span { animation-duration: 120s !important; }
 }
-html.mw-mobile .fly-quotes { display: none !important; }
+html.mw-mobile .fly-quotes { display: block !important; }
+html.mw-mobile .fly-quotes span { font-size: 11.5px !important; opacity: 0.68; }
 
 /* ---------- 顶部名言条（quoteOn） ---------- */
 .mw-quote-banner {

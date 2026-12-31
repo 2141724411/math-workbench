@@ -267,16 +267,33 @@ try {
   const mAudit = await mp.evaluate(() => {
     const sb = document.querySelector('.sidebar');
     const tb = document.querySelector('.sb-toggle-btn');
-    const fq = document.querySelector('.fly-quotes');
     return {
       cls: document.documentElement.className,
       sbDisplay: sb ? getComputedStyle(sb).display : 'none',
       toggleShown: tb ? getComputedStyle(tb).display !== 'none' : false,
-      flyShown: fq ? getComputedStyle(fq).display !== 'none' : false,
       overflowX: document.documentElement.scrollWidth - innerWidth,
     };
   });
-  check('手机专属壳保持无侧栏、无桌面折叠按钮与桌面飘字且无横向溢出', /mw-mobile/.test(mAudit.cls) && mAudit.sbDisplay === 'none' && !mAudit.toggleShown && !mAudit.flyShown && mAudit.overflowX <= 2, mAudit);
+  check('手机专属壳保持无侧栏、无桌面折叠按钮且无横向溢出', /mw-mobile/.test(mAudit.cls) && mAudit.sbDisplay === 'none' && !mAudit.toggleShown && mAudit.overflowX <= 2, mAudit);
+
+  // 手机端飘字开关也是真开关（非隐藏假按钮）
+  const mobileFlyDefault = await mp.evaluate(() => {
+    const f = document.querySelector('.fly-quotes');
+    return f ? { count: f.querySelectorAll('span').length, display: getComputedStyle(f).display } : { count: 0, display: 'none' };
+  });
+  await mp.evaluate(() => { document.querySelector('[data-hub="me"]')?.click(); });
+  await mp.waitForTimeout(500);
+  await mp.evaluate(() => {
+    const t = [...document.querySelectorAll('button')].find(x => (x.innerText || '').trim() === '外观与专注' && x.getClientRects().length);
+    if (t) t.click();
+  });
+  await mp.waitForTimeout(400);
+  const mToggleExists = await mp.evaluate(() => [...document.querySelectorAll('.toggle-row .tr-l')].some(e => (e.textContent || '').trim() === '数学名言飘字'));
+  if (mToggleExists) {
+    await clickSwitch(mp, '数学名言飘字');
+  }
+  const mFlyAfterOff = await mp.locator('.fly-quotes').count();
+  check('手机端默认可见淡色飘字且「数学名言飘字」开关真实生效（无假开关）', mobileFlyDefault.count >= 8 && mobileFlyDefault.display !== 'none' && mToggleExists && mFlyAfterOff === 0, { mobileFlyDefault, mToggleExists, mFlyAfterOff });
 
   check('全流程 JS pageerror 为 0', pageErrors.length === 0, pageErrors.slice(0, 5));
 } catch (e) {
