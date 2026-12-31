@@ -1,0 +1,1 @@
+<p>行列式把方阵压成一个数，判断可逆与解方程。</p><p>行列式</p><p>二阶行列式</p><p>数乘矩阵的行列式</p><p>行列式性质</p><a href="https://search.bilibili.com/all?keyword=%E7%BA%BF%E6%80%A7%E4%BB%A3%E6%95%B0%20%E8%A1%8C%E5%88%97%E5%BC%8F">行列式与展开（B站） ↗</a>

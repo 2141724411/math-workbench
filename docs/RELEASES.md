@@ -60,6 +60,13 @@ node scripts/archive-release.mjs --version 4.3.0 --commit 231d944 --date 2026-12
 
 更早的 v2.9.1 / v3.0.0 / v4.0.0 / v4.0.0-rc.2 已有 git 标签与 GitHub Release，未重复生成离线 HTML 归档。
 
+### 安卓原生正式版发布记录
+
+| Release tag | APK versionName / versionCode | 说明 |
+|---|---|---|
+| `v2026` | `2026` / `40100` | 2026 正式版：基于 `android-v5/` Kotlin 源码构建的非调试 Release 包，内置离线题库升级至 1640 题 / 542 闪卡，证书指纹 `1af11bbd…8ddd8`（与 v5.3.0 相同，可覆盖安装） |
+| `v5.3.0` | `5.3.0` / `40005` | 上一正式版（保留作历史回退存档，附件与 Pages 下载文件不覆盖） |
+
 ## 四、约定
 
 - 归档目录不进 git（体积大，且 `/workspace` 本身是用户可见交付区），仓库里只保留脚本与本说明。

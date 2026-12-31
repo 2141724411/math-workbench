@@ -1,0 +1,1 @@
+<p>条件概率缩小样本空间；独立看 P(AB)=P(A)P(B)。</p><p>条件概率</p><p>乘法公式</p><p>独立事件</p><p>独立变量</p><p>事件独立</p><p>两独立</p><p>独立变量联合概率</p><p>事件独立定义</p><a href="https://search.bilibili.com/all?keyword=%E6%A6%82%E7%8E%87%E8%AE%BA%20%E6%9D%A1%E4%BB%B6%E6%A6%82%E7%8E%87">条件概率与全概率公式（B站） ↗</a>

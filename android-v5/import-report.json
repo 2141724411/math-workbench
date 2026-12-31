@@ -1,0 +1,12 @@
+{
+  "version": "5.0.0",
+  "sha256": "1cd28ab278c1d034d47d0330a08c9fd6e1386f7d2e9ba6b403db84be9044afd4",
+  "questions": 711,
+  "lessons": 741,
+  "formulas": 7902,
+  "pages": 66,
+  "media": 191,
+  "missing": [
+    "media/resources/buke/2025-buke.pdf"
+  ]
+}
