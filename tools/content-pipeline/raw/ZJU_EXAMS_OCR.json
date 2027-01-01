@@ -1,0 +1,580 @@
+[
+  {
+    "id": "zju2223-q02",
+    "type": "solve",
+    "topic": "la_rank",
+    "subject": "linear",
+    "kp": "秩",
+    "diff": 1,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "求矩阵 $A=\\begin{pmatrix}1&2&1&-1\\\\3&6&-1&-3\\\\5&10&1&-5\\end{pmatrix}$ 的秩 $r(A)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$r(A)=2$。\\n对 $A$ 作初等行变换，第二行减第一行的 $3$ 倍、第三行减第一行的 $5$ 倍，得\\n$$\\begin{pmatrix}1&2&1&-1\\\\0&0&-4&0\\\\0&0&-4&0\\end{pmatrix}\\longrightarrow\\begin{pmatrix}1&2&1&-1\\\\0&0&-4&0\\\\0&0&0&0\\end{pmatrix}。$$\\n阶梯形非零行数为 $2$，故 $r(A)=2$。"
+  },
+  {
+    "id": "zju2223-q03",
+    "type": "solve",
+    "topic": "limit",
+    "subject": "calculus",
+    "kp": "极限计算",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "求下列极限：(1) $\\displaystyle\\lim_{n\\to+\\infty}\\frac{\\ln(n^2+1)}{\\ln n+\\ln(n+1)}$；(2) $\\displaystyle\\lim_{x\\to\\frac{\\pi}{4}}\\left(\\sqrt{2}\\sin x\\right)^{\\frac{2023}{x-\\frac{\\pi}{4}}}$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $1$；(2) $e^{2023}$。\\n(1) $\\ln(n^2+1)=2\\ln n+\\ln(1+n^{-2})$，$\\ln n+\\ln(n+1)=2\\ln n+\\ln(1+n^{-1})$。分子分母同除以 $2\\ln n$，当 $n\\to+\\infty$ 时两个对数修正项趋于 $0$，极限为 $1$。\\n(2) 令 $u=x-\\dfrac{\\pi}{4}$，取对数：\\n$$\\frac{2023}{u}\\ln(\\sqrt{2}\\sin x)。$$\\n当 $u\\to0$ 时为 $\\frac{0}{0}$ 型，用洛必达法则得极限值 $2023\\cot\\dfrac{\\pi}{4}=2023$，故原式 $=e^{2023}$。"
+  },
+  {
+    "id": "zju2223-q04",
+    "type": "solve",
+    "topic": "pr_condition",
+    "subject": "probability",
+    "kp": "条件概率",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "(1) 设 $A_1,A_2,A_3$ 为某随机试验 $E$ 的一完备事件组，$B$ 为该试验的一个随机事件。已知 $P(A_1)=0.3=P(A_2)$，$P(B\\mid A_1)=0.1$，$P(B\\mid A_2)=0.2$，$P(B\\mid A_3)=0.3$，试求 $P(B)$ 和 $P(A_3\\mid B)$；\\n(2) 设 $A,B$ 为两个随机事件，已知事件 $A,B$ 发生的概率相等且相互独立，且 $P(A-B)=\\dfrac{1}{4}$，求 $P(A)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $P(B)=0.21$，$P(A_3\\mid B)=\\dfrac{4}{7}$；(2) $P(A)=\\dfrac{1}{2}$。\\n(1) 因 $A_1,A_2,A_3$ 为完备事件组，$P(A_3)=1-0.3-0.3=0.4$。由全概率公式：\\n$$P(B)=0.3\\times0.1+0.3\\times0.2+0.4\\times0.3=0.03+0.06+0.12=0.21。$$\\n由贝叶斯公式：\\n$$P(A_3\\mid B)=\\frac{P(A_3)P(B\\mid A_3)}{P(B)}=\\frac{0.12}{0.21}=\\frac{4}{7}。$$\\n(2) 设 $P(A)=P(B)=p$。相互独立时 $P(AB)=p^2$，故 $P(A-B)=p-p^2=\\dfrac14$，即 $\\left(p-\\dfrac12\\right)^2=0$，解得 $p=\\dfrac12$。"
+  },
+  {
+    "id": "zju2223-q05",
+    "type": "solve",
+    "topic": "integral",
+    "subject": "calculus",
+    "kp": "不定积分",
+    "diff": 1,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "计算不定积分：(1) $\\displaystyle\\int\\frac{x^2+x}{1+x^2}\\,dx$；(2) $\\displaystyle\\int\\cos^3 x\\,dx$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $x+\\dfrac12\\ln(1+x^2)-\\arctan x+C$；(2) $\\sin x-\\dfrac{\\sin^3 x}{3}+C$。\\n(1) 拆项：$\\dfrac{x^2+x}{1+x^2}=1+\\dfrac{x}{1+x^2}$，分别积分得 $x$ 与 $\\dfrac12\\ln(1+x^2)$ 以及 $-\\arctan x$，合并即得。\\n(2) 凑微分：$\\int\\cos^3 x\\,dx=\\int(1-\\sin^2 x)\\,d(\\sin x)=\\sin x-\\dfrac{\\sin^3 x}{3}+C$。"
+  },
+  {
+    "id": "zju2223-q06",
+    "type": "solve",
+    "topic": "integral",
+    "subject": "calculus",
+    "kp": "定积分计算",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "计算定积分：(1) $\\displaystyle\\int_{1}^{e^2}\\ln x\\,dx$；(2) $\\displaystyle\\int_{\\frac{1}{\\pi}}^{\\frac{2}{\\pi}}\\frac{\\sin\\frac{1}{x}}{x^3}\\,dx$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $e^2+1$；(2) $\\pi-1$。\n(1) 分部积分：$\\displaystyle\\int_1^{e^2}\\ln x\\,dx=[x\\ln x-x]_1^{e^2}=(2e^2-e^2)-(0-1)=e^2+1$。\n(2) 令 $t=\\dfrac1x$（即 $x=\\dfrac1t$，$dx=-\\dfrac{1}{t^2}dt$），则 $\\dfrac{dx}{x^3}=-t\\,dt$。当 $x=\\dfrac1\\pi$ 时 $t=\\pi$；当 $x=\\dfrac2\\pi$ 时 $t=\\dfrac\\pi2$，故\n$$\\int_{\\frac1\\pi}^{\\frac2\\pi}\\frac{\\sin\\frac1x}{x^3}dx=\\int_{\\frac\\pi2}^{\\pi}t\\sin t\\,dt=[-t\\cos t+\\sin t]_{\\frac\\pi2}^{\\pi}=(\\pi+0)-(0+1)=\\pi-1。$$"
+  },
+  {
+    "id": "zju2223-q07",
+    "type": "solve",
+    "topic": "la_det",
+    "subject": "linear",
+    "kp": "行列式",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "(1) 设 $A=\\begin{pmatrix}1&1&1&1\\\\1&2&-1&4\\\\2&3&-1&-5\\\\3&1&2&11\\end{pmatrix}$，求行列式 $|A|$ 的值；\\n(2) 设 $B=\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$，求矩阵 $X=\\begin{pmatrix}x_1&x_2\\\\x_3&x_4\\end{pmatrix}$ 使 $BX=I$（$I$ 为单位矩阵）。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $|A|=-64$；(2) $X=\\begin{pmatrix}1&-1\\\\0&1\\end{pmatrix}$。\n(1) 对 $A$ 作行变换 $r_2-r_1$、$r_3-2r_1$、$r_4-3r_1$，行列式不变；再按第一列展开为 $3$ 阶行列式 $D$：\n$$D=\\begin{vmatrix}1&-2&3\\\\1&-3&-7\\\\-2&-1&8\\end{vmatrix}$$\n第一列三个元素乘对应二阶行列式的展开值分别为 $1\\times(-31)=-31$、$(-(-2))\\times(-6)=-12$、$3\\times(-7)=-21$，相加得 $D=-31-12-21=-64$，故 $|A|=-64$。\n(2) $B$ 的行列式为 $1$，可逆且 $B^{-1}=\\begin{pmatrix}1&-1\\\\0&1\\end{pmatrix}$，故 $X=B^{-1}$。代入验证 $BX=\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}\\begin{pmatrix}1&-1\\\\0&1\\end{pmatrix}=\\begin{pmatrix}1&0\\\\0&1\\end{pmatrix}$。"
+  },
+  {
+    "id": "zju2223-q08",
+    "type": "solve",
+    "topic": "la_system",
+    "subject": "linear",
+    "kp": "线性方程组",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "设 $t$ 为实常数，问 $t$ 取何值时线性方程组 $\\begin{cases}x_1+x_2+x_3=0,\\\\x_1+2x_2+tx_3=0,\\\\x_1+4x_2+t^2x_3=0,\\\\x_1+2x_2+x_3=t-1\\end{cases}$ 有解？",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：仅当 $t=1$ 或 $t=2$ 时有解。\n记前三个齐次方程的系数方阵为 $A_0$，其行列式为范德蒙德型：\n$$\\det A_0=\\begin{vmatrix}1&1&1\\\\1&2&t\\\\1&4&t^2\\end{vmatrix}=(2-1)(t-1)(t-2)=(t-1)(t-2)。$$\n(1) 当 $t\\ne1$ 且 $t\\ne2$ 时，$\\det A_0\\ne0$，前三个齐次方程只有零解 $(x_1,x_2,x_3)=(0,0,0)$；代入第四式得 $0=t-1\\ne0$，矛盾，故无解。\n(2) 当 $t=1$ 时，前三式完全相同，均为 $x_1+x_2+x_3=0$，第四式为 $x_1+2x_2+x_3=0$。两式相减得 $x_2=0$，于是 $x_3=-x_1$，通解为 $(x_1,x_2,x_3)=k(-1,0,1)$（$k\\in\\mathbb{R}$），有无穷多解。\n(3) 当 $t=2$ 时，直接代入可验证 $(x_1,x_2,x_3)=(0,1,-1)$ 同时满足四个方程：第一式 $0+1-1=0$；第二式 $0+2\\times1+2\\times(-1)=0$；第三式 $0+4\\times1+4\\times(-1)=0$；第四式左边为 $0+2\\times1+1\\times(-1)=1$，恰等于右边 $t-1=1$。系数矩阵秩与增广矩阵秩均为 $3$，解唯一。"
+  },
+  {
+    "id": "zju2223-q09",
+    "type": "solve",
+    "topic": "pr_random",
+    "subject": "probability",
+    "kp": "分布律与期望",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "随机变量 $X$ 的分布律为：$X$ 取值 $0,1$，对应概率分别为 $9c^2-c$ 与 $3-8c$（$c$ 为常数）。(1) 求常数 $c$；(2) 求 $E(X)$、$D(X)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $c=\\dfrac13$；(2) $E(X)=\\dfrac13$，$D(X)=\\dfrac29$。\\n(1) 由归一性：$(9c^2-c)+(3-8c)=1$，即 $9c^2-9c+2=0$，解得 $c=\\dfrac13$ 或 $c=\\dfrac23$。当 $c=\\dfrac23$ 时，$3-8c=-\\dfrac73<0$ 违背概率非负性，舍去，故 $c=\\dfrac13$。\\n(2) 此时两点概率为 $9c^2-c=\\dfrac23$ 与 $3-8c=\\dfrac13$。于是\\n$$E(X)=0\\times\\frac23+1\\times\\frac13=\\frac13,\\quad D(X)=E(X^2)-[E(X)]^2=\\frac13-\\frac19=\\frac29。$$"
+  },
+  {
+    "id": "zju2223-q10",
+    "type": "solve",
+    "topic": "pr_distribution",
+    "subject": "probability",
+    "kp": "正态分布",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "某零件加工尺寸 $X$（单位：$\\mathrm{mm}$）服从正态分布 $N(300,25^2)$，已知 $\\Phi(2)\\approx0.9772$。求：(1) 写出其概率密度 $f(x)$；(2) 求该批零件尺寸大于 $250\\,\\mathrm{mm}$ 的概率 $P(X>250)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $f(x)=\\dfrac{1}{25\\sqrt{2\\pi}}\\exp\\!\\left(-\\dfrac{(x-300)^2}{1250}\\right)$，$x\\in\\mathbb{R}$；(2) $P(X>250)\\approx0.9772$。\\n(1) 由 $N(\\mu,\\sigma^2)$ 标准密度公式，$\\mu=300$，$\\sigma=25$，$2\\sigma^2=1250$，直接代入即得。\\n(2) 标准化：$P(X>250)=P\\!\\left(\\dfrac{X-300}{25}>\\dfrac{250-300}{25}\\right)=P(Z>-2)=1-\\Phi(-2)=\\Phi(2)\\approx0.9772$。"
+  },
+  {
+    "id": "zju2223-q11",
+    "type": "solve",
+    "topic": "deriv",
+    "subject": "calculus",
+    "kp": "导数计算",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "证明：当 $x\\ge1$ 时，$2\\arctan x+\\arcsin\\dfrac{2x}{1+x^2}=\\pi$。",
+    "opts": [],
+    "ans": null,
+    "exp": "令 $g(x)=2\\arctan x+\\arcsin\\dfrac{2x}{1+x^2}$（$x\\ge1$）。当 $x>1$ 时，$1-\\left(\\dfrac{2x}{1+x^2}\\right)^2=\\dfrac{(x^2-1)^2}{(1+x^2)^2}$，其算术平方根为 $\\dfrac{x^2-1}{1+x^2}$（注意此处 $x^2-1>0$，不能直接写成 $1-x^2$）。求导得：\\n$$g'(x)=\\frac{2}{1+x^2}+\\frac{1}{\\frac{x^2-1}{1+x^2}}\\cdot\\frac{2(1-x^2)}{(1+x^2)^2}=\\frac{2}{1+x^2}-\\frac{2}{1+x^2}=0。$$\\n故 $g(x)$ 在 $[1,+\\infty)$ 上为常数。代入端点 $x=1$：$g(1)=2\\cdot\\dfrac{\\pi}{4}+\\arcsin 1=\\dfrac{\\pi}{2}+\\dfrac{\\pi}{2}=\\pi$，恒等式成立。"
+  },
+  {
+    "id": "zju2223-q12",
+    "type": "solve",
+    "topic": "deriv",
+    "subject": "calculus",
+    "kp": "罗尔定理与中值定理",
+    "diff": 3,
+    "course": "both",
+    "src": "浙大高数22-23",
+    "resourceIds": [
+      "zju-gaoshu-2223-pdf"
+    ],
+    "q": "设 $f(x)$ 在区间 $[0,2]$ 上连续，在区间 $(0,2)$ 上二阶可导，且满足 $f(0)=f\\!\\left(\\dfrac12\\right)$，$2\\displaystyle\\int_{\\frac12}^{1}f(x)\\,dx=f(2)$。证明：存在 $\\xi\\in(0,2)$ 使得 $f''(\\xi)=0$。",
+    "opts": [],
+    "ans": null,
+    "exp": "证明分三步用罗尔定理。\\n第一步：由积分第一中值定理，存在 $\\eta\\in\\left[\\dfrac12,1\\right]$ 使 $2\\displaystyle\\int_{\\frac12}^{1}f(x)\\,dx=f(\\eta)\\cdot2\\cdot\\left(1-\\dfrac12\\right)=f(\\eta)$，故 $f(\\eta)=f(2)$。由已知又有 $f(0)=f\\!\\left(\\dfrac12\\right)$。\\n第二步：因 $\\eta\\le1<2$，在 $[0,\\tfrac12]$ 上对 $f$ 用罗尔定理得 $\\xi_1\\in\\left(0,\\tfrac12\\right)$ 使 $f'(\\xi_1)=0$；在 $[\\eta,2]$ 上再用罗尔定理得 $\\xi_2\\in(\\eta,2)\\subseteq\\left(\\dfrac12,2\\right)$ 使 $f'(\\xi_2)=0$，且 $\\xi_1<\\xi_2$。\\n第三步：$f'(x)$ 在 $[\\xi_1,\\xi_2]\\subseteq(0,2)$ 上连续可导且端点值均为 $0$，由罗尔定理存在 $\\xi\\in(\\xi_1,\\xi_2)\\subseteq(0,2)$ 使 $f''(\\xi)=0$。"
+  },
+  {
+    "id": "zju2324-q01",
+    "type": "solve",
+    "topic": "deriv",
+    "subject": "calculus",
+    "kp": "分段函数可导",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "设函数 $f(x)=\\begin{cases}\\sin x+x^2\\sin\\dfrac1x,&x\\ne0,\\\\0,&x=0.\\end{cases}$ (1) 用导数定义求 $f'(0)$；(2) 当 $x\\ne0$ 时求 $f'(x)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $f'(0)=1$；(2) $f'(x)=\\cos x+2x\\sin\\dfrac1x-\\cos\\dfrac1x$（$x\\ne0$）。\\n(1) 由定义：\\n$$f'(0)=\\lim_{x\\to0}\\frac{f(x)-f(0)}{x-0}=\\lim_{x\\to0}\\left(\\frac{\\sin x}{x}+x\\sin\\frac1x\\right)=1+0=1$$（有界量 $|\\sin\\frac1x|\\le1$ 乘无穷小 $x$ 趋于 $0$）。\\n(2) $x\\ne0$ 时直接对两项求导：\\n$$f'(x)=\\cos x+2x\\sin\\frac1x+x^2\\cos\\frac1x\\cdot\\left(-\\frac1{x^2}\\right)=\\cos x+2x\\sin\\frac1x-\\cos\\frac1x。$$"
+  },
+  {
+    "id": "zju2324-q02",
+    "type": "solve",
+    "topic": "la_rank",
+    "subject": "linear",
+    "kp": "秩",
+    "diff": 1,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "求矩阵 $A=\\begin{pmatrix}2&0&2&4\\\\1&0&1&2\\\\3&0&3&6\\end{pmatrix}$ 的秩 $r(A)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$r(A)=1$。\\n第一行是第二行的 $2$ 倍，第三行是第二行的 $3$ 倍，三行均与非零行 $(1,0,1,2)$ 成比例，经初等行变换后仅剩一个非零行，故 $r(A)=1$。"
+  },
+  {
+    "id": "zju2324-q03",
+    "type": "solve",
+    "topic": "limit",
+    "subject": "calculus",
+    "kp": "极限计算",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "求极限：(1) $\\displaystyle\\lim_{x\\to1}\\frac{\\sin(e^x-e)}{x-1}$；(2) $\\displaystyle\\lim_{n\\to+\\infty}\\sum_{k=1}^{n}\\frac{n+k}{2n^2+k}$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $e$；(2) $\\dfrac34$。\\n(1) 当 $x\\to1$ 时 $e^x-e\\to0$，$\\sin(e^x-e)\\sim e^x-e\\sim e(x-1)$（或由洛必达法则分子导数 $\\cos(e^x-e)\\cdot e^x$ 在 $x=1$ 处取值为 $e$），故极限为 $e$。\\n(2) 记通项 $a_{n,k}=\\dfrac{n+k}{2n^2+k}$。分母满足 $2n^2+1\\le2n^2+k\\le2n^2+n$，故\\n$$\\frac{\\sum_{k=1}^n(n+k)}{2n^2+n}\\le\\sum_{k=1}^n a_{n,k}\\le\\frac{\\sum_{k=1}^n(n+k)}{2n^2+1}。$$\\n其中分子和 $\\displaystyle\\sum_{k=1}^n(n+k)=n^2+\\frac{n(n+1)}2=\\frac32n^2+\\frac12n$。左右两端同时除以 $n^2$，极限均为 $\\dfrac{3/2}{2}=\\dfrac34$，由夹逼准则原极限为 $\\dfrac34$。"
+  },
+  {
+    "id": "zju2324-q04",
+    "type": "solve",
+    "topic": "pr_event",
+    "subject": "probability",
+    "kp": "对立事件与条件概率",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "设 $A,B$ 为两随机事件，$P(A)=0.7$，$P(B)=0.4$，$P(A\\overline{B})=0.5$，记 $C=A\\cup\\overline{B}$。(1) 求 $P(C)$；(2) 求 $P(B\\mid C)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $P(C)=0.8$；(2) $P(B\\mid C)=0.25$。\\n(1) $P(A)=P(AB)+P(A\\overline{B})$，故 $P(AB)=0.7-0.5=0.2$。又因 $P(B)=P(AB)+P(\\overline{A}B)$，得 $P(\\overline{A}B)=0.4-0.2=0.2$。注意到 $C$ 的对立事件 $\\overline{C}=\\overline{A}B$，故 $P(C)=1-P(\\overline{A}B)=1-0.2=0.8$。\\n(2) $B\\cap C=B\\cap(A\\cup\\overline{B})=AB\\cup\\varnothing=AB$，于是\\n$$P(B\\mid C)=\\frac{P(BC)}{P(C)}=\\frac{P(AB)}{P(C)}=\\frac{0.2}{0.8}=0.25。$$"
+  },
+  {
+    "id": "zju2324-q05",
+    "type": "solve",
+    "topic": "integral",
+    "subject": "calculus",
+    "kp": "不定积分",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "计算不定积分：(1) $J_1=\\displaystyle\\int\\frac{x^2+x}{1+x^2}\\,dx$；(2) $J_2=\\displaystyle\\int\\frac{\\ln(1+\\sqrt{x})}{\\sqrt{x}}\\,dx$（$x>0$）。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $x+\\dfrac12\\ln(1+x^2)-\\arctan x+C$；(2) $2(1+\\sqrt{x})\\ln(1+\\sqrt{x})-2\\sqrt{x}+C$。\\n(1) $\\dfrac{x^2+x}{1+x^2}=1+\\dfrac{x}{1+x^2}$，直接积分即得。\\n(2) 令 $u=\\sqrt{x}$，则 $du=\\dfrac{1}{2\\sqrt{x}}dx$，即 $\\dfrac{dx}{\\sqrt{x}}=2\\,du$，原积分化为\\n$$2\\int\\ln(1+u)\\,du=2\\big[(1+u)\\ln(1+u)-(1+u)\\big]+C_1=2(1+u)\\ln(1+u)-2u+C。$$\\n代回 $u=\\sqrt{x}$ 即得结果（对结果求导可还原被积函数 $\\dfrac{\\ln(1+\\sqrt{x})}{\\sqrt{x}}$）。"
+  },
+  {
+    "id": "zju2324-q06",
+    "type": "solve",
+    "topic": "integral",
+    "subject": "calculus",
+    "kp": "定积分计算",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "计算定积分 $I_1=\\displaystyle\\int_{0}^{\\pi}\\frac{\\pi+\\cos x}{1+\\left(x-\\dfrac{\\pi}{2}\\right)^2}\\,dx$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$I_1=2\\pi\\arctan\\dfrac{\\pi}{2}\\approx6.3076$。\\n拆成两部分积分。第一部分直接求原函数；第二部分令 $u=x-\\dfrac{\\pi}{2}$（积分区间变为 $u\\in\\left[-\\dfrac{\\pi}{2},\\dfrac{\\pi}{2}\\right]$），此时 $\\cos x=\\cos\\!\\left(u+\\dfrac{\\pi}{2}\\right)=-\\sin u$ 为奇函数，而分母为偶函数，故第二部分在对称区间上的积分为 $0$。于是\\n$$I_1=\\int_{0}^{\\pi}\\frac{\\pi}{1+\\left(x-\\frac{\\pi}{2}\\right)^2}dx=\\pi\\int_{-\\frac{\\pi}{2}}^{\\frac{\\pi}{2}}\\frac{du}{1+u^2}=\\pi[\\arctan u]_{-\\frac{\\pi}{2}}^{\\frac{\\pi}{2}}=2\\pi\\arctan\\frac{\\pi}{2}。$$\\n（注：原卷第 (2) 小问的内层积分上限为 $\\infty$，所得 $f(x)$ 与 $x$ 无关且属非初等 Fresnel 型积分，按存疑题小问未收录。）"
+  },
+  {
+    "id": "zju2324-q07",
+    "type": "solve",
+    "topic": "la_det",
+    "subject": "linear",
+    "kp": "行列式",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "设 $A=\\begin{pmatrix}0&1&3&-1\\\\1&-1&0&3\\\\1&0&1&1\\\\2&-1&3&4\\end{pmatrix}$，求行列式 $|A|$ 的值。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$|A|=-2$。\n先交换第 $1$、$2$ 两行（行列式变号一次），再将新第 $1$ 行的 $-1$ 倍加到第 $3$ 行、$-2$ 倍加到第 $4$ 行，矩阵变为\n$$\\begin{pmatrix}1&-1&0&3\\\\0&1&3&-1\\\\0&1&1&-2\\\\0&1&3&-2\\end{pmatrix}。$$\n按第一列展开，第一元素对应的代数余子式前带负号，故\n$$|A|=-\\begin{vmatrix}1&3&-1\\\\1&1&-2\\\\1&3&-2\\end{vmatrix}。$$\n计算该三阶行列式：按第一行展开得\n$$1\\times\\big[1\\times(-2)-(-2)\\times3\\big]-3\\times\\big[1\\times(-2)-(-2)\\times1\\big]+(-1)\\times(1\\times3-1\\times1)=4-0-2=2，$$\n故 $|A|=-2$。"
+  },
+  {
+    "id": "zju2324-q08",
+    "type": "solve",
+    "topic": "la_system",
+    "subject": "linear",
+    "kp": "线性方程组",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "当 $t$ 取何值时，三元非齐次线性方程组 $\\begin{cases}tx_1+x_2+x_3=t-3,\\\\x_1+tx_2+x_3=-2,\\\\x_1+x_2+tx_3=-2\\end{cases}$ 有无穷多解、无解、有唯一解（注：有解时不用求出具体解）。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$t\\ne1$ 且 $t\\ne-2$ 时有唯一解；$t=1$ 时有无穷多解；$t=-2$ 时无解。\\n系数矩阵行列式为对角元 $t$、非对角元 $1$ 的三阶对称行列式：\\n$$|A|=(t+2)(t-1)^2。$$\\n(1) 当 $t\\ne1$ 且 $t\\ne-2$ 时 $|A|\\ne0$，由克拉默法则有唯一解。\\n(2) 当 $t=1$ 时，三个方程左边全为 $x_1+x_2+x_3$，右边分别为 $t-3=-2$、$-2$、$-2$，三式完全相同，系数秩与增广秩均为 $1<3$，故有无穷多解。\\n(3) 当 $t=-2$ 时，三式相加得 $(t+2)(x_1+x_2+x_3)=0$，而右边相加为 $(t-3)+(-2)+(-2)=t-7=-9\\ne0$，矛盾，故无解。"
+  },
+  {
+    "id": "zju2324-q09",
+    "type": "solve",
+    "topic": "pr_numeric",
+    "subject": "probability",
+    "kp": "期望与方差",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "设离散型随机变量 $X$ 的分布律为：取值 $0,4,8,16$ 对应的概率依次为 $1-4c,\\ 1-6c,\\ c,\\ c$（$c$ 为常数）。(1) 求常数 $c$；(2) 求 $E(X)$ 与 $D(X)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $c=\\dfrac18$；(2) $E(X)=4$，$D(X)=28$。\\n(1) 由归一性：$(1-4c)+(1-6c)+c+c=2-8c=1$，得 $c=\\dfrac18$。此时四个概率依次为 $\\dfrac12,\\dfrac14,\\dfrac18,\\dfrac18$，均非负。\\n(2) 直接按定义计算：\\n$$E(X)=0\\cdot\\frac12+4\\cdot\\frac14+8\\cdot\\frac18+16\\cdot\\frac18=0+1+1+2=4；$$\\n$$E(X^2)=0+16\\cdot\\frac14+64\\cdot\\frac18+256\\cdot\\frac18=4+8+32=44。$$\\n故 $D(X)=E(X^2)-[E(X)]^2=44-16=28$。"
+  },
+  {
+    "id": "zju2324-q10",
+    "type": "solve",
+    "topic": "pr_distribution",
+    "subject": "probability",
+    "kp": "正态分布",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "假设随机变量 $X$（某群体身高，单位：$\\mathrm{cm}$）服从正态分布 $N(170,6^2)$，已知 $\\Phi(2)=0.9772$（$\\Phi$ 为标准正态分布函数）。求：(1) $X$ 的概率密度函数 $p(x)$；(2) 该群体中身高超过 $182\\,\\mathrm{cm}$ 的人员百分比。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $p(x)=\\dfrac{1}{6\\sqrt{2\\pi}}\\exp\\!\\left(-\\dfrac{(x-170)^2}{72}\\right)$；(2) 约为 $2.28\\%$。\\n(1) 代入 $N(\\mu,\\sigma^2)$ 的密度公式，其中 $\\mu=170$，$\\sigma=6$，$2\\sigma^2=72$，得 $p(x)=\\dfrac{1}{6\\sqrt{2\\pi}}e^{-\\frac{(x-170)^2}{72}}$。\\n(2) 标准化：$182=170+2\\times6$，故\\n$$P(X>182)=P\\!\\left(\\frac{X-170}{6}>\\frac{182-170}{6}\\right)=1-\\Phi(2)=1-0.9772=0.0228，$$\\n即超过 $182\\,\\mathrm{cm}$ 的比例约为 $2.28\\%$。"
+  },
+  {
+    "id": "zju2324-q11",
+    "type": "solve",
+    "topic": "integral",
+    "subject": "calculus",
+    "kp": "定积分性质",
+    "diff": 3,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "设函数 $f(x)$ 在 $\\mathbb{R}$ 上连续，且满足对任意 $x,y\\in[0,1]$ 有 $f(x)+f(y)\\le f(x+y)$，且 $f(1)=1$。证明：$\\displaystyle\\int_{0}^{1}f(x)\\,dx\\le\\frac12$。",
+    "opts": [],
+    "ans": null,
+    "exp": "证明：对任意 $x\\in[0,1]$，取 $y=1-x\\in[0,1]$，由已知不等式得\\n$$f(x)+f(1-x)\\le f(1)=1。$$\\n将该不等式两边在 $[0,1]$ 上关于 $x$ 积分：\\n$$\\int_0^1 f(x)\\,dx+\\int_0^1 f(1-x)\\,dx\\le\\int_0^1 1\\,dx=1。$$\\n对第二个积分令 $u=1-x$，显然 $\\displaystyle\\int_0^1 f(1-x)\\,dx=\\int_0^1 f(u)\\,du$。于是 $2\\displaystyle\\int_0^1 f(x)\\,dx\\le1$，即 $\\displaystyle\\int_0^1 f(x)\\,dx\\le\\dfrac12$。"
+  },
+  {
+    "id": "zju2324-q12",
+    "type": "solve",
+    "topic": "limit",
+    "subject": "calculus",
+    "kp": "数列极限",
+    "diff": 3,
+    "course": "both",
+    "src": "浙大高数23-24",
+    "resourceIds": [
+      "zju-gaoshu-2324-pdf"
+    ],
+    "q": "对任意 $n=1,2,3,\\ldots$，已知方程 $f_n(x)=x^n+nx-2=0$ 有唯一的正根 $x_n$。证明：$\\displaystyle\\lim_{n\\to+\\infty}(1+x_n)^n=e^2$。",
+    "opts": [],
+    "ans": null,
+    "exp": "证明：当 $n\\ge2$ 时，$f_n(0)=-2<0$，$f_n(1)=1+n-2=n-1>0$，由连续性及唯一正根条件知 $0<x_n<1$。又由 $x_n^n>0$ 及方程 $x_n^n+nx_n=2$ 得\\n$$0<nx_n=2-x_n^n<2\\quad\\Longrightarrow\\quad 0<x_n<\\frac{2}{n}。$$\\n因此 $0<x_n^n<\\left(\\dfrac{2}{n}\\right)^n\\to0$（$n\\to+\\infty$），从而 $nx_n=2-x_n^n\\to2$，且 $x_n\\to0$。取对数处理幂指式：\\n$$n\\ln(1+x_n)=n\\big[x_n+o(x_n)\\big]=nx_n+n\\cdot o(x_n)\\to2$$（因 $n\\cdot o(x_n)$ 相对 $nx_n\\to2$ 为等价无穷小误差，即 $n\\ln(1+x_n)=n x_n\\cdot\\dfrac{\\ln(1+x_n)}{x_n}\\to2\\cdot1=2$）。由指数函数连续性，原极限 $=e^2$。"
+  },
+  {
+    "id": "zju2425-q01",
+    "type": "solve",
+    "topic": "deriv",
+    "subject": "calculus",
+    "kp": "隐函数求导",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "二阶可导函数 $y=f(x)$ 满足 $e^y-xy=e+\\displaystyle\\int_{0}^{x^2}e^{t^2}\\,dt$，求 $f(0)$，$f'(0)$，$f''(0)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$f(0)=1$，$f'(0)=\\dfrac1e$，$f''(0)=\\dfrac{1+2e}{e^2}\\approx0.8711$。\\n(1) 令 $x=0$，定积分上下限相同故积分值为 $0$，得 $e^{y(0)}=e$，故 $f(0)=y(0)=1$。\\n(2) 对方程两边关于 $x$ 求导（变上限积分用链式法则，上限 $x^2$ 的导数为 $2x$，被积函数在 $t=x^2$ 处为 $e^{(x^2)^2}=e^{x^4}$）：\\n$$e^y y'-y-xy'=2x e^{x^4}。$$\\n代入 $x=0,y=1$：$e\\,y'(0)-1=0$，得 $y'(0)=\\dfrac1e$。\\n(3) 对上式再求导一次：\\n$$e^y(y')^2+e^y y''-y'-y'-xy''=2e^{x^4}+8x^4 e^{x^4}。$$\\n代入 $x=0,y=1,y'=\\dfrac1e$，右边为 $2$，左边为 $e\\cdot\\dfrac{1}{e^2}+e\\,y''(0)-\\dfrac2e=\\dfrac1e+e\\,y''(0)-\\dfrac2e$，故 $e\\,y''(0)=2+\\dfrac1e$，解得 $y''(0)=\\dfrac{2}{e}+\\dfrac{1}{e^2}=\\dfrac{1+2e}{e^2}$。"
+  },
+  {
+    "id": "zju2425-q02",
+    "type": "solve",
+    "topic": "la_rank",
+    "subject": "linear",
+    "kp": "秩",
+    "diff": 1,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "已知矩阵 $A=\\begin{pmatrix}1&1&1&1\\\\1&1&-1&-1\\\\1&-1&1&-1\\end{pmatrix}$，求 $A$ 的秩 $r(A)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$r(A)=3$。\\n第 $2$ 行减第 $1$ 行得 $(0,0,-2,-2)$，第 $3$ 行减第 $1$ 行得 $(0,-2,0,-2)$，与原第 $1$ 行 $(1,1,1,1)$ 合在一起构成三个主元分别位于第 $1,2,3$ 列的非零行，阶梯形有 $3$ 个非零行，故 $r(A)=3$。"
+  },
+  {
+    "id": "zju2425-q03",
+    "type": "solve",
+    "topic": "limit",
+    "subject": "calculus",
+    "kp": "幂指函数极限",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "求下列极限：(1) $\\displaystyle\\lim_{x\\to0}(x+e^x)^{\\frac1x}$；(2) $\\displaystyle\\lim_{n\\to+\\infty}\\sum_{k=1}^{n}\\sqrt{\\frac{k}{n^3}}$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $e^2$；(2) $\\dfrac23$。\\n(1) 写成指数形式：指数部分 $\\dfrac1x\\ln(x+e^x)$ 在 $x\\to0$ 时为 $\\frac00$ 型，用洛必达法则得 $\\dfrac{1+e^x}{x+e^x}\\to\\dfrac{2}{1}=2$，故原极限为 $e^2$。\\n(2) 提取 $\\dfrac1n$：$\\sqrt{\\dfrac{k}{n^3}}=\\dfrac1n\\sqrt{\\dfrac kn}$，故原和式为\\n$$\\frac1n\\sum_{k=1}^{n}\\sqrt{\\frac kn}\\longrightarrow\\int_0^1\\sqrt{x}\\,dx=\\left[\\frac23 x^{3/2}\\right]_0^1=\\frac23$$（函数 $\\sqrt{x}$ 在 $[0,1]$ 上连续可积，右端点黎曼和收敛到定积分）。"
+  },
+  {
+    "id": "zju2425-q04",
+    "type": "solve",
+    "topic": "pr_condition",
+    "subject": "probability",
+    "kp": "全概率公式",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "三个工厂生产一种材料，甲工厂有 $3$ 箱、乙工厂有 $2$ 箱、丙工厂有 $1$ 箱。甲、乙、丙三厂产品的次品率分别为 $\\dfrac{1}{10}$、$\\dfrac{1}{15}$、$\\dfrac{1}{20}$。现随机抽一箱再从中取一件（按各箱等容量、等概率抽箱理解原题“随机抽一箱为次品”之意），求取到次品的概率。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$\\dfrac{29}{360}\\approx0.0806$。\\n把“随机抽一箱”理解为甲、乙、丙三厂对应的箱数权重之比为 $3:2:1$，即抽到三厂箱子的概率分别为 $\\dfrac36,\\dfrac26,\\dfrac16$，再从中取出一件。设 $D$ 表示取到次品，由全概率公式：\\n$$P(D)=\\frac36\\times\\frac{1}{10}+\\frac26\\times\\frac{1}{15}+\\frac16\\times\\frac{1}{20}=\\frac{1}{20}+\\frac{1}{45}+\\frac{1}{120}。$$\\n通分（公分母 $360$）：\\n$$P(D)=\\frac{18}{360}+\\frac{8}{360}+\\frac{3}{360}=\\frac{29}{360}\\approx0.0806。$$"
+  },
+  {
+    "id": "zju2425-q05",
+    "type": "solve",
+    "topic": "integral",
+    "subject": "calculus",
+    "kp": "换元积分与不定积分",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "计算不定积分和定积分：(1) $\\displaystyle\\int\\frac{e^{2x}+e^x}{e^{2x}+1}\\,dx$；(2) $\\displaystyle\\int\\frac{\\ln(x+1)}{\\sqrt{x+1}}\\,dx$；(3) $\\displaystyle\\int_{-\\frac{\\pi}{4}}^{\\frac{\\pi}{4}}\\frac{x}{1+\\sin x}\\,dx$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $\\dfrac12\\ln(e^{2x}+1)+\\arctan(e^x)+C$；(2) $2\\sqrt{x+1}\\ln(x+1)-4\\sqrt{x+1}+C$；(3) $2\\ln(1+\\sqrt{2})-\\dfrac{\\sqrt{2}}{2}\\pi\\approx-0.4587$。\\n(1) 拆成两项分别凑微分：$\\dfrac{e^{2x}}{e^{2x}+1}dx=\\dfrac12\\dfrac{d(e^{2x}+1)}{e^{2x}+1}$，以及 $\\dfrac{e^x}{e^{2x}+1}dx=\\dfrac{d(e^x)}{1+(e^x)^2}$，积分即得。\\n(2) 令 $u=\\sqrt{x+1}$（或直接用分部积分 $\\int\\ln u^2\\cdot2u\\,du$），直接验证原函数求导：对 $G(x)=2\\sqrt{x+1}\\ln(x+1)-4\\sqrt{x+1}$ 求导得 $\\dfrac{\\ln(x+1)}{\\sqrt{x+1}}+\\dfrac{2}{\\sqrt{x+1}}-\\dfrac{2}{\\sqrt{x+1}}=\\dfrac{\\ln(x+1)}{\\sqrt{x+1}}$。\\n(3) 利用 $\\dfrac{1}{1+\\sin x}=\\dfrac{1-\\sin x}{\\cos^2x}=\\sec^2x-\\sec x\\tan x$ 求原函数。取 $F(x)=x(\\tan x-\\sec x)+\\ln(1+\\sin x)$，求导可验证 $F'(x)=\\dfrac{x}{1+\\sin x}$（因求导后 $\\tan x-\\sec x$ 与 $\\dfrac{\\cos x}{1+\\sin x}=\\sec x-\\tan x$ 恰好抵消）。代入上下限计算：$F\\!\\left(\\dfrac{\\pi}{4}\\right)-F\\!\\left(-\\dfrac{\\pi}{4}\\right)=-\\dfrac{\\sqrt{2}}{2}\\pi+\\ln\\dfrac{1+\\frac{\\sqrt2}{2}}{1-\\frac{\\sqrt2}{2}}$，而 $\\ln\\dfrac{2+\\sqrt2}{2-\\sqrt2}=\\ln(3+2\\sqrt2)=2\\ln(1+\\sqrt2)$，故结果为 $2\\ln(1+\\sqrt2)-\\dfrac{\\sqrt2}{2}\\pi$。"
+  },
+  {
+    "id": "zju2425-q06",
+    "type": "solve",
+    "topic": "la_det",
+    "subject": "linear",
+    "kp": "行列式",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "设 $A=\\begin{pmatrix}2025&2024&2024&2024\\\\2024&2025&2024&2024\\\\2024&2024&2025&2024\\\\2024&2024&2024&2025\\end{pmatrix}$，试求其行列式 $|A|$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$|A|=8097$。\n将第 $2,3,4$ 行全部加到第 $1$ 行（行列式不变）：每一列中有三个 $2024$ 和一个 $2025$，相加均为 $3\\times2024+2025=6072+2025=8097$。从第一行提出公因子 $8097$，再把第 $1$ 行的 $2024$ 倍加到其余各行，即化为上三角行列式：\n$$|A|=8097\\begin{vmatrix}1&1&1&1\\\\0&1&0&0\\\\0&0&1&0\\\\0&0&0&1\\end{vmatrix}=8097\\times1\\times1\\times1\\times1=8097。$$"
+  },
+  {
+    "id": "zju2425-q07",
+    "type": "solve",
+    "topic": "la_system",
+    "subject": "linear",
+    "kp": "线性方程组",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "对于非齐次线性方程组 $\\begin{cases}x_1+x_2-x_3=1,\\\\2x_1+3x_2+tx_3=3,\\\\x_1+tx_2+3x_3=2,\\end{cases}$ 讨论当 $t$ 为何值时方程组有无穷多解、无解、有唯一解（有唯一解时不用求出解）。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$t=2$ 时有无穷多解；$t=-3$ 时无解；$t\\ne2$ 且 $t\\ne-3$ 时有唯一解。\n系数矩阵行列式为\n$$|A|=\\begin{vmatrix}1&1&-1\\\\2&3&t\\\\1&t&3\\end{vmatrix}=-(t-2)(t+3)。$$\n(1) 当 $t\\ne2$ 且 $t\\ne-3$ 时，$|A|\\ne0$，由克拉默法则方程组有唯一解。\n(2) 当 $t=2$ 时，把三个方程依次记为 $(1),(2),(3)$，作组合 $(1)-(2)+(3)$：左边三项系数相加分别为 $1-2+1=0$、$1-3+1=0$、$-1-2+3=0$，右边为 $1-3+2=0$，即三方程相容且线性相关。此时左上角二阶子式 $\\begin{vmatrix}1&1\\\\2&3\\end{vmatrix}=1\\ne0$，故系数矩阵秩与增广矩阵秩均为 $2<3$，有无穷多解。\n(3) 当 $t=-3$ 时，对增广矩阵作初等行变换：\n$$\\begin{pmatrix}1&1&-1&1\\\\2&3&-3&3\\\\1&-3&3&2\\end{pmatrix}\\xrightarrow[R_3-R_1]{R_2-2R_1}\\begin{pmatrix}1&1&-1&1\\\\0&1&-1&1\\\\0&-4&4&1\\end{pmatrix}\\xrightarrow{R_3+4R_2}\\begin{pmatrix}1&1&-1&1\\\\0&1&-1&1\\\\0&0&0&5\\end{pmatrix}。$$\n最后一行对应矛盾方程 $0=5$，故无解（此时系数矩阵秩为 $2$，增广矩阵秩为 $3$）。"
+  },
+  {
+    "id": "zju2425-q08",
+    "type": "solve",
+    "topic": "pr_distribution",
+    "subject": "probability",
+    "kp": "二项分布",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "在一个盒子中装有 $4$ 个红球、$2$ 个白球，随机选取一个然后放回，独立、重复取球 $4$ 次。若取到红球个数为 $X$：(1) 试写出离散型随机变量 $X$ 的概率分布；(2) 求 $X$ 的数学期望 $E(X)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：$X\\sim B\\!\\left(4,\\dfrac23\\right)$，$P(X=k)=\\binom{4}{k}\\left(\\dfrac23\\right)^k\\left(\\dfrac13\\right)^{4-k}$（$k=0,1,2,3,4$）；$E(X)=\\dfrac83$。\\n(1) 有放回抽取，每次摸到红球概率恒为 $\\dfrac{4}{4+2}=\\dfrac23$，独立重复 $4$ 次即二项分布。具体概率依次为：\\n$$P(X=0)=\\frac1{81},\\ P(X=1)=\\frac8{81},\\ P(X=2)=\\frac{24}{81}=\\frac8{27},\\ P(X=3)=\\frac{32}{81},\\ P(X=4)=\\frac{16}{81}$$（分子之和 $1+8+24+32+16=81$，归一性成立）。\\n(2) 二项分布期望公式 $E(X)=np=4\\times\\dfrac23=\\dfrac83$。"
+  },
+  {
+    "id": "zju2425-q09",
+    "type": "solve",
+    "topic": "pr_distribution",
+    "subject": "probability",
+    "kp": "正态分布",
+    "diff": 1,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "假设随机变量 $X$ 服从正态分布 $N(300,25^2)$，已知 $\\Phi(1)=0.8413$，$\\Phi(2)=0.9772$（其中 $\\Phi$ 为标准正态分布的分布函数）。(1) 求 $X$ 的密度函数；(2) 求 $P(X\\ge250)$。",
+    "opts": [],
+    "ans": null,
+    "exp": "答案：(1) $f(x)=\\dfrac{1}{25\\sqrt{2\\pi}}e^{-\\frac{(x-300)^2}{1250}}$，$x\\in\\mathbb{R}$；(2) $P(X\\ge250)\\approx0.9772$。\\n(1) 均值 $\\mu=300$，标准差 $\\sigma=25$，方差 $\\sigma^2=625$，$2\\sigma^2=1250$，代入正态密度公式即得。\\n(2) 将下界 $250$ 标准化：$\\dfrac{250-300}{25}=-2$，故\\n$$P(X\\ge250)=P\\!\\left(\\frac{X-300}{25}\\ge-2\\right)=1-\\Phi(-2)=\\Phi(2)\\approx0.9772。$$\\n（注：题给的 $\\Phi(1)$ 本问未用到，属于干扰数据。）"
+  },
+  {
+    "id": "zju2425-q10",
+    "type": "solve",
+    "topic": "deriv",
+    "subject": "calculus",
+    "kp": "构造辅助函数",
+    "diff": 2,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "设函数 $f(x)$ 在 $\\mathbb{R}$ 上可导，且满足 $f(x)+f'(x)>0$。求证：方程 $f(x)=0$ 至多只有一个实根。",
+    "opts": [],
+    "ans": null,
+    "exp": "证明：构造辅助函数 $F(x)=e^x f(x)$。因为 $f$ 在 $\\mathbb{R}$ 上可导，$F(x)$ 在 $\\mathbb{R}$ 上可导，且\\n$$F'(x)=e^x f(x)+e^x f'(x)=e^x\\big[f(x)+f'(x)\\big]。$$\\n由 $e^x>0$ 与已知 $f(x)+f'(x)>0$ 知 $F'(x)>0$ 对一切 $x\\in\\mathbb{R}$ 成立，故 $F(x)$ 在 $\\mathbb{R}$ 上严格单调递增，从而 $F(x)=0$ 至多有一个实根。而 $e^x\\ne0$，故 $F(x)=0\\iff f(x)=0$，二者零点完全对应，所以 $f(x)=0$ 至多只有一个实根。"
+  },
+  {
+    "id": "zju2425-q11",
+    "type": "solve",
+    "topic": "deriv",
+    "subject": "calculus",
+    "kp": "单调性证明不等式",
+    "diff": 3,
+    "course": "both",
+    "src": "浙大高数24-25",
+    "resourceIds": [
+      "zju-gaoshu-2425-pdf"
+    ],
+    "q": "证明：$\\dfrac{\\pi}{e}>\\dfrac{e^{\\pi}}{\\pi^{e}}$。",
+    "opts": [],
+    "ans": null,
+    "exp": "证明：不等式两边同乘正数 $e\\cdot\\pi^{e}$，等价于证明 $\\pi^{e+1}>e^{\\pi+1}$，再取自然对数等价于证明\\n$$F(\\pi)=(e+1)\\ln\\pi-(\\pi+1)>0。$$\\n令辅助函数 $F(x)=(e+1)\\ln x-x-1$（$x>0$），则 $F'(x)=\\dfrac{e+1}{x}-1=\\dfrac{e+1-x}{x}$。当 $x\\in(e,\\ e+1)$ 时 $F'(x)>0$（因 $e+1-x>0$），故 $F(x)$ 在 $(e,e+1)$ 上严格递增。\\n注意到 $\\pi$ 满足 $e<\\pi<e+1$（约为 $2.718<3.142<3.718$），于是\\n$$F(\\pi)>F(e)=(e+1)\\cdot1-e-1=0。$$\\n故 $(e+1)\\ln\\pi>\\pi+1$，即 $\\pi^{e+1}>e^{\\pi+1}$。两边同除以 $e\\,\\pi^{e}>0$ 即得 $\\dfrac{\\pi}{e}>\\dfrac{e^{\\pi}}{\\pi^{e}}$。"
+  }
+]

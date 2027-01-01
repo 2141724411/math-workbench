@@ -14,10 +14,10 @@ function formatBytes(bytes?: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`;
 }
 function broadKind(r: ResourceItem) {
-  if (!r.parentId) return '资料包';
   if (r.kind.includes('答案')) return '答案';
-  if (/试卷|测试/.test(r.kind)) return '试卷';
+  if (/试卷|测试|原卷/.test(r.kind)) return '试卷';
   if (/教材|讲义/.test(r.kind)) return '教材';
+  if (!r.parentId) return '资料包';
   return '复习资料';
 }
 

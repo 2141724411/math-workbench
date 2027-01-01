@@ -932,5 +932,27 @@ export const expandedResources = [
   file('probability-test-1-answers', 'probability-tests-pack', 'probability', '综合测试题（一）答案', '概率论与数理统计综合测试题（一）答案.pdf', 'media/resources/probability/test-1-answers.pdf', '参考答案', ['pr_event', 'pr_condition', 'pr_random', 'pr_limit', 'pr_estimate']),
   file('probability-test-2', 'probability-tests-pack', 'probability', '概率论与数理统计综合测试题（二）', '概率论与数理统计综合测试题（二）.pdf', 'media/resources/probability/test-2.pdf', '综合测试', ['pr_condition', 'pr_random', 'pr_distribution', 'pr_limit', 'pr_sample']),
   file('probability-test-2-answers', 'probability-tests-pack', 'probability', '综合测试题（二）答案', '概率论与数理统计综合测试题（二）答案.pdf', 'media/resources/probability/test-2-answers.pdf', '参考答案', ['pr_condition', 'pr_random', 'pr_distribution', 'pr_limit', 'pr_sample']),
-  ...knResources
+  ...knResources,
+  // ---------------- 2026.3 用户补充：浙江大学高数期末 A 卷 3 份 + 期末突击讲义 1 份 ----------------
+  {
+    id: 'zju-gaoshu-2223-pdf', subject: 'calculus', kind: '期末试卷', title: '浙江大学 2022–2023 秋冬高数期末 A 卷（PDF 原件）',
+    originalName: '高数22-23.pdf', url: 'media/resources/user-2026-3/zju-gaoshu-2022-2023-a.pdf',
+    topics: ['limit', 'deriv', 'integral'], status: '原卷 PDF · 6 页（非本校试卷）', note: '浙江大学课程号 821T0100《高等数学》A 卷（卷面标注“专门考试”），在「真题原卷」模块提供高清逐页在线阅读。', examIds: []
+  },
+  {
+    id: 'zju-gaoshu-2324-pdf', subject: 'calculus', kind: '期末试卷', title: '浙江大学 2023–2024 秋冬高数期末 A 卷（PDF 原件）',
+    originalName: '高数23-24.pdf', url: 'media/resources/user-2026-3/zju-gaoshu-2023-2024-a.pdf',
+    topics: ['limit', 'deriv', 'integral'], status: '原卷 PDF · 6 页（非本校试卷）', note: '浙江大学课程号 821T0100《高等数学》A 卷，在「真题原卷」模块提供高清逐页在线阅读。', examIds: []
+  },
+  {
+    id: 'zju-gaoshu-2425-pdf', subject: 'calculus', kind: '期末试卷', title: '浙江大学 2024–2025 秋冬高数期末 A 卷（PDF 原件）',
+    originalName: '高数期末真题2024-2025.pdf', url: 'media/resources/user-2026-3/zju-gaoshu-2024-2025-a.pdf',
+    topics: ['limit', 'deriv', 'integral'], status: '原卷 PDF · 4 页（非本校试卷）', note: '浙江大学课程号 821T0100《高等数学》A 卷（原卷标注排版 By：蛐蛐树），在「真题原卷」模块提供高清逐页在线阅读。', examIds: []
+  },
+  {
+    id: 'gaoshu1-final-review-2026-pdf', subject: 'calculus', kind: '期末讲义', title: '高等数学Ⅰ·期末突击讲义（2026 精校重排版 · 含线代概率）',
+    originalName: '高等数学Ⅰ-期末突击讲义-精校重排版.pdf（原上传文件名 tmp_HHHOon.pdf）', url: 'media/resources/user-2026-3/gaoshu1-final-review-2026.pdf',
+    topics: ['limit', 'deriv', 'integral'], status: '排版 PDF · 31 页可在线翻阅', note: '依据 29 页手写笔记精校重排：模块一微积分（极限、导数与积分）、模块二线性代数（矩阵、行列式、方程组）、模块三概率统计（随机变量）。含公式速查、方法步骤、例题与易错提醒。', examIds: [],
+    pages: Array.from({ length: 31 }, (_, i) => `media/resources/user-2026-3/lecture-pages/p${String(i + 1).padStart(3, '0')}.webp`)
+  }
 ];
